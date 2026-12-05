@@ -28,7 +28,7 @@ def predict(model, d, idx, dev):
     with torch.no_grad():
         b = to_batch(d, idx, dev)
         feat = featurise(b["typ"], b["dist"], b["sin"], b["cos"], b["contact"], b["mask"])
-        out = model(feat, b["mask"], b["is_target"], b["action"], b["h"])
+        out = model(feat, b["mask"], b["is_target"], b["action"], b["h"], b["prev_action"], b["prev_dh"])
     return b, {k: v.cpu().numpy() for k, v in out.items()}
 
 
@@ -83,7 +83,7 @@ def keys_of(d, idx):
 def one_step(model, tr_tab, va, dev, n_rows=None):
     N = len(va["action"]) if n_rows is None else n_rows
     res = {k: [] for k in ("m_present", "t_present", "tab_present", "m_dist", "c_dist", "t_dist", "m_ang", "c_ang", "t_ang", "m_contact", "t_contact",
-                           "tab_contact", "c_contact", "is_target", "action", "typ", "dh_m", "dh_t", "dh_tab", "dh_act", "near")}
+                           "tab_contact", "c_contact", "is_target", "action", "typ", "dh_m", "dh_t", "dh_tab", "dh_act", "dh_prev", "near")}
     for s in range(0, N, 8192):
         idx = np.arange(s, min(s + 8192, N))
         b, out = predict(model, va, idx, dev)
@@ -114,6 +114,7 @@ def one_step(model, tr_tab, va, dev, n_rows=None):
         res["dh_t"].append(va["dh"][idx])
         res["dh_tab"].append(lookup(tr_tab["dh"], hkey, 0.0))
         res["dh_act"].append(va["action"][idx])
+        res["dh_prev"].append(va["prev_action"][idx])
         # presence rows are over `mask` and geometry rows over `gm`: keep separate arrays, concatenated below
     out = {k: np.concatenate(v) for k, v in res.items()}
     return out
@@ -166,6 +167,7 @@ def rollouts(model, tab, va, dev, n_rows=100_000, steps=3, seed=0):
         d0, s0, c0, ct0, m0 = dist.clone(), sin.clone(), cos.clone(), contact.clone(), b0["mask"].clone()
         valid = torch.ones(len(idx), dtype=torch.bool, device=dev)
         h0 = h.clone()
+        prev_a, prev_d = b0["prev_action"].clone(), b0["prev_dh"].clone()
         table_cum = np.zeros((len(idx), 4))
         for j in range(steps):
             rj = to_batch(va, idx + j, dev)
@@ -174,7 +176,8 @@ def rollouts(model, tab, va, dev, n_rows=100_000, steps=3, seed=0):
             valid &= is_t.any(1)
             feat = featurise(typ, dist, sin, cos, contact, alive)
             with torch.no_grad():
-                o = model(feat, alive, is_t, rj["action"], h)
+                o = model(feat, alive, is_t, rj["action"], h, prev_a, prev_d)
+            prev_a, prev_d = rj["action"].clone(), o["dh"].clone()
             dist = torch.where(is_self, dist, (dist + D.VISION * o["geo"][..., 0]).clamp(min=0))
             sin = torch.where(is_self, sin, sin + o["geo"][..., 1])
             cos = torch.where(is_self, cos, cos + o["geo"][..., 2])
@@ -243,8 +246,9 @@ def main():
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
-    model = SceneModel().to(dev)
-    model.load_state_dict(torch.load(args.ckpt, map_location=dev)["state"], strict=False)  # v1 checkpoints have no geo_std (all ones)
+    ck = torch.load(args.ckpt, map_location=dev)
+    model = SceneModel(history=ck.get("history", False)).to(dev)
+    model.load_state_dict(ck["state"], strict=False)  # v1 checkpoints have no geo_std (all ones)
     model.eval()
     tr = dict(np.load(f"{args.data}/train.npz"))
     va = dict(np.load(f"{args.data}/val.npz"))
@@ -297,6 +301,13 @@ def main():
         out["dh_by_action"][a] = {d: dict(model_mae=float(np.abs(dhm[mk, j] - dht[mk, j]).mean()), table_mae=float(np.abs(dhtab[mk, j] - dht[mk, j]).mean()),
                                           n=int(mk.sum())) for j, d in enumerate(D.DRIVES)}
     out["rollout"] = rollouts(model, tab, va, dev)
+    # ---- the inertia of the drives: error right after an act whose effect spreads over the next cycles
+    out["dh_after"] = {}
+    for a_, d_ in (("SLEEP", "sleep"), ("EAT", "hunger"), ("EAT", "pain"), ("ESCAPE", "pain")):
+        mk = r["dh_prev"] == ACT[a_]
+        j = D.DRIVES.index(d_)
+        out["dh_after"][f"after_{a_}_{d_}"] = dict(n=int(mk.sum()), model_mae=float(np.abs(dhm[mk, j] - dht[mk, j]).mean()),
+                                                  table_mae=float(np.abs(dhtab[mk, j] - dht[mk, j]).mean()), copy_mae=float(np.abs(dht[mk, j]).mean()))
     # ---- pass rule
     g = out["geometry"]["geom_target_moving_near"]
     go = out["geometry"]["geom_other_slots_near"]

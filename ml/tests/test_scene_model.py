@@ -36,11 +36,11 @@ def test_padding_slots_do_not_change_the_prediction_of_real_slots():
     from ml.scene.model import featurise
     feat = featurise(b["typ"], b["dist"], b["sin"], b["cos"], b["contact"], b["mask"])
     with torch.no_grad():
-        o1 = m(feat, b["mask"], b["is_target"], b["action"], b["h"])
+        o1 = m(feat, b["mask"], b["is_target"], b["action"], b["h"], b["prev_action"], b["prev_dh"])
         b2 = {k: v.clone() for k, v in b.items()}
         b2["dist"][:, 8:] += 500.0  # padding slots only
         feat2 = featurise(b2["typ"], b2["dist"], b2["sin"], b2["cos"], b2["contact"], b2["mask"])
-        o2 = m(feat2, b2["mask"], b2["is_target"], b2["action"], b2["h"])
+        o2 = m(feat2, b2["mask"], b2["is_target"], b2["action"], b2["h"], b2["prev_action"], b2["prev_dh"])
     assert torch.allclose(o1["geo"][:, :4], o2["geo"][:, :4], atol=1e-6) and torch.allclose(o1["dh"], o2["dh"], atol=1e-6)
 
 
@@ -55,3 +55,21 @@ def test_one_gradient_step_lowers_the_loss_on_a_fixed_batch():
         l, _ = loss_fn(m, b)
         opt.zero_grad(); l.backward(); opt.step()
     assert l.item() < l0.item()
+
+
+def test_history_inputs_change_the_drive_prediction_and_none_means_zeros():
+    d = tiny()
+    m = SceneModel().eval()
+    b = to_batch(d, np.arange(8), "cpu")
+    from ml.scene.model import featurise
+    feat = featurise(b["typ"], b["dist"], b["sin"], b["cos"], b["contact"], b["mask"])
+    with torch.no_grad():
+        none = m(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8,), -1), torch.zeros(8, 4))
+        sleep = m(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8,), 5), torch.zeros(8, 4))
+        shifted = m(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8,), -1), torch.full((8, 4), 0.05))
+    assert not torch.allclose(none["dh"], sleep["dh"]) and not torch.allclose(none["dh"], shifted["dh"])
+    m0 = SceneModel(history=False).eval()   # v2 behaviour: the history is ignored
+    with torch.no_grad():
+        a = m0(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8,), 5), torch.zeros(8, 4))
+        c = m0(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8,), -1), torch.zeros(8, 4))
+    assert torch.allclose(a["dh"], c["dh"])

@@ -30,6 +30,11 @@ def build_from_frames(steps: pd.DataFrame, per: pd.DataFrame, max_slots: int = S
     per = per.drop_duplicates(["creature_key", "cycle", "object_key"])
     steps = steps.sort_values(["creature_key", "cycle"]).reset_index(drop=True)
     g = steps.groupby("creature_key")
+    # history the creature has at cycle t: its previous act and how its drives moved into t (zeros / -1 when cycle t-1 is not on record)
+    steps["prev_cycle"] = g["cycle"].shift(1)
+    steps["prev_action"] = g["action"].shift(1)
+    for d in DRIVES:
+        steps[f"p_h_{d}"] = g[f"h_{d}"].shift(1)
     steps["next_cycle"] = g["cycle"].shift(-1)
     for d in DRIVES:
         steps[f"n_h_{d}"] = g[f"h_{d}"].shift(-1)
@@ -78,6 +83,11 @@ def build_from_frames(steps: pd.DataFrame, per: pd.DataFrame, max_slots: int = S
     out["tkey"] = steps["target_key"].to_numpy(dtype=np.int64)
     out["h"] = steps[[f"h_{d}" for d in DRIVES]].to_numpy(dtype=np.float32)
     out["dh"] = (steps[[f"n_h_{d}" for d in DRIVES]].to_numpy() - steps[[f"h_{d}" for d in DRIVES]].to_numpy()).astype(np.float32)
+    has_prev = (steps["prev_cycle"] == steps["cycle"] - 1).to_numpy()
+    pa = steps["prev_action"].map({a: i for i, a in enumerate(ACTIONS)}).fillna(-1).to_numpy().astype(np.int8)
+    out["prev_action"] = np.where(has_prev, pa, -1).astype(np.int8)
+    ph = steps[[f"p_h_{d}" for d in DRIVES]].to_numpy(dtype=np.float64)
+    out["prev_dh"] = np.where(has_prev[:, None], steps[[f"h_{d}" for d in DRIVES]].to_numpy() - ph, 0.0).astype(np.float32)
     out["cycle"] = steps["cycle"].to_numpy(dtype=np.int64)
     out["creature"] = steps["creature_key"].to_numpy(dtype=np.int64)
     out["trial_id"] = np.full(N, hash(tag) % (2 ** 31), dtype=np.int64)

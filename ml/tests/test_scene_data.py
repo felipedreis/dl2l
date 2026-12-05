@@ -59,3 +59,10 @@ def test_affordances_follow_full_appraisal():
     assert names(2) == {"EAT", "AVOID", "SLEEP", "WANDER"}
     assert names(4) == {"EAT", "AVOID", "ESCAPE", "WANDER"}   # cactus at contact
     assert names(5) == {"EAT", "AVOID", "SLEEP", "WANDER"}    # aloe heals: SLEEP, not ESCAPE
+
+
+def test_previous_act_and_last_change_of_the_drives():
+    d = D.build_from_frames(*frames())
+    assert d["prev_action"][0] == -1 and np.all(d["prev_dh"][0] == 0)          # cycle 10 has no previous cycle on record
+    assert d["prev_action"][1] == D.ACTIONS.index("APPROACH")                   # cycle 11 follows an APPROACH at cycle 10
+    assert np.isclose(d["prev_dh"][1, 0], 0.1, atol=1e-6)                       # hunger 3.0 -> 3.1

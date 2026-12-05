@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1190" width="1800" height="1190" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1220" width="1800" height="1220" font-family="Helvetica, Arial, sans-serif">
 <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
-<rect width="1800" height="1190" fill="#fff"/>
+<rect width="1800" height="1220" fill="#fff"/>
 <text x="40" y="46" font-size="28" font-weight="700" fill="#1f2933" text-anchor="start">Scene world model: predict the scene and the drives one cycle ahead</text>
 <text x="40" y="76" font-size="16" font-weight="400" fill="#52606d" text-anchor="start">A supervised one-step predictor trained on logged transitions. Not a JEPA (no latent space), not a value function (no reward, no planner).</text>
 <text x="40" y="122" font-size="16" font-weight="700" fill="#2a78d6" text-anchor="start">INPUT: what the creature has at cycle t</text>
@@ -20,37 +20,41 @@
 <text x="58" y="436" font-size="14" font-weight="400" fill="#52606d" text-anchor="start" font-style="italic">… and masked padding slots</text>
 <text x="58" y="468" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">11 numbers per slot: type (one-hot of 6), distance near and far,</text>
 <text x="58" y="488" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">sine and cosine of the bearing, contact flag</text>
-<rect x="40" y="526" width="500" height="92" rx="10" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="58" y="554" font-size="17" font-weight="700" fill="#1f2933" text-anchor="start">Action a_t, aimed at one slot</text>
-<text x="58" y="582" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">APPROACH · AVOID · EAT · ESCAPE · OBSERVE · SLEEP · WANDER</text>
-<text x="58" y="602" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">(one-hot of 7, given to every slot)</text>
-<rect x="40" y="634" width="500" height="92" rx="10" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="58" y="662" font-size="17" font-weight="700" fill="#1f2933" text-anchor="start">Drives h_t (4)</text>
-<text x="58" y="690" font-size="14" font-weight="400" fill="#52606d" text-anchor="start">hunger · sleep · pain · tedium</text>
-<text x="58" y="710" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">(given to every slot)</text>
-<text x="610" y="122" font-size="16" font-weight="700" fill="#2a78d6" text-anchor="start">MODEL: 39.7 k parameters</text>
+<rect x="40" y="526" width="500" height="70" rx="10" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="58" y="552" font-size="17" font-weight="700" fill="#1f2933" text-anchor="start">Action a_t, aimed at one slot (one of 7)</text>
+<text x="58" y="578" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">APPROACH · AVOID · EAT · ESCAPE · OBSERVE · SLEEP · WANDER</text>
+<rect x="40" y="606" width="500" height="70" rx="10" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="58" y="632" font-size="17" font-weight="700" fill="#1f2933" text-anchor="start">Drives h_t (4)</text>
+<text x="58" y="658" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">hunger · sleep · pain · tedium</text>
+<rect x="40" y="686" width="500" height="70" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="2"/>
+<text x="58" y="712" font-size="16" font-weight="700" fill="#1f2933" text-anchor="start">Recent past (11): the creature's own memory of the last step</text>
+<text x="58" y="738" font-size="13" font-weight="400" fill="#52606d" text-anchor="start">previous act (7) + how the drives just moved, h_t - h_{t-1} (4)</text>
+<text x="610" y="122" font-size="16" font-weight="700" fill="#2a78d6" text-anchor="start">MODEL: 41.8 k parameters</text>
 <rect x="610" y="138" width="560" height="372" rx="10" fill="#e4eefb" stroke="#2a78d6" stroke-width="2"/>
 <text x="630" y="168" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Shared per-slot network</text>
 <text x="630" y="190" font-size="14" font-weight="400" fill="#52606d" text-anchor="start">the same weights for every slot</text>
-<rect x="630" y="208" width="100" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="680.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">slot features</text>
-<text x="680.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">11</text>
-<rect x="736" y="208" width="80" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="776.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">is the target</text>
-<text x="776.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">1</text>
-<rect x="822" y="208" width="80" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="862.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">action</text>
-<text x="862.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">7</text>
-<rect x="908" y="208" width="80" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="948.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">drives</text>
-<text x="948.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">4</text>
-<rect x="994" y="208" width="150" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="1069.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">mean of the other slots</text>
-<text x="1069.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">12</text>
-<text x="630" y="290" font-size="14" font-weight="400" fill="#52606d" text-anchor="start">concatenated: 35 numbers</text>
+<rect x="630" y="208" width="92" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="676.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">slot features</text>
+<text x="676.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">11</text>
+<rect x="728" y="208" width="66" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="761.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">is target</text>
+<text x="761.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">1</text>
+<rect x="800" y="208" width="66" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="833.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">action</text>
+<text x="833.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">7</text>
+<rect x="872" y="208" width="66" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="905.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">drives</text>
+<text x="905.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">4</text>
+<rect x="944" y="208" width="104" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="996.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">mean of others</text>
+<text x="996.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">12</text>
+<rect x="1054" y="208" width="94" height="56" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="1101.0" y="232" font-size="12" font-weight="400" fill="#52606d" text-anchor="middle">recent past</text>
+<text x="1101.0" y="254" font-size="16" font-weight="700" fill="#1f2933" text-anchor="middle">11</text>
+<text x="630" y="290" font-size="14" font-weight="400" fill="#52606d" text-anchor="start">concatenated: 46 numbers</text>
 <line x1="900" y1="296" x2="900" y2="318" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
 <rect x="660" y="322" width="480" height="52" rx="8" fill="#fff" stroke="#2a78d6" stroke-width="1.5"/>
-<text x="900" y="346" font-size="15" font-weight="400" fill="#1f2933" text-anchor="middle">Linear 35 → 128 · LayerNorm · GELU</text>
+<text x="900" y="346" font-size="15" font-weight="400" fill="#1f2933" text-anchor="middle">Linear 46 → 128 · LayerNorm · GELU</text>
 <line x1="900" y1="376" x2="900" y2="396" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
 <rect x="660" y="400" width="480" height="52" rx="8" fill="#fff" stroke="#2a78d6" stroke-width="1.5"/>
 <text x="900" y="424" font-size="15" font-weight="400" fill="#1f2933" text-anchor="middle">Linear 128 → 128 · LayerNorm · GELU</text>
@@ -63,15 +67,18 @@
 <text x="737.5" y="617" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="middle">target slot embedding (128)</text>
 <rect x="851" y="592" width="235" height="40" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
 <text x="968.5" y="617" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="middle">mean of all slot embeddings (128)</text>
-<rect x="630" y="640" width="130" height="36" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="695" y="663" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="middle">action (7)</text>
-<rect x="766" y="640" width="130" height="36" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="831" y="663" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="middle">drives (4)</text>
-<text x="912" y="663" font-size="13" font-weight="400" fill="#1f2933" text-anchor="start">→ Linear 267→64 · GELU · Linear 64→4</text>
-<text x="630" y="706" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="start" font-style="italic">The head also receives the action and the drives directly, next to the scene summary.</text>
+<rect x="630" y="640" width="120" height="36" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="690" y="663" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="middle">action (7)</text>
+<rect x="756" y="640" width="120" height="36" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="816" y="663" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="middle">drives (4)</text>
+<rect x="882" y="640" width="120" height="36" rx="6" fill="#fff" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="942" y="663" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="middle">recent past (11)</text>
+<text x="630" y="698" font-size="14" font-weight="400" fill="#1f2933" text-anchor="start">→ Linear 278 → 64 · GELU · Linear 64 → 4</text>
+<text x="630" y="718" font-size="12.5" font-weight="400" fill="#52606d" text-anchor="start" font-style="italic">The head also receives the action, the drives and the recent past directly.</text>
 <line x1="540" y1="330" x2="608" y2="330" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
 <line x1="540" y1="572" x2="608" y2="572" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
-<line x1="540" y1="680" x2="608" y2="650" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="540" y1="646" x2="608" y2="650" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="540" y1="722" x2="608" y2="690" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
 <text x="1240" y="122" font-size="16" font-weight="700" fill="#1baf7a" text-anchor="start">OUTPUT: the scene at cycle t+1</text>
 <rect x="1240" y="138" width="520" height="92" rx="10" fill="#e2f3ea" stroke="#1baf7a" stroke-width="2"/>
 <text x="1258" y="174" font-size="17" font-weight="700" fill="#1f2933" text-anchor="start">Still a candidate at t+1?</text>
@@ -92,37 +99,37 @@
 <text x="1258" y="650" font-size="13" font-weight="400" fill="#52606d" text-anchor="start" font-style="italic">Objects that were not in the scene at t are never predicted:</text>
 <text x="1258" y="670" font-size="13" font-weight="400" fill="#52606d" text-anchor="start" font-style="italic">new objects (respawn, entering view) are outside the model.</text>
 <line x1="1172" y1="626" x2="1238" y2="626" stroke="#52606d" stroke-width="2" marker-end="url(#ar)"/>
-<text x="40" y="770" font-size="16" font-weight="700" fill="#b7791f" text-anchor="start">WHAT WE OPTIMISE: four terms, summed with equal weights, against the logged scene of the next cycle</text>
-<rect x="40" y="788" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
-<text x="56" y="820" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Presence</text>
-<text x="56" y="846" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">binary cross-entropy</text>
-<text x="56" y="872" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: non-self slots</text>
-<text x="56" y="898" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: was the same object still a candidate at t+1?</text>
-<text x="56" y="922" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
-<rect x="472" y="788" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
-<text x="488" y="820" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Geometry</text>
-<text x="488" y="846" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">Huber on standardised changes</text>
-<text x="488" y="872" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: slots still present</text>
-<text x="488" y="898" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: change of distance / 150, of sine, of cosine</text>
-<text x="488" y="922" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
-<rect x="904" y="788" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
-<text x="920" y="820" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Contact</text>
-<text x="920" y="846" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">binary cross-entropy</text>
-<text x="920" y="872" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: slots still present</text>
-<text x="920" y="898" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: was it in contact at t+1?</text>
-<text x="920" y="922" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
-<rect x="1336" y="788" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
-<text x="1352" y="820" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Drives</text>
-<text x="1352" y="846" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">Huber on standardised changes</text>
-<text x="1352" y="872" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: every decision</text>
-<text x="1352" y="898" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: h at the next cycle minus h now (4 drives)</text>
-<text x="1352" y="922" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
-<rect x="40" y="956" width="1720" height="98" rx="10" fill="#eef1f4" stroke="#cbd2d9" stroke-width="1.5"/>
-<text x="58" y="986" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">Training data: every decision cycle of a6_collect, trials 1-6 of the three food densities (4.03 M transitions, 1.2 M sampled). Input = the cycle at t as it was logged; target = what the</text>
-<text x="58" y="1008" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">same objects looked like at t+1 and how the drives changed. Optimiser AdamW, learning rate 1e-3 with one-cycle schedule, batch 1024, 12 epochs.</text>
-<text x="58" y="1038" font-size="14.5" font-weight="400" fill="#52606d" text-anchor="start">Evaluation rolls the model 1-3 steps by feeding its own prediction back; training never does (teacher forcing: the input is always the true scene), so compounding error is not trained.</text>
-<rect x="40" y="1070" width="1720" height="92" rx="10" fill="#fdecea" stroke="#eb6834" stroke-width="1.5"/>
-<text x="58" y="1100" font-size="16" font-weight="700" fill="#1f2933" text-anchor="start">What it is not</text>
-<text x="58" y="1126" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">No reward, value or planning: it predicts consequences, it does not rate them. No latent space or anti-collapse term: the observation is already a short list of resolved features,</text>
-<text x="58" y="1148" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">so it predicts them directly. A search or a planner would use this model afterwards (design note, docs/plans/jepa-worldmodel-design.md).</text>
+<text x="40" y="796" font-size="16" font-weight="700" fill="#b7791f" text-anchor="start">WHAT WE OPTIMISE: four terms, summed with equal weights, against the logged scene of the next cycle</text>
+<rect x="40" y="814" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
+<text x="56" y="846" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Presence</text>
+<text x="56" y="872" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">binary cross-entropy</text>
+<text x="56" y="898" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: non-self slots</text>
+<text x="56" y="924" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: was the same object still a candidate at t+1?</text>
+<text x="56" y="948" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
+<rect x="472" y="814" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
+<text x="488" y="846" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Geometry</text>
+<text x="488" y="872" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">Huber on standardised changes</text>
+<text x="488" y="898" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: slots still present</text>
+<text x="488" y="924" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: change of distance / 150, of sine, of cosine</text>
+<text x="488" y="948" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
+<rect x="904" y="814" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
+<text x="920" y="846" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Contact</text>
+<text x="920" y="872" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">binary cross-entropy</text>
+<text x="920" y="898" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: slots still present</text>
+<text x="920" y="924" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: was it in contact at t+1?</text>
+<text x="920" y="948" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
+<rect x="1336" y="814" width="412" height="150" rx="10" fill="#fff7e6" stroke="#b7791f" stroke-width="1.5"/>
+<text x="1352" y="846" font-size="18" font-weight="700" fill="#1f2933" text-anchor="start">Drives</text>
+<text x="1352" y="872" font-size="14" font-weight="700" fill="#52606d" text-anchor="start">Huber on standardised changes</text>
+<text x="1352" y="898" font-size="13.5" font-weight="400" fill="#52606d" text-anchor="start">computed on: every decision</text>
+<text x="1352" y="924" font-size="13.5" font-weight="400" fill="#1f2933" text-anchor="start">target: h at the next cycle minus h now (4 drives)</text>
+<text x="1352" y="948" font-size="12" font-weight="400" fill="#1f2933" text-anchor="start"></text>
+<rect x="40" y="982" width="1720" height="98" rx="10" fill="#eef1f4" stroke="#cbd2d9" stroke-width="1.5"/>
+<text x="58" y="1012" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">Training data: every decision cycle of a6_collect, trials 1-6 of the three food densities (4.03 M transitions, 1.2 M sampled). Input = the cycle at t as it was logged; target = what the</text>
+<text x="58" y="1034" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">same objects looked like at t+1 and how the drives changed. Optimiser AdamW, learning rate 1e-3 with one-cycle schedule, batch 1024, 12 epochs.</text>
+<text x="58" y="1064" font-size="14.5" font-weight="400" fill="#52606d" text-anchor="start">Evaluation rolls the model 1-3 steps by feeding its own prediction back (scene, act and drive change); training never does (the input is always the true scene and past), so compounding error is not trained.</text>
+<rect x="40" y="1096" width="1720" height="92" rx="10" fill="#fdecea" stroke="#eb6834" stroke-width="1.5"/>
+<text x="58" y="1126" font-size="16" font-weight="700" fill="#1f2933" text-anchor="start">What it is not</text>
+<text x="58" y="1152" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">No reward, value or planning: it predicts consequences, it does not rate them. No latent space or anti-collapse term: the observation is already a short list of resolved features,</text>
+<text x="58" y="1174" font-size="14.5" font-weight="400" fill="#1f2933" text-anchor="start">so it predicts them directly. A search or a planner would use this model afterwards (design note, docs/plans/jepa-worldmodel-design.md).</text>
 </svg>
