@@ -1,0 +1,61 @@
+import argparse
+import time
+
+import numpy as np
+import torch
+
+from ml.scene.model import SceneModel, loss_fn, to_batch
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default="ml/data_prepared_a6_scene")
+    ap.add_argument("--out", default="ml/checkpoints/a6_scene")
+    ap.add_argument("--epochs", type=int, default=8)
+    ap.add_argument("--batch", type=int, default=1024)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--geo-standardise", action="store_true", help="scale the geometry targets by their train std (v2)")
+    args = ap.parse_args()
+    torch.manual_seed(args.seed)
+    rng = np.random.default_rng(args.seed)
+    dev = "mps" if torch.backends.mps.is_available() else "cpu"
+    tr = dict(np.load(f"{args.data}/train.npz"))
+    va = dict(np.load(f"{args.data}/val.npz"))
+    N = len(tr["action"])
+    model = SceneModel().to(dev)
+    model.dh_std.copy_(torch.as_tensor(tr["dh"].std(0) + 1e-6, device=dev))
+    if args.geo_standardise:
+        m = tr["mask"] & (tr["typ"] != 5) & tr["n_present"]
+        tg = np.stack([((tr["n_dist"] - tr["dist"]) / 150.0)[m], (tr["n_sin"] - tr["sin"])[m], (tr["n_cos"] - tr["cos"])[m]], 1)
+        model.geo_std.copy_(torch.as_tensor(tg.std(0) + 1e-6, device=dev))
+        print("geo_std", model.geo_std.tolist())
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
+    steps = args.epochs * (N // args.batch)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps)
+    vidx = rng.choice(len(va["action"]), 100_000, replace=False)
+    best = 1e9
+    import os
+    os.makedirs(args.out, exist_ok=True)
+    for ep in range(args.epochs):
+        t0 = time.time()
+        perm = rng.permutation(N)
+        model.train()
+        for i in range(N // args.batch):
+            idx = np.sort(perm[i * args.batch:(i + 1) * args.batch])
+            loss, parts = loss_fn(model, to_batch(tr, idx, dev))
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            sched.step()
+        model.eval()
+        with torch.no_grad():
+            vl = []
+            for j in range(0, len(vidx), 4096):
+                l, p = loss_fn(model, to_batch(va, np.sort(vidx[j:j + 4096]), dev))
+                vl.append((l.item(), p))
+        v = float(np.mean([x[0] for x in vl]))
+        print(f"epoch {ep + 1}/{args.epochs}  val {v:.4f}  " + " ".join(f"{k}={np.mean([x[1][k] for x in vl]):.4f}" for k in vl[0][1]) + f"  ({time.time() - t0:.0f}s)", flush=True)
+        if v < best:
+            best = v
+            torch.save({"state": model.state_dict()}, f"{args.out}/scene_model.pt")
+    print("best val", round(best, 4))

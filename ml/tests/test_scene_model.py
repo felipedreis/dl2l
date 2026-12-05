@@ -1,0 +1,57 @@
+import numpy as np
+import torch
+
+from ml.scene import data as D
+from ml.scene.model import SceneModel, loss_fn, to_batch
+
+
+def tiny(n=64, seed=0):
+    r = np.random.default_rng(seed)
+    S = D.S
+    d = {
+        "typ": r.integers(0, 5, (n, S)).astype(np.int8), "mask": np.zeros((n, S), bool), "key": np.tile(np.arange(S), (n, 1)).astype(np.int64),
+        "dist": r.uniform(0, 200, (n, S)).astype(np.float32), "sin": r.uniform(-1, 1, (n, S)).astype(np.float32), "cos": r.uniform(-1, 1, (n, S)).astype(np.float32),
+        "contact": r.random((n, S)) < 0.1, "n_present": r.random((n, S)) < 0.8, "n_dist": r.uniform(0, 200, (n, S)).astype(np.float32),
+        "n_sin": r.uniform(-1, 1, (n, S)).astype(np.float32), "n_cos": r.uniform(-1, 1, (n, S)).astype(np.float32), "n_contact": r.random((n, S)) < 0.1,
+        "action": r.integers(0, 7, n).astype(np.int8), "tkey": np.zeros(n, np.int64), "h": r.uniform(0, 5, (n, 4)).astype(np.float32),
+        "dh": r.normal(0, 0.01, (n, 4)).astype(np.float32),
+    }
+    d["mask"][:, :4] = True
+    return d
+
+
+def test_forward_shapes_and_finite_loss():
+    d = tiny()
+    m = SceneModel()
+    b = to_batch(d, np.arange(32), "cpu")
+    assert b["is_target"][:, 0].all() and not b["is_target"][:, 1:].any()
+    loss, parts = loss_fn(m, b)
+    assert torch.isfinite(loss) and set(parts) == {"pres", "geo", "con", "dh"}
+
+
+def test_padding_slots_do_not_change_the_prediction_of_real_slots():
+    d = tiny()
+    m = SceneModel().eval()
+    b = to_batch(d, np.arange(8), "cpu")
+    from ml.scene.model import featurise
+    feat = featurise(b["typ"], b["dist"], b["sin"], b["cos"], b["contact"], b["mask"])
+    with torch.no_grad():
+        o1 = m(feat, b["mask"], b["is_target"], b["action"], b["h"])
+        b2 = {k: v.clone() for k, v in b.items()}
+        b2["dist"][:, 8:] += 500.0  # padding slots only
+        feat2 = featurise(b2["typ"], b2["dist"], b2["sin"], b2["cos"], b2["contact"], b2["mask"])
+        o2 = m(feat2, b2["mask"], b2["is_target"], b2["action"], b2["h"])
+    assert torch.allclose(o1["geo"][:, :4], o2["geo"][:, :4], atol=1e-6) and torch.allclose(o1["dh"], o2["dh"], atol=1e-6)
+
+
+def test_one_gradient_step_lowers_the_loss_on_a_fixed_batch():
+    torch.manual_seed(0)
+    d = tiny()
+    m = SceneModel()
+    b = to_batch(d, np.arange(64), "cpu")
+    opt = torch.optim.AdamW(m.parameters(), lr=1e-2)
+    l0, _ = loss_fn(m, b)
+    for _ in range(20):
+        l, _ = loss_fn(m, b)
+        opt.zero_grad(); l.backward(); opt.step()
+    assert l.item() < l0.item()
