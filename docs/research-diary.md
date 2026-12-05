@@ -1,6 +1,6 @@
 # DL2L research diary
 
-Covers 2026-06-22 → 2026-10-18. Compiled 2026-10-17 (updated 2026-10-18) from git (including the unmerged
+Covers 2026-06-22 → 2026-12-05. Compiled 2026-10-17 (updated 2026-10-18) from git (including the unmerged
 `claude/issue-91-*` branch), GitHub issues/PRs, `docs/plans`, `docs/reports`, the CCAD
 postmortem, and working files since moved to the alifeworld repo. Numbers are copied from the cited report or commit;
 nothing is re-measured here.
@@ -402,6 +402,17 @@ Java 21 + collision quadtree (2025-01), WebSocket geometry API (2025-06).
 - **Arousal:** efficiency follows hunger; with the tendency on, creatures sit at e = 0.26-0.30 all life, so the 0.3 budget gives episodic memory a third of the decisions.
 - **Suggested changes** (untested): decisiveness against all candidates or a habit prior on its own scale; APPROACH not singled out by the timeout rule; novelty on the value scale; revisit the 0.3 threshold.
 
+
+### 11-26 → 12-05 — The JEPA restarts as a world model for a planner; the neuromodulators are retired
+
+- **Tracker cleaned (11-26/27).** PR #132 merged. 12 finished arbiter issues closed as completed (#98, #111-#116, #106, #107, #130, #49, #85), 7 superseded (#117, #97, #84, #88, #90, #91, #65). New epic **#139** (planner) with #133-#138.
+- **The July JEPA never learned outcomes.** Its critic was fitted to hand-written targets (`train.py critic_loss`: `-tanh(h/scale)` per action, the same for APPROACH and EAT, whatever the object); its (state, next state) pairs came from consecutive unshuffled rows; the runtime loads the models *root* contract (`internal_critic`, 4 drives), nothing selects or copies `unified_critic`, so the reports' "unified_critic" is doubtful (not proven). The July JEPA results are therefore no evidence for or against a world model.
+- **Staged plan (simplest path):** train a world model once for beam search; 1 train and check offline, 2 depth-1 at contact, 3 beam search planner alone vs `a3_kal`, 4 third arbiter controller (paper A6). Plans: `docs/plans/jepa-planner-species-model.md`, design in `jepa-worldmodel-design.md`.
+- **Data.** Audit of p117 (#133): not usable for the planner (zeroed APPROACH labels in 10 of 12 conditions, pre-empted bootstrap rows, shared seeds, no transitions). Built a per-cycle transition log (`decision_steps`, `decision_percepts`, `cycle_outcomes`; flag off by default) and `arbiterEpsilon`; pilot (2 trials) found hunger >= 4 on 2.3% of decisions, so the collection run `a6_collect` used three food densities: 24 trials on CCAD, seeds 20000-20007, 3.2 GB, HF `a6_collect/`; hunger >= 4 is 6.6% of train decisions pooled (1.8% dense), EAT on cactus only 6 166 rows.
+- **12-04, the design is wrong.** The researcher concluded that the per-object, per-candidate critic (July and my first plans alike) is fundamentally wrong: a world model takes the whole scene and the internal state, predicts both (structural coupling, Maturana), and a predicted next step must give a consistent list of affordances (EAT consumes the object, AVOID moves away). Design note (12-05): state = variable-size set of object slots + drives; predict per-object features directly (observations are already symbolic, no latent, no pixel decoder); fixed intrinsic cost `V(K|H)` with K = h' - h; affordance rules run unchanged on the predicted scene; a value beyond the search depth is still needed.
+- **Measured on the way.** Hunger drifts +0.0015 per cycle under every act except EAT (-0.051): approaching costs no energy here, the internal coupling is narrow (EAT, SLEEP, per-act tedium, cactus pain), but speed depends on arousal. APPROACH is followed by APPROACH on the same target in only 8.4% of cycles, so a search of depth 1-3 cannot value a far apple.
+- **Decisions.** Predict features, no JEPA label (JEPA on egocentric pixels may come later). Prediction-error confidence and its integration with the arbiter are deferred (a deep topic). Far objects open, leaning to rolling the model's own APPROACH to contact, not borrowing episodic memory. Ego-motion only, slots extensible to moving objects. **No paper deadline:** careful research first (the 12-31 target is dropped).
+- **Neuromodulation retired (issue #140).** Dopamine, serotonin, orexin and the endocrine layer came from Bennett's book; the researcher judged the molecule level too fine-grained for a top-down architecture (dopamine acts from micro to macro; the classic architecture modelled expectancy top-down without it). Tried, did not work, marked for removal. Expectancy for choice is the planner's rolled-out option value.
 
 ---
 

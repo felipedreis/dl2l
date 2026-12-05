@@ -88,6 +88,10 @@ Custom dispatchers defined in application.conf:
 - `collision-dispatcher` — uses `CollisionDetectorPriorityMailbox`
 - `component-dispatcher` — uses `ComponentMailbox`
 
+## Deprecated: neuromodulation
+
+The neuromodulatory layer (dopamine/serotonin RPE loop #57, orexin and cortisol/HPA endocrine #59, and the neuromodulatory expectancy modes) was tried and did not work in this architecture; it is **marked for removal** (issue #140, decision 2026-12-05). It stays default-off. Do not build on it or propose re-enabling it; expectancy for choice belongs to the planner (`docs/plans/jepa-worldmodel-design.md`).
+
 ## Persistence
 
 No database, anywhere. (This section used to document a PostgreSQL/JPA/EclipseLink setup —
