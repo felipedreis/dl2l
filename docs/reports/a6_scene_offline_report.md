@@ -16,6 +16,10 @@ Before building any planner: does a model of the whole scene plus the drives pre
 - The actions of a rollout are the ones the creature actually took; an object predicted gone stays gone; new objects are never added.
 - Two runs. **v1** had a geometry loss about 40 times smaller than the presence loss; **v2** standardises the geometry targets. v2 was made after v1 failed on validation. The pass rule did not change; v2 is the run reported.
 
+![Architecture of the scene model](../figures/a6_scene_model/architecture.png)
+
+*Model, loss and data of the run reported here (source: `analysis/diagnostics/a6_scene_architecture_figure.py`).*
+
 ## Hypothesis (fixed in the script before the numbers were read)
 - **G** distance error of the model <= 0.8 x copy on the target slot of APPROACH / AVOID / ESCAPE rows (true distance < 150) **and** not worse than copy on the other slots.
 - **P** presence AUC >= the table's + 0.01, and >= the table's on EAT-on-food targets.
