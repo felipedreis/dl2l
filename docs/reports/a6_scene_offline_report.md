@@ -1,7 +1,7 @@
 # Report: how well does a structured scene model predict the next cycle? (offline, validation trial 7)
 
 Epic #139 · Design: [`jepa-worldmodel-design.md`](../plans/jepa-worldmodel-design.md) §5 · Data: `a6_collect` (HF `a6_collect/`) · Code: `ml/scene/`, `analysis/diagnostics/a6_scene_offline.py`, `a6_scene_figures.py`
-Offline only: no Java, no simulator run. Trial 8 (the offline test) was **not opened**. There is no pass/fail rule (decided with the researcher, 2026-12-07): each question is shown next to two simple baselines and read in words.
+Offline only: no Java, no simulator run. Trial 8 (the offline test) was opened **once**, after v3 was fixed and before any further change (section "Test" below). There is no pass/fail rule (decided with the researcher, 2026-12-07): each question is shown next to two simple baselines and read in words.
 
 **In short.** Given the scene, the drives, the action and the creature's last step, the model is clearly better than the baselines on which objects stay, which actions they afford next, and what eating does to the drives (hunger, pain). It is not better than "nothing changes" for where the other objects move (mostly WANDER's random turn), and it is imprecise on the small routine drift of hunger.
 
@@ -83,7 +83,28 @@ Reading: the ranking is right (green > red > gray for hunger; cactus hurts, aloe
 
 Cumulative hunger error is level with nothing changing at step 1 (0.0027 vs 0.0028) and better at steps 2 and 3 (0.0054 vs 0.0065; 0.0080 vs 0.0100); the sleep drive is better at every step.
 
+## Test (trial 8, opened once)
+The same evaluation on trial 8 (701 271 transitions; another seed, so another world), with the v3 model unchanged and the baseline tables fitted on the training trials. Nothing was changed because of these numbers. Validation (trial 7) first, test second:
+
+| Question | Validation | Test |
+|---|---|---|
+| Does the object stay? AUC, all objects (table) | 0.958 (0.669) | 0.967 (0.669) |
+| Does the object stay? AUC, EAT on food (table) | 0.994 (0.508) | 0.998 (0.503) |
+| Distance of the target, APPROACH: model, nothing changes | 2.33, 3.30 | 2.23, 3.33 |
+| Distance of the target, AVOID | 2.17, 2.79 | 2.11, 2.80 |
+| Distance of the target, ESCAPE | 6.09, 5.39 | 5.99, 5.17 |
+| Other objects (distance): model, nothing changes | 1.82, 1.79 | 1.76, 1.76 |
+| Hunger, EAT: model, table, nothing changes | 0.0059, 0.0614, 0.0543 | 0.0050, 0.0627, 0.0562 |
+| Tedium, WANDER | 0.0013, 0.0137, 0.0375 | 0.0012, 0.0136, 0.0372 |
+| Sleep drive after a SLEEP | 0.0019, 0.0072, 0.0065 | 0.0018, 0.0072, 0.0065 |
+| Hunger after an EAT (model, nothing changes) | 0.0034, 0.0026 | 0.0031, 0.0025 |
+| Hunger on routine acts (model, nothing changes) | 0.0026, 0.0015 | 0.0026, 0.0015 |
+| Afforded sets agree after 3 steps (model, nothing changes) | 0.905, 0.805 | 0.907, 0.807 |
+| Right about which objects remain, 3 steps | 0.906, 0.740 | 0.909, 0.747 |
+
+Reading: the results hold on a new seed; every comparison with the baselines points the same way as in validation, and the weak spots are the same (hunger after an EAT and on routine acts are not better than nothing changes; other objects' geometry is level with it). At contact the forecast of EAT again matches what happened for food (green -0.166 vs -0.163, red -0.081 vs -0.081, gray +0.001 vs +0.002). The cactus pain was **under**estimated in validation (+0.399 vs +0.483) and **over**estimated in test (+0.335 vs +0.294): with about a thousand EATs per trial it is noise around the right size, not a bias. The far-object test (`a6_far_object_report.md`) was run on validation only.
+
 ## Analysis
 - **What works:** which objects stay, which actions they afford next, and what an act does to the drives, including its after-effects and the type-by-type ranking at contact. This is the structure a planner needs.
 - **What does not:** where the other objects move when the creature moves. Under WANDER the creature turns by a random angle of up to 30 degrees (read in `FullAppraisal`), so no model can predict it. And the small routine drift of hunger (0.0026 against 0.0015 for assuming no change): a limit of how the loss is scaled, since the hunger scale is dominated by EAT.
-- **Limits:** "nothing changes" is a strong baseline for geometry because one step moves distances by only 2 to 3 units; rollouts cover only the rows whose target stays in the predicted scene; the sampling is random, not stratified by hunger; v2 and v3 were chosen after looking at validation (trial 8 stays untouched); the history is one step and longer inertia was not tested; the cactus pain is underestimated.
+- **Limits:** "nothing changes" is a strong baseline for geometry because one step moves distances by only 2 to 3 units; rollouts cover only the rows whose target stays in the predicted scene; the sampling is random, not stratified by hunger; v2 and v3 were chosen after looking at validation (trial 8 was then opened once, see "Test"); the history is one step and longer inertia was not tested; the cactus pain is estimated within noise (under in validation, over in test).

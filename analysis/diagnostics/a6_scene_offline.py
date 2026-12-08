@@ -271,6 +271,7 @@ def main():
     ap.add_argument("--ckpt", default="ml/checkpoints/a6_scene/scene_model.pt")
     ap.add_argument("--data", default="ml/data_prepared_a6_scene")
     ap.add_argument("--json", default=None)
+    ap.add_argument("--split", default="val", help="val (trial 7) or test (trial 8, opened once, after v3 was fixed)")
     args = ap.parse_args()
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
     ck = torch.load(args.ckpt, map_location=dev)
@@ -278,7 +279,7 @@ def main():
     model.load_state_dict(ck["state"], strict=False)  # v1 checkpoints have no geo_std (all ones)
     model.eval()
     tr = dict(np.load(f"{args.data}/train.npz"))
-    va = dict(np.load(f"{args.data}/val.npz"))
+    va = dict(np.load(f"{args.data}/{args.split}.npz"))
     tab = tables(tr)
     print(f"validation transitions: {len(va['action']):,}")
     # ---- one step; presence arrays are over `mask`, geometry arrays over `gm`: compute presence separately for clarity
