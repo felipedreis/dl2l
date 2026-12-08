@@ -27,7 +27,11 @@ APPROACH = ACT["APPROACH"]
 def roll_approach(model, va, rows, dev, steps):
     """Roll APPROACH on the target (slot 0) from the scene of each row. Returns the target's predicted distance after each step [B, steps],
     the first step at which the model predicts contact (steps + 1: never), and whether the target was predicted gone first."""
-    b = to_batch(va, rows, dev)
+    return roll_batch(model, to_batch(va, rows, dev), dev, steps)
+
+
+def roll_batch(model, b, dev, steps):
+    """The same for a prepared batch `b` (see ml.scene.model.to_batch) whose target is slot 0."""
     typ, dist, sin, cos, contact, alive, h = b["typ"], b["dist"].clone(), b["sin"].clone(), b["cos"].clone(), b["contact"].clone(), b["mask"].clone(), b["h"].clone()
     is_self = typ == D.SELF
     B, S = typ.shape
