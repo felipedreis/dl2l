@@ -66,3 +66,23 @@ def test_previous_act_and_last_change_of_the_drives():
     assert d["prev_action"][0] == -1 and np.all(d["prev_dh"][0] == 0)          # cycle 10 has no previous cycle on record
     assert d["prev_action"][1] == D.ACTIONS.index("APPROACH")                   # cycle 11 follows an APPROACH at cycle 10
     assert np.isclose(d["prev_dh"][1, 0], 0.1, atol=1e-6)                       # hunger 3.0 -> 3.1
+
+
+def test_window_lags_match_the_one_step_history_and_the_record():
+    cyc = list(range(10, 20))
+    acts = ["APPROACH", "EAT", "WANDER", "SLEEP", "OBSERVE", "AVOID", "WANDER", "EAT", "SLEEP", "APPROACH"]
+    h = [3.0 + 0.1 * i * i for i in range(10)]
+    steps = pd.DataFrame({"creature_key": [1] * 10, "cycle": cyc, "action": acts, "target_key": [100] * 10,
+                          "h_hunger": h, "h_sleep": [0.1] * 10, "h_pain": [0.0] * 10, "h_tedium": [0.5] * 10})
+    per = pd.DataFrame({"creature_key": [1] * 10, "cycle": cyc, "rank": [0] * 10, "object_key": [100] * 10, "object_type": ["GREEN_APPLE"] * 10,
+                        "distance": [50.0] * 10, "angle": [0.0] * 10, "contact": [False] * 10})
+    d = D.build_from_frames(steps, per, window=4)
+    assert d["hist_action"].shape == (9, 4) and d["hist_dh"].shape == (9, 4, 4)        # the last cycle has no successor
+    assert np.array_equal(d["hist_action"][:, 0], d["prev_action"])                   # lag 1 is the one-step history of v3
+    assert np.allclose(d["hist_dh"][:, 0], d["prev_dh"])
+    row = 5                                                                            # cycle 15: the record reaches back to cycle 11
+    for lag in (1, 2, 3, 4):
+        assert d["hist_action"][row, lag - 1] == D.ACTIONS.index(acts[row - lag])
+        assert np.isclose(d["hist_dh"][row, lag - 1, 0], h[row - lag + 1] - h[row - lag], atol=1e-6)
+    assert list(d["hist_action"][0]) == [-1, -1, -1, -1] and np.all(d["hist_dh"][0] == 0)    # start of life
+    assert d["hist_action"][2, 2] == -1 and d["hist_action"][2, 1] != -1                      # cycle 12: only 2 cycles of record

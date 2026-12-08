@@ -73,3 +73,27 @@ def test_history_inputs_change_the_drive_prediction_and_none_means_zeros():
         a = m0(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8,), 5), torch.zeros(8, 4))
         c = m0(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8,), -1), torch.zeros(8, 4))
     assert torch.allclose(a["dh"], c["dh"])
+
+
+def test_window_model_shapes_padding_and_push_history():
+    from ml.scene.model import featurise, push_history
+    from ml.scene.model_window import SceneModelWindow
+    torch.manual_seed(0)
+    m = SceneModelWindow(W=6).eval()
+    d = tiny()
+    b = to_batch(d, np.arange(8), "cpu")
+    feat = featurise(b["typ"], b["dist"], b["sin"], b["cos"], b["contact"], b["mask"])
+    pa = torch.randint(0, 7, (8, 6))
+    pa[:, 4:] = -1                                   # only 4 cycles of record
+    pd = torch.randn(8, 6, 4) * 0.01
+    with torch.no_grad():
+        o = m(feat, b["mask"], b["is_target"], b["action"], b["h"], pa, pd)
+        pd2 = pd.clone()
+        pd2[:, 4:] += 5.0                            # values in padding tokens must not matter
+        o2 = m(feat, b["mask"], b["is_target"], b["action"], b["h"], pa, pd2)
+        none = m(feat, b["mask"], b["is_target"], b["action"], b["h"], torch.full((8, 6), -1), torch.zeros(8, 6, 4))
+    assert o["dh"].shape == (8, 4) and torch.isfinite(o["dh"]).all() and torch.isfinite(none["dh"]).all()
+    assert torch.allclose(o["dh"], o2["dh"], atol=1e-6)
+    assert not torch.allclose(o["dh"], none["dh"])
+    a2, d2 = push_history(pa, pd, torch.full((8,), 3), torch.ones(8, 4))
+    assert a2[0, 0] == 3 and torch.equal(a2[:, 1:], pa[:, :-1]) and torch.equal(d2[:, 1:], pd[:, :-1])

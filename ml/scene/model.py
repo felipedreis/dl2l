@@ -69,13 +69,28 @@ class SceneModel(nn.Module):
         }
 
 
-def to_batch(d, idx, device):
+USE_WINDOW = False   # set by the scripts for a window model: the batch then carries the last W cycles instead of the last one
+
+
+def push_history(prev_a, prev_d, act, dh):
+    """The history after one more step: one cycle back (v3) or a window of W cycles (the new step enters at lag 1, the oldest leaves)."""
+    if prev_a.dim() == 1:
+        return act.clone(), dh.clone()
+    return torch.cat([act.unsqueeze(1), prev_a[:, :-1]], 1), torch.cat([dh.unsqueeze(1), prev_d[:, :-1]], 1)
+
+
+def to_batch(d, idx, device, window=None):
     """Tensors of the rows `idx` of a dict of numpy arrays (see ml.scene.data)."""
     t = lambda k, dt=None: torch.as_tensor(d[k][idx], device=device) if dt is None else torch.as_tensor(d[k][idx], device=device).to(dt)
     b = {k: t(k) for k in ("typ", "mask", "key", "dist", "sin", "cos", "contact", "n_present", "n_dist", "n_sin", "n_cos", "n_contact", "action", "h", "dh")}
     n = len(b["action"])
-    b["prev_action"] = torch.as_tensor(d["prev_action"][idx], device=device) if "prev_action" in d else torch.full((n,), -1, device=device)
-    b["prev_dh"] = torch.as_tensor(d["prev_dh"][idx], device=device) if "prev_dh" in d else torch.zeros(n, N_DRV, device=device)
+    window = USE_WINDOW if window is None else window
+    if window and "hist_action" in d:
+        b["prev_action"] = torch.as_tensor(d["hist_action"][idx], device=device)
+        b["prev_dh"] = torch.as_tensor(d["hist_dh"][idx], device=device)
+    else:
+        b["prev_action"] = torch.as_tensor(d["prev_action"][idx], device=device) if "prev_action" in d else torch.full((n,), -1, device=device)
+        b["prev_dh"] = torch.as_tensor(d["prev_dh"][idx], device=device) if "prev_dh" in d else torch.zeros(n, N_DRV, device=device)
     b["is_target"] = b["key"] == torch.as_tensor(d["tkey"][idx], device=device).unsqueeze(1)
     b["is_target"] &= b["mask"]
     return b

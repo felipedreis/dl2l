@@ -15,7 +15,9 @@ import torch
 from sklearn.metrics import roc_auc_score
 
 from ml.scene import data as D
-from ml.scene.model import SceneModel, featurise, to_batch
+import ml.scene.model as M
+from ml.scene.model import SceneModel, featurise, push_history, to_batch
+from ml.scene.model_window import SceneModelWindow
 
 ACT = {a: i for i, a in enumerate(D.ACTIONS)}
 FOOD = [D.TYPES.index("RED_APPLE"), D.TYPES.index("GREEN_APPLE")]
@@ -174,7 +176,7 @@ def rollouts(model, tab, va, dev, n_rows=100_000, steps=3, seed=0):
             feat = featurise(typ, dist, sin, cos, contact, alive)
             with torch.no_grad():
                 o = model(feat, alive, is_t, rj["action"], h, prev_a, prev_d)
-            prev_a, prev_d = rj["action"].clone(), o["dh"].clone()
+            prev_a, prev_d = push_history(prev_a, prev_d, rj["action"], o["dh"])
             dist = torch.where(is_self, dist, (dist + D.VISION * o["geo"][..., 0]).clamp(min=0))
             sin = torch.where(is_self, sin, sin + o["geo"][..., 1])
             cos = torch.where(is_self, cos, cos + o["geo"][..., 2])
@@ -275,7 +277,8 @@ def main():
     args = ap.parse_args()
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
     ck = torch.load(args.ckpt, map_location=dev)
-    model = SceneModel(history=ck.get("history", False)).to(dev)
+    M.USE_WINDOW = bool(ck.get("window", False))
+    model = (SceneModelWindow() if ck.get("window", False) else SceneModel(history=ck.get("history", False))).to(dev)
     model.load_state_dict(ck["state"], strict=False)  # v1 checkpoints have no geo_std (all ones)
     model.eval()
     tr = dict(np.load(f"{args.data}/train.npz"))

@@ -16,17 +16,17 @@ DRIVES = ["hunger", "sleep", "pain", "tedium"]
 VISION = 150.0
 
 
-def build_trial(root: str, density: str, trial: int, max_slots: int = S) -> dict[str, np.ndarray]:
+def build_trial(root: str, density: str, trial: int, max_slots: int = S, window: int = 0) -> dict[str, np.ndarray]:
     """Transitions of one trial. A row needs a decision at cycle + 1 for the same creature (the last cycle of a life is dropped)."""
     base = f"{root}/{density}/trial_{trial}"
     steps = pd.read_parquet(f"{base}/decision_steps.parquet",
                             columns=["creature_key", "cycle", "action", "target_key"] + [f"h_{d}" for d in DRIVES])
     per = pd.read_parquet(f"{base}/decision_percepts.parquet",
                           columns=["creature_key", "cycle", "rank", "object_key", "object_type", "distance", "angle", "contact"])
-    return build_from_frames(steps, per, max_slots, tag=(density, trial))
+    return build_from_frames(steps, per, max_slots, tag=(density, trial), window=window)
 
 
-def build_from_frames(steps: pd.DataFrame, per: pd.DataFrame, max_slots: int = S, tag=("", 0)) -> dict[str, np.ndarray]:
+def build_from_frames(steps: pd.DataFrame, per: pd.DataFrame, max_slots: int = S, tag=("", 0), window: int = 0) -> dict[str, np.ndarray]:
     per = per.drop_duplicates(["creature_key", "cycle", "object_key"])
     steps = steps.sort_values(["creature_key", "cycle"]).reset_index(drop=True)
     g = steps.groupby("creature_key")
@@ -38,7 +38,25 @@ def build_from_frames(steps: pd.DataFrame, per: pd.DataFrame, max_slots: int = S
     steps["next_cycle"] = g["cycle"].shift(-1)
     for d in DRIVES:
         steps[f"n_h_{d}"] = g[f"h_{d}"].shift(-1)
-    steps = steps[steps["next_cycle"] == steps["cycle"] + 1].reset_index(drop=True)
+    valid = (steps["next_cycle"] == steps["cycle"] + 1).to_numpy()
+    if window:
+        # the last `window` cycles of the creature's own record: token l (l = 1 is the previous cycle) = the act at t-l and how the drives
+        # moved during that cycle, h_{t-l+1} - h_{t-l}; act -1 / zeros where the record does not reach back (start of life)
+        A = steps["action"].map({a: i for i, a in enumerate(ACTIONS)}).to_numpy().astype(np.int8)
+        Hh = steps[[f"h_{d}" for d in DRIVES]].to_numpy(dtype=np.float64)
+        cr, cyc = steps["creature_key"].to_numpy(), steps["cycle"].to_numpy()
+        M = len(steps)
+        hist_action_full = np.full((M, window), -1, dtype=np.int8)
+        hist_dh_full = np.zeros((M, window, len(DRIVES)), dtype=np.float32)
+        base = np.arange(M)
+        for lag in range(1, window + 1):
+            j = base - lag
+            ok = j >= 0
+            jj = np.where(ok, j, 0)
+            ok &= (cr[jj] == cr) & (cyc[jj] == cyc - lag)
+            hist_action_full[:, lag - 1] = np.where(ok, A[jj], -1)
+            hist_dh_full[:, lag - 1] = np.where(ok[:, None], Hh[np.minimum(jj + 1, M - 1)] - Hh[jj], 0.0)
+    steps = steps[valid].reset_index(drop=True)
     steps["n"] = np.arange(len(steps))
     N = len(steps)
 
@@ -88,6 +106,9 @@ def build_from_frames(steps: pd.DataFrame, per: pd.DataFrame, max_slots: int = S
     out["prev_action"] = np.where(has_prev, pa, -1).astype(np.int8)
     ph = steps[[f"p_h_{d}" for d in DRIVES]].to_numpy(dtype=np.float64)
     out["prev_dh"] = np.where(has_prev[:, None], steps[[f"h_{d}" for d in DRIVES]].to_numpy() - ph, 0.0).astype(np.float32)
+    if window:
+        out["hist_action"] = hist_action_full[valid]
+        out["hist_dh"] = hist_dh_full[valid]
     out["cycle"] = steps["cycle"].to_numpy(dtype=np.int64)
     out["creature"] = steps["creature_key"].to_numpy(dtype=np.int64)
     out["trial_id"] = np.full(N, hash(tag) % (2 ** 31), dtype=np.int64)
@@ -98,8 +119,8 @@ def concat(parts: list[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
     return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
 
 
-def load_split(root: str, trials: list[int], densities=("dense", "mid", "sparse")) -> dict[str, np.ndarray]:
-    return concat([build_trial(root, d, t) for d in densities for t in trials])
+def load_split(root: str, trials: list[int], densities=("dense", "mid", "sparse"), window: int = 0) -> dict[str, np.ndarray]:
+    return concat([build_trial(root, d, t, window=window) for d in densities for t in trials])
 
 
 def subsample(d: dict[str, np.ndarray], n: int, seed: int = 0) -> dict[str, np.ndarray]:

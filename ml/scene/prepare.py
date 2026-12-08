@@ -12,11 +12,15 @@ if __name__ == "__main__":
     ap.add_argument("--root", default="ml/data_a6_collect")
     ap.add_argument("--out", default="ml/data_prepared_a6_scene")
     ap.add_argument("--train-rows", type=int, default=1_200_000)
+    ap.add_argument("--window", type=int, default=0, help="also store the last W cycles of (act, change of the drives) per row")
+    ap.add_argument("--splits", default="train,val", help="comma list of train, val, test")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    for name, trials, n in (("train", [1, 2, 3, 4, 5, 6], args.train_rows), ("val", [7], 10 ** 9)):
+    for name, trials, n in (("train", [1, 2, 3, 4, 5, 6], args.train_rows), ("val", [7], 10 ** 9), ("test", [8], 10 ** 9)):
+        if name not in args.splits.split(","):
+            continue
         t0 = time.time()
-        d = D.load_split(args.root, trials)
+        d = D.load_split(args.root, trials, window=args.window)
         total = len(d["action"])
         d = D.subsample(d, n) if name == "train" else d
         np.savez(f"{args.out}/{name}.npz", **d)

@@ -16,7 +16,9 @@ import numpy as np
 import torch
 
 from ml.scene import data as D
-from ml.scene.model import SceneModel, featurise, to_batch
+import ml.scene.model as M
+from ml.scene.model import SceneModel, featurise, push_history, to_batch
+from ml.scene.model_window import SceneModelWindow
 
 ACT = {a: i for i, a in enumerate(D.ACTIONS)}
 APPROACH = ACT["APPROACH"]
@@ -48,7 +50,7 @@ def roll_approach(model, va, rows, dev, steps):
         contact = torch.where(is_self, contact, torch.sigmoid(o["contact"]) > 0.5)
         alive = alive & (is_self | (torch.sigmoid(o["present"]) > 0.5))
         h = h + o["dh"]
-        prev_a, prev_d = act.clone(), o["dh"].clone()
+        prev_a, prev_d = push_history(prev_a, prev_d, act, o["dh"])
         traj[:, j] = dist[:, 0]
         open_ = (k_hat == steps + 1) & ~gone
         gone |= open_ & ~alive[:, 0]
@@ -68,7 +70,8 @@ def main():
     args = ap.parse_args()
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
     ck = torch.load(args.ckpt, map_location=dev)
-    model = SceneModel(history=ck.get("history", False)).to(dev)
+    M.USE_WINDOW = bool(ck.get("window", False))
+    model = (SceneModelWindow() if ck.get("window", False) else SceneModel(history=ck.get("history", False))).to(dev)
     model.load_state_dict(ck["state"], strict=False)
     model.eval()
     tr = dict(np.load(f"{args.data}/train.npz"))

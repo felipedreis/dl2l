@@ -4,7 +4,9 @@ import time
 import numpy as np
 import torch
 
+import ml.scene.model as M
 from ml.scene.model import SceneModel, loss_fn, to_batch
+from ml.scene.model_window import SceneModelWindow
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
@@ -14,6 +16,7 @@ if __name__ == "__main__":
     ap.add_argument("--batch", type=int, default=1024)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--window", action="store_true", help="v4: read the last W cycles of the creature's record with a small transformer (needs data prepared with --window)")
     ap.add_argument("--no-history", action="store_true", help="v2 behaviour: do not read the previous act and the last change of the drives")
     ap.add_argument("--geo-standardise", action="store_true", help="scale the geometry targets by their train std (v2)")
     args = ap.parse_args()
@@ -23,7 +26,8 @@ if __name__ == "__main__":
     tr = dict(np.load(f"{args.data}/train.npz"))
     va = dict(np.load(f"{args.data}/val.npz"))
     N = len(tr["action"])
-    model = SceneModel(history=not args.no_history).to(dev)
+    M.USE_WINDOW = args.window
+    model = (SceneModelWindow() if args.window else SceneModel(history=not args.no_history)).to(dev)
     model.dh_std.copy_(torch.as_tensor(tr["dh"].std(0) + 1e-6, device=dev))
     if args.geo_standardise:
         m = tr["mask"] & (tr["typ"] != 5) & tr["n_present"]
@@ -58,5 +62,5 @@ if __name__ == "__main__":
         print(f"epoch {ep + 1}/{args.epochs}  val {v:.4f}  " + " ".join(f"{k}={np.mean([x[1][k] for x in vl]):.4f}" for k in vl[0][1]) + f"  ({time.time() - t0:.0f}s)", flush=True)
         if v < best:
             best = v
-            torch.save({"state": model.state_dict(), "history": model.history}, f"{args.out}/scene_model.pt")
+            torch.save({"state": model.state_dict(), "history": model.history, "window": getattr(model, "window", False)}, f"{args.out}/scene_model.pt")
     print("best val", round(best, 4))
