@@ -8,8 +8,7 @@ Tags: [data] duckdb on `ml/data_a6_collect/dense/trial_7`; [code] read in source
    must be the scene. But the *dynamics* nearly factorise: objects do not move; one act moves the creature, and that rigid ego-motion changes every
    object's distance and bearing at once; the target alone can be eaten or touched. And an action has no meaning without its target ("APPROACH" what?),
    so the model's input is (scene, drives, action type, **target slot**), not (z, a).
-2. **Two coupled states: right in principle, wrong on the example.** Approaching does not cost energy here [data, brief]: hunger drifts +0.0015 per
-   cycle under every act except EAT. Internal ← external is narrow and mostly fixed constants (EAT by type, cactus pain, per-act tedium, SLEEP).
+2. **Two coupled states: right in principle, wrong on the example.** Approaching does not cost energy here [data, brief]: hunger rises by a fixed step of +0.0297 every 20 cycles (mean +0.0015 per cycle; corrected 2026-12-08) under every act except EAT. Internal ← external is narrow and mostly fixed constants (EAT by type, cactus pain, per-act tedium, SLEEP).
    External ← internal is real: speed grows with arousal (research diary), so the step size the model must predict depends on the drives.
 3. **Affordances after a predicted step: right**, and the fix is cheap. Observations are already symbolic per object (type, distance, bearing, contact),
    so the "decoder" is just predicting those features per object; `FullAppraisal.actionsForPerception` then runs unchanged on the predicted scene

@@ -3,7 +3,7 @@
 Epic #139 · Design: [`jepa-worldmodel-design.md`](../plans/jepa-worldmodel-design.md) §5 · Data: `a6_collect` (HF `a6_collect/`) · Code: `ml/scene/`, `analysis/diagnostics/a6_scene_offline.py`, `a6_scene_figures.py`
 Offline only: no Java, no simulator run. Trial 8 (the offline test) was opened **once**, after v3 was fixed and before any further change (section "Test" below). There is no pass/fail rule (decided with the researcher, 2026-12-07): each question is shown next to two simple baselines and read in words.
 
-**In short.** Given the scene, the drives, the action and the creature's last step, the model is clearly better than the baselines on which objects stay, which actions they afford next, and what eating does to the drives (hunger, pain). It is not better than "nothing changes" for where the other objects move (mostly WANDER's random turn), and it is imprecise on the small routine drift of hunger.
+**In short.** Given the scene, the drives, the action and the creature's last step, the model is clearly better than the baselines on which objects stay, which actions they afford next, and what eating does to the drives (hunger, pain). It is not better than "nothing changes" for where the other objects move (mostly WANDER's random turn), and on cycles without eating it forecasts the average hunger change, which is not the most likely one (see Analysis).
 
 ## Purpose
 Before building any planner: can a model of the whole scene plus the drives predict one cycle ahead, and a few cycles ahead?
@@ -55,7 +55,7 @@ Reading: much better. The jump of EAT on food with history is probably because e
 | next cycle: after EAT, hunger | 0.0034 | 0.0277 | 0.0026 | not better than nothing changes (without history 0.0251) |
 | next cycle: after EAT, pain | 0.0137 | 0.0161 | 0.0149 | about the same |
 | next cycle: after ESCAPE, pain | 0.0529 | 0.0704 | 0.0704 | better (without history 0.0606) |
-| hunger, non-eating acts | 0.0026 | 0.0028 | 0.0015 | **worse** than nothing changes: imprecise on the constant drift |
+| hunger, non-eating acts | 0.0026 | 0.0028 | 0.0015 | **worse** than nothing changes, because it forecasts the average of a lumpy step (see Analysis) |
 
 **4. At a contact moment, does the forecast rank eating food above avoiding it?** The model's mean forecast for EAT, over all contact moments of that object type in validation, next to what actually happened when the creature did EAT (change of hunger / pain; AVOID is about 0 everywhere, forecast and actual).
 
@@ -106,5 +106,5 @@ Reading: the results hold on a new seed; every comparison with the baselines poi
 
 ## Analysis
 - **What works:** which objects stay, which actions they afford next, and what an act does to the drives, including its after-effects and the type-by-type ranking at contact. This is the structure a planner needs.
-- **What does not:** where the other objects move when the creature moves. Under WANDER the creature turns by a random angle of up to 30 degrees (read in `FullAppraisal`), so no model can predict it. And the small routine drift of hunger (0.0026 against 0.0015 for assuming no change): a limit of how the loss is scaled, since the hunger scale is dominated by EAT.
+- **What does not:** where the other objects move when the creature moves. Under WANDER the creature turns by a random angle of up to 30 degrees (read in `FullAppraisal`), so no model can predict it. Hunger on cycles without eating: the model scores 0.0026 against 0.0015 for "nothing changes", **but this is not imprecision.** Hunger does not drift by a small constant each cycle. In the data it stays unchanged on 95% of non-eating cycles and rises by a fixed step of +0.0297 on the rest, every 20 cycles (78% of the gaps are exactly 20, 97% within one cycle). The average is +0.0015 per cycle. The model forecasts that average, which is the best forecast in squared error when you do not know when the step comes; "nothing changes" scores better in mean absolute error only because the middle value is 0. The step is predictable if the model is told where it is in the 20-cycle count; it is not told (it sees only the previous cycle). An earlier version of this report and of the design note described the +0.0015 as a constant per-cycle drift and attributed the gap to loss scaling; both were wrong. The same lumpiness holds for the other drives (sleep: a change of -0.03 on 11% of cycles; tedium: a per-act constant; pain: runs of decay).
 - **Limits:** "nothing changes" is a strong baseline for geometry because one step moves distances by only 2 to 3 units; rollouts cover only the rows whose target stays in the predicted scene; the sampling is random, not stratified by hunger; v2 and v3 were chosen after looking at validation (trial 8 was then opened once, see "Test"); the history is one step and longer inertia was not tested; the cactus pain is estimated within noise (under in validation, over in test).
