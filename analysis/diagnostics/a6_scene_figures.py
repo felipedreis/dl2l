@@ -66,11 +66,11 @@ grid(ax); title(ax, "Which objects stay")
 ax = axes[1]
 keys = [("after_SLEEP_sleep", "after SLEEP\nsleep drive"), ("after_EAT_hunger", "after EAT\nhunger"), ("after_EAT_pain", "after EAT\npain"), ("after_ESCAPE_pain", "after ESCAPE\npain")]
 x = np.arange(len(keys))
-for off, src, key, col in ((-0.27, v3, "table_mae", TAB), (0, v2, "model_mae", V2), (0.27, v3, "model_mae", V3)):
+for off, src, key, col in ((-0.3, v3, "copy_mae", COPY), (-0.1, v3, "table_mae", TAB), (0.1, v2, "model_mae", V2), (0.3, v3, "model_mae", V3)):
     vv = [src["dh_after"][k][key] for k, _ in keys]
-    ax.bar(x + off, vv, 0.25, color=col)
+    ax.bar(x + off, vv, 0.19, color=col)
     for xx, val in zip(x + off, vv):
-        ax.text(xx, val + 0.0012, f"{val:.4f}", ha="center", fontsize=7.5, color=MUTE, rotation=90, va="bottom")
+        ax.text(xx, val + 0.0012, f"{val:.4f}", ha="center", fontsize=6.5, color=MUTE, rotation=90, va="bottom")
 ax.set_xticks(x, [l for _, l in keys], fontsize=9); ax.set_ylim(0, 0.085)
 ax.set_ylabel("mean absolute error of the change of that drive")
 grid(ax); title(ax, "The drives right after an act")

@@ -5,10 +5,7 @@ Run: ml/.venv/bin/python -m analysis.diagnostics.a6_scene_offline [--ckpt ml/che
 Baselines: copy-last-state (nothing changes; every slot stays) and tables fitted on the train transitions: P(present) and P(contact) by
 (action, is_target, type, contact) and mean change of h by (action, target type, target contact).
 
-Pass rule, fixed before the numbers were read (the design note: "beats both baselines on geometry and presence, ties or beats on dh"):
-  G  distance MAE of the model <= 0.8 x copy on the TARGET slot of APPROACH / AVOID / ESCAPE rows with true distance < 150, and not worse than copy on the other slots;
-  P  presence AUC of the model >= table AUC + 0.01 over non-self slots, and >= the table AUC on EAT-on-food targets;
-  H  mean-square error of the change of h per drive <= 1.02 x the table's.
+No pass/fail rule: the report puts the model next to both baselines for each question and states the reading in words (decided with the researcher, 2026-12-07).
 """
 import argparse
 import json
@@ -239,6 +236,36 @@ def rollouts(model, tab, va, dev, n_rows=100_000, steps=3, seed=0):
     return res
 
 
+def contact_ranking(model, va, dev, n_rows=200_000, seed=0):
+    """At a contact moment (the target is within reach), what does the model forecast for EAT and for AVOID on each type of object,
+    and what actually happened when the creature did EAT / AVOID? Counterfactual: the action input is replaced, the scene, drives and history are as logged."""
+    typ0, contact0 = va["typ"][:, 0], va["contact"][:, 0]
+    rows = np.nonzero(contact0 & (typ0 != D.SELF))[0]
+    rows = np.sort(np.random.default_rng(seed).choice(rows, min(n_rows, len(rows)), replace=False))
+    pred = {a: np.zeros((len(rows), 4)) for a in ("EAT", "AVOID")}
+    for a in pred:
+        for s in range(0, len(rows), 8192):
+            idx = rows[s:s + 8192]
+            b = to_batch(va, idx, dev)
+            act = torch.full_like(b["action"], ACT[a])
+            feat = featurise(b["typ"], b["dist"], b["sin"], b["cos"], b["contact"], b["mask"])
+            with torch.no_grad():
+                o = model(feat, b["mask"], b["is_target"], act, b["h"], b["prev_action"], b["prev_dh"])
+            pred[a][s:s + 8192] = o["dh"].cpu().numpy()
+    res = {}
+    for t_ in range(5):
+        name = D.TYPES[t_]
+        m = typ0[rows] == t_
+        r_all = typ0 == t_
+        entry = dict(contact_rows=int(m.sum()))
+        for a in ("EAT", "AVOID"):
+            actual = r_all & contact0 & (va["action"] == ACT[a])
+            entry[a] = dict(n_actual=int(actual.sum()), model_hunger=float(pred[a][m, 0].mean()), actual_hunger=float(va["dh"][actual, 0].mean()) if actual.any() else None,
+                            model_pain=float(pred[a][m, 2].mean()), actual_pain=float(va["dh"][actual, 2].mean()) if actual.any() else None)
+        res[name] = entry
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="ml/checkpoints/a6_scene/scene_model.pt")
@@ -299,8 +326,9 @@ def main():
     for a in ("EAT", "SLEEP", "WANDER", "APPROACH", "OBSERVE", "AVOID", "ESCAPE"):
         mk = act == ACT[a]
         out["dh_by_action"][a] = {d: dict(model_mae=float(np.abs(dhm[mk, j] - dht[mk, j]).mean()), table_mae=float(np.abs(dhtab[mk, j] - dht[mk, j]).mean()),
-                                          n=int(mk.sum())) for j, d in enumerate(D.DRIVES)}
+                                          copy_mae=float(np.abs(dht[mk, j]).mean()), n=int(mk.sum())) for j, d in enumerate(D.DRIVES)}
     out["rollout"] = rollouts(model, tab, va, dev)
+    out["contact_ranking"] = contact_ranking(model, va, dev)
     # ---- the inertia of the drives: error right after an act whose effect spreads over the next cycles
     out["dh_after"] = {}
     for a_, d_ in (("SLEEP", "sleep"), ("EAT", "hunger"), ("EAT", "pain"), ("ESCAPE", "pain")):
@@ -311,11 +339,6 @@ def main():
     # ---- pass rule
     g = out["geometry"]["geom_target_moving_near"]
     go = out["geometry"]["geom_other_slots_near"]
-    out["pass"] = dict(
-        G=bool(g["model_mae"] <= 0.8 * g["copy_mae"] and go["model_mae"] <= go["copy_mae"]),
-        P=bool(out["presence"]["auc_model"] >= out["presence"]["auc_table"] + 0.01
-               and (out["presence"]["eat_food_auc_model"] or 0) >= (out["presence"]["eat_food_auc_table"] or 1)),
-        H=bool(all(v["model_mse"] <= 1.02 * v["table_mse"] for v in out["dh"].values())))
     print(json.dumps(out, indent=1))
     if args.json:
         json.dump(out, open(args.json, "w"), indent=1)
