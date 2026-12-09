@@ -3,7 +3,13 @@
 Epic #139 · Design: [`jepa-worldmodel-design.md`](../plans/jepa-worldmodel-design.md) decision 3 · Model: v4 (window) of [`a6_scene_offline_report.md`](a6_scene_offline_report.md) · Code: `analysis/diagnostics/a6_scene_far_near.py`, `a6_far_near_figure.py`
 Offline only. No pass/fail rule. Trial 8 not opened.
 
-**In short.** Valuing a food object only from the model's own dynamics (how many APPROACH steps to contact, discounted, times the hunger EAT removes) agrees with which apple the creature ate first as well as "go for the nearer one" does (83% both), and is the best of the four rules in the case that matters, when the more nutritious apple is the farther one (75% against 73% for nearer and 63% for a hand-built formula). The creature is not an oracle, and part of what it does is forced by a filter, so agreement is consistency, not proof that the values are right.
+**In short.** Valuing a food object only from the model's own dynamics (how many APPROACH steps to contact, discounted, times the hunger EAT removes) agrees with which apple the creature ate first as well as "go for the nearer one" does (83% both), and in the case that matters, when the more nutritious apple is the farther one, scores 75% against 73% for nearer and 63% for a hand-built formula (**the review shows this ranking is not supported, see the note below**). The creature is not an oracle, and part of what it does is forced by a filter, so agreement is consistency, not proof that the values are right.
+
+> **Corrections after the independent review (2026-12-09)** ([`a6_review_opus.md`](a6_review_opus.md)):
+> - **Within noise.** Creature-level bootstrap (15 creatures): model minus "nearer" on the hard pairs +1.7 points, 95% interval [-1.4, +5.0]; on all pairs -0.3 [-1.4, +1.0]. Five dense creatures supply 5 937 of the 6 281 hard pairs.
+> - **The hand formula was weakened by my constants.** Its step of 4.5 and its type values were read off validation data and 4.5 is close to its worst plausible value (hard-pair accuracy: step 2.7 gives 74.3%, 4.5 gives 63.0%, 6 gives 54.4%). With the train-fitted step of 2.7 it scores 83.2% on all pairs and 74.3% on the hard pairs, against the model's 82.6% and 75.1%.
+> - **Lost targets:** the model's value ignores whether the target was predicted gone (41% of far rollouts), valuing it at gamma^41 times E instead of 0.
+> - The ground truth is the policy's choice, about half of it random or forced by the `TARGET_DISTANCE` filter. Read the table as "the model is not worse than distance", not as evidence that its values are right.
 
 ## Purpose
 Valuing a far apple needs APPROACH to be credited with the food at the end. Does the model, rolled forward on its own, give far and near food values that fit how the creature chose between them?

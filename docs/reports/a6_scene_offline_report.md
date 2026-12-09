@@ -5,6 +5,14 @@ Offline only: no Java, no simulator run. Trial 8 (the offline test) was opened *
 
 **In short.** (v3; v4 below adds the creature's last 24 cycles and learns the hunger rhythm.) Given the scene, the drives, the action and the creature's last step, the model is clearly better than the baselines on which objects stay, which actions they afford next, and what eating does to the drives (hunger, pain). It is not better than "nothing changes" for where the other objects move (mostly WANDER's random turn), and on cycles without eating it forecasts the average hunger change, which is not the most likely one (see Analysis).
 
+> **Corrections after the independent review (2026-12-09)**, full text in [`a6_review_opus.md`](a6_review_opus.md). No leakage was found (inputs rebuilt from raw data, 3 000 rows, 0 mismatches; all constants fitted on train). The review changes how the results above should be read:
+> - **The baselines are weak.** A gradient-boosted model on the same per-slot inputs, with no scene context, matches or beats v3 on most numbers in this report (reviewer's result, not yet re-run here). The whole-scene context was never ablated; "clearly better than the baselines" holds only against "nothing changes" and the table.
+> - **EAT on food, AUC 0.994 against 0.508:** the rule "the previous act was EAT" alone gives 0.984, and the table cannot rank inside that subset (all its keys are equal). It is one bit of history.
+> - **The hunger rhythm is the decision-cycle counter:** 88% of hunger steps fall at `cycle % 20 == 19` (verified here), and the one-line rule "+0.0297 when cycle % 20 == 19" gives 0.00037 on non-eating cycles against 0.0007 for v4. v4's transformer relearns a counter the creature has (its own cognitive cycle count). "v4 learned the clock" should read "v4 learned to find the counter's phase".
+> - **Withdrawn:** "after EAT hunger rebounds +0.016 and pain falls -0.010". I compared each row with the overall mean of its current act, which includes EAT-after-EAT rows (mean -0.052). The mean hunger change after an EAT is +0.0003 (+0.0010 when the next act is not EAT), against +0.0015 otherwise. The SLEEP and ESCAPE inertia claims reproduce.
+> - **No confidence intervals, and 15 creatures.** Validation has 15 creatures (5 per density, one life each); the counts above are rows, slots and pairs, not independent samples. One training seed per version.
+> - **Process:** the pass rule G was committed together with its first results, v2 moved the geometry ratio just under its 0.8 threshold after v1 failed it, and the rule was then dropped; the changes had verified mechanisms, but the sequence is goalpost drift and should be pre-registered separately next time.
+
 ## Purpose
 Before building any planner: can a model of the whole scene plus the drives predict one cycle ahead, and a few cycles ahead?
 

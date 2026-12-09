@@ -5,6 +5,12 @@ Offline only. No pass/fail rule: the numbers are read next to a baseline.
 
 **In short.** Rolled forward APPROACH by APPROACH, the model reproduces how fast the distance really shrinks in the only runs where we can check it step by step, and it reaches contact in 99% of cases with a number of steps that grows with distance and tracks the real time to contact better than distance divided by a constant step. But the data hold almost no long approaches (77 runs of 4 or more, none beyond 6), so nothing beyond 3 steps can be compared with reality, and the model's step counts are not on the same scale as the creature's own behaviour.
 
+> **Corrections after the independent review (2026-12-09)** ([`a6_review_opus.md`](a6_review_opus.md)):
+> - **"Reaches contact in 99%" is conditioned on success:** part B only keeps approaches whose target the creature actually reached within 60 cycles. Without that filter, 41% of rollouts toward apples 60 to 150 away lose the target; 59% reach contact (reviewer's result).
+> - **Part A favours the trivial baseline per run:** the constant step has the lower error at all three steps (2.16 / 2.35 / 3.38 against 2.32 / 2.96 / 4.05, n = 77); the model is right only on the mean.
+> - **What held:** the model's time to contact correlates better with the real number of cycles than distance does (reviewer: Spearman 0.75 against 0.56). But the drives and the history alone, in a linear model, reach 0.62 to 0.73, so part of the edge reflects the policy and not the dynamics.
+> - **Long rollouts are out of distribution:** the data contain no run of 8 or more consecutive APPROACH decisions, yet rollouts go up to 40 steps. At the 0.5 threshold the model catches 58% of the moments contact begins (precision 74%).
+
 ## Purpose
 APPROACH has no immediate reward, so a search of depth 1 to 3 cannot see why to approach a far apple. The idea (design note, decision 3): roll the model's own APPROACH forward until it predicts contact, then value the food at that time. Does the model support that?
 
