@@ -97,3 +97,40 @@ def test_window_model_shapes_padding_and_push_history():
     assert not torch.allclose(o["dh"], none["dh"])
     a2, d2 = push_history(pa, pd, torch.full((8,), 3), torch.ones(8, 4))
     assert a2[0, 0] == 3 and torch.equal(a2[:, 1:], pa[:, :-1]) and torch.equal(d2[:, 1:], pd[:, :-1])
+
+
+def test_variants_no_context_and_phase():
+    import ml.scene.model as MM
+    from ml.scene.model import featurise, push_history
+    from ml.scene.model_variants import SceneModelVariant
+    torch.manual_seed(0)
+    d = tiny()
+    b = to_batch(d, np.arange(8), "cpu")
+    # no_context: changing the OTHER objects must not change a given object's own geometry output
+    m = SceneModelVariant(no_context=True).eval()
+    feat = featurise(b["typ"], b["dist"], b["sin"], b["cos"], b["contact"], b["mask"])
+    d2 = {k: v.clone() for k, v in b.items()}
+    d2["dist"][:, 1:4] += 30.0
+    feat2 = featurise(d2["typ"], d2["dist"], d2["sin"], d2["cos"], d2["contact"], d2["mask"])
+    with torch.no_grad():
+        o1 = m(feat, b["mask"], b["is_target"], b["action"], b["h"], b["prev_action"], b["prev_dh"])
+        o2 = m(feat2, d2["mask"], d2["is_target"], d2["action"], d2["h"], d2["prev_action"], d2["prev_dh"])
+    assert torch.allclose(o1["geo"][:, 0], o2["geo"][:, 0], atol=1e-6) and torch.allclose(o1["present"][:, 0], o2["present"][:, 0], atol=1e-6)
+    # the same change of other objects does change the output of a model WITH context
+    mc = SceneModelVariant(no_context=False).eval()
+    with torch.no_grad():
+        c1 = mc(feat, b["mask"], b["is_target"], b["action"], b["h"], b["prev_action"], b["prev_dh"])
+        c2 = mc(feat2, d2["mask"], d2["is_target"], d2["action"], d2["h"], d2["prev_action"], d2["prev_dh"])
+    assert not torch.allclose(c1["geo"][:, 0], c2["geo"][:, 0], atol=1e-6)
+    # phase: the cycle count (fifth channel of prev_dh) matters, one cycle later is carried by push_history, 20 cycles later is the same phase
+    mp = SceneModelVariant(phase=True).eval()
+    pd = torch.cat([b["prev_dh"], torch.full((8, 1), 7.0)], 1)
+    pd2 = torch.cat([b["prev_dh"], torch.full((8, 1), 8.0)], 1)
+    pd27 = torch.cat([b["prev_dh"], torch.full((8, 1), 27.0)], 1)
+    with torch.no_grad():
+        a = mp(feat, b["mask"], b["is_target"], b["action"], b["h"], b["prev_action"], pd)["dh"]
+        b8 = mp(feat, b["mask"], b["is_target"], b["action"], b["h"], b["prev_action"], pd2)["dh"]
+        a27 = mp(feat, b["mask"], b["is_target"], b["action"], b["h"], b["prev_action"], pd27)["dh"]
+    assert not torch.allclose(a, b8) and torch.allclose(a, a27, atol=1e-6)
+    pa2, pdd = push_history(b["prev_action"], pd, torch.full((8,), 2), torch.ones(8, 4))
+    assert pdd.shape == (8, 5) and torch.all(pdd[:, 4] == 8.0) and torch.all(pdd[:, :4] == 1.0)

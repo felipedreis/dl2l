@@ -69,12 +69,15 @@ class SceneModel(nn.Module):
         }
 
 
+USE_PHASE = False    # set by the scripts for a phase model: prev_dh then carries the cycle count as a fifth channel
 USE_WINDOW = False   # set by the scripts for a window model: the batch then carries the last W cycles instead of the last one
 
 
 def push_history(prev_a, prev_d, act, dh):
     """The history after one more step: one cycle back (v3) or a window of W cycles (the new step enters at lag 1, the oldest leaves)."""
     if prev_a.dim() == 1:
+        if prev_d.shape[-1] > N_DRV:    # phase variants carry the creature's cycle count as an extra channel: one cycle later
+            return act.clone(), torch.cat([dh, prev_d[:, N_DRV:] + 1], -1)
         return act.clone(), dh.clone()
     return torch.cat([act.unsqueeze(1), prev_a[:, :-1]], 1), torch.cat([dh.unsqueeze(1), prev_d[:, :-1]], 1)
 
@@ -91,6 +94,8 @@ def to_batch(d, idx, device, window=None):
     else:
         b["prev_action"] = torch.as_tensor(d["prev_action"][idx], device=device) if "prev_action" in d else torch.full((n,), -1, device=device)
         b["prev_dh"] = torch.as_tensor(d["prev_dh"][idx], device=device) if "prev_dh" in d else torch.zeros(n, N_DRV, device=device)
+    if USE_PHASE:
+        b["prev_dh"] = torch.cat([b["prev_dh"], torch.as_tensor(d["cycle"][idx], device=device).float().unsqueeze(1)], 1)
     b["is_target"] = b["key"] == torch.as_tensor(d["tkey"][idx], device=device).unsqueeze(1)
     b["is_target"] &= b["mask"]
     return b
