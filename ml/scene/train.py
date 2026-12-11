@@ -18,6 +18,7 @@ if __name__ == "__main__":
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--window", action="store_true", help="v4: read the last W cycles of the creature's record with a small transformer (needs data prepared with --window)")
+    ap.add_argument("--window-len", type=int, default=24, help="with --window: cycles of record the transformer reads (the data must hold at least that many)")
     ap.add_argument("--no-context", action="store_true", help="comparison table: nothing about the other objects reaches an object's own prediction")
     ap.add_argument("--phase", action="store_true", help="comparison table: cycle count mod 20 as a one-hot input")
     ap.add_argument("--keep", default="best", choices=["best", "last"], help="checkpoint: best validation loss (default, as before) or the last epoch")
@@ -33,7 +34,8 @@ if __name__ == "__main__":
     M.USE_WINDOW = args.window
     M.USE_PHASE = args.phase
     if args.window:
-        model = SceneModelWindow()
+        model = SceneModelWindow(W=args.window_len)
+        M.WINDOW_LEN = args.window_len
     elif args.no_context or args.phase:
         model = SceneModelVariant(no_context=args.no_context, phase=args.phase)
     else:
@@ -74,5 +76,5 @@ if __name__ == "__main__":
         if v < best or args.keep == "last":
             best = v
             torch.save({"state": model.state_dict(), "history": model.history, "window": getattr(model, "window", False),
-                        "no_context": args.no_context, "phase": args.phase}, f"{args.out}/scene_model.pt")
+                        "no_context": args.no_context, "phase": args.phase, "W": getattr(model, "W", None)}, f"{args.out}/scene_model.pt")
     print("best val", round(best, 4))

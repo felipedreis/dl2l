@@ -64,7 +64,8 @@ def build(flags: dict):
     M.USE_WINDOW = bool(flags.get("window", False))
     M.USE_PHASE = bool(flags.get("phase", False))
     if flags.get("window", False):
-        return SceneModelWindow()
+        M.WINDOW_LEN = flags.get("W") or 24
+        return SceneModelWindow(W=M.WINDOW_LEN)
     if flags.get("no_context", False) or flags.get("phase", False):
         return SceneModelVariant(no_context=bool(flags.get("no_context", False)), phase=bool(flags.get("phase", False)))
     return SceneModel(history=bool(flags.get("history", False)))

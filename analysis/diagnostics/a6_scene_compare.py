@@ -31,7 +31,10 @@ ROWS = {
     "v2": [f"{CK}/a6_cmp/v2_s{s}/scene_model.pt" for s in range(3)],
     "v3_phase": [f"{CK}/a6_cmp/v3_phase_s{s}/scene_model.pt" for s in range(3)],
     "v4": [f"{CK}/a6_scene_v4/scene_model.pt", f"{CK}/a6_scene_v4_seed1/scene_model.pt", f"{CK}/a6_cmp/v4_s2/scene_model.pt"],
+    "v4_w8": [f"{CK}/a6_cmp/v4w8_s{s}/scene_model.pt" for s in range(3)],       # window-length test (docs/experiments/a6_window_length_recipe.md)
+    "v4_w48": [f"{CK}/a6_cmp/v4w48_s{s}/scene_model.pt" for s in range(3)],
 }
+ROW_DATA = {"v4_w48": "ml/data_prepared_a6_scene_w48"}   # rows whose window needs another prepared dataset (same rows, longer window)
 SHUFFLED_OF = "v3"
 METRICS = ["dist_APPROACH", "dist_AVOID", "dist_ESCAPE", "dist_other", "auc_all", "mse_hunger", "mse_sleep", "mse_pain", "mse_tedium", "hunger_routine_mae",
            "hunger_steps_caught", "sleep_after_SLEEP_mae", "tedium_WANDER_mae", "jaccard_3", "hunger_cum_3"]
@@ -236,9 +239,10 @@ def main():
     base["phase_rule"] = pr
 
     # ---- neural rows
-    todo = [r for r in ROWS if args.only is None or r in args.only.split(",")]
+    todo = [r for r in ROWS if (args.only is None and not r.startswith("v4_w")) or (args.only is not None and r in args.only.split(","))]
     for name in todo:
         per_seed[name] = {}
+        vr = va if name not in ROW_DATA else dict(np.load(f"{ROW_DATA[name]}/val.npz"))
         for sd, path in enumerate(ROWS[name]):
             if not os.path.exists(path) or any(x and x in path for x in args.exclude.split(",")):
                 print("skipped", path)
@@ -247,9 +251,9 @@ def main():
             model = build(ck).to(dev)
             model.load_state_dict(ck["state"], strict=False)
             model.eval()
-            out = outputs(model, va, dev)
+            out = outputs(model, vr, dev)
             met = metrics_from_outputs(out, va, gid)
-            met["jaccard_3"], met["hunger_cum_3"], _ = rollout_metrics(model, va, rrows, gid, dev)
+            met["jaccard_3"], met["hunger_cum_3"], _ = rollout_metrics(model, vr, rrows, gid, dev)
             per_seed[name][sd] = met
             print(f"{name} seed {sd}: done", flush=True)
             if name == SHUFFLED_OF:

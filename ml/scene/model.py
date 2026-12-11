@@ -70,6 +70,7 @@ class SceneModel(nn.Module):
 
 
 USE_PHASE = False    # set by the scripts for a phase model: prev_dh then carries the cycle count as a fifth channel
+WINDOW_LEN = None    # use only the most recent WINDOW_LEN cycles of a stored window (None: all)
 USE_WINDOW = False   # set by the scripts for a window model: the batch then carries the last W cycles instead of the last one
 
 
@@ -89,8 +90,9 @@ def to_batch(d, idx, device, window=None):
     n = len(b["action"])
     window = USE_WINDOW if window is None else window
     if window and "hist_action" in d:
-        b["prev_action"] = torch.as_tensor(d["hist_action"][idx], device=device)
-        b["prev_dh"] = torch.as_tensor(d["hist_dh"][idx], device=device)
+        w = WINDOW_LEN
+        b["prev_action"] = torch.as_tensor(d["hist_action"][idx][:, :w], device=device)
+        b["prev_dh"] = torch.as_tensor(d["hist_dh"][idx][:, :w], device=device)
     else:
         b["prev_action"] = torch.as_tensor(d["prev_action"][idx], device=device) if "prev_action" in d else torch.full((n,), -1, device=device)
         b["prev_dh"] = torch.as_tensor(d["prev_dh"][idx], device=device) if "prev_dh" in d else torch.zeros(n, N_DRV, device=device)
