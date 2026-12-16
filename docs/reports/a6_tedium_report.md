@@ -19,5 +19,8 @@ Per act, the change of tedium is an exact constant: APPROACH, AVOID, EAT and ESC
 ## Reading
 Two separate causes: (1) a **smoothness** limit at the corner (and v4's reliance on history instead of the level); (2) a **weak training signal** for small errors. Neither says anything against predicting the whole scene. What could address them, none tried: giving the drive level to the network at a finer resolution near the floor; measuring the tedium error in routine units (or with an absolute-error loss); or a model class that cuts sharply (trees, piecewise-linear units). Any of these would be a new model variant and needs its own pre-registration.
 
+## Decision (researcher, 2026-12-16)
+Nothing will be done about the tedium error. It is an accepted limit of the neural scene models (0.0012 to 0.0022 on a change of 0.05; no creature dies of it). The options above stay documented; any of them would need its own pre-registration if the planner turns out to need tedium exact.
+
 ## Limits
 One seed per model in the response curve; the curve varies only the tedium input of WANDER decisions in the middle of the range (tedium between 0.5 and 1.5); the "share of the error" is for all acts together; the tree model is a reference with no rollouts.
