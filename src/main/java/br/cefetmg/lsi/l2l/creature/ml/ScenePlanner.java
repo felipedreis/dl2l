@@ -75,6 +75,8 @@ public class ScenePlanner implements AutoCloseable {
     private final SceneHistory history = new SceneHistory();
     private final Random rng;
     private boolean failed = false;
+    /** Where the last plan's time went, in nanoseconds, and its size: rows sent to the model, model calls. */
+    public long nsBuild, nsModel, nsApply, nsAfford; public int lastRows, lastCalls;
 
     public ScenePlanner(SceneModelExtension.Impl ext, PlannerSettings cfg, long seed) {
         this.cfg = cfg;
@@ -102,6 +104,7 @@ public class ScenePlanner implements AutoCloseable {
 
     private Plan doPlan(long cycle, List<Perception> candidates, double[] levels) {
         long t0 = System.nanoTime();
+        nsBuild = nsModel = nsApply = nsAfford = 0; lastRows = 0; lastCalls = 0;
         // root scene: the candidates the model knows, in candidate-set order, at most S
         Node root = new Node();
         int[] rankOf = new int[S];
@@ -127,6 +130,7 @@ public class ScenePlanner implements AutoCloseable {
         List<Node> layer = new ArrayList<>(List.of(root));
         List<int[]> firsts = new ArrayList<>(); // {slot, action}
         for (int depth = 1; depth <= cfg.depth(); depth++) {
+            long ta = System.nanoTime();
             List<int[]> rows = new ArrayList<>(); // {node, slot, action}
             boolean[] hasRows = new boolean[layer.size()];
             for (int ni = 0; ni < layer.size(); ni++) {
@@ -140,7 +144,9 @@ public class ScenePlanner implements AutoCloseable {
                     }
                 }
             }
+            nsAfford += System.nanoTime() - ta;
             if (rows.isEmpty()) break;
+            lastRows += rows.size();
             List<Node> children = new ArrayList<>(rows.size());
             double gamma = Math.pow(cfg.discount(), depth - 1);
             for (int from = 0; from < rows.size(); from += CHUNK) {
@@ -184,6 +190,7 @@ public class ScenePlanner implements AutoCloseable {
 
     /** One model call for a chunk of (node, slot, act) rows; appends the child nodes in row order. */
     private void step(List<Node> layer, List<int[]> rows, List<Node> out, double gamma) {
+        long tStep = System.nanoTime();
         int B = rows.size();
         float[] feat = new float[B * S * FEAT], mask = new float[B * S], isT = new float[B * S], h = new float[B * N];
         long[] act = new long[B], pa = new long[B * W];
@@ -208,6 +215,9 @@ public class ScenePlanner implements AutoCloseable {
             System.arraycopy(nd.hA, 0, pa, b * W, W);
             System.arraycopy(nd.hD, 0, pd, b * W * N, W * N);
         }
+        long tb = System.nanoTime();
+        nsBuild += tb - tStep;
+        lastCalls++;
         float[] geo, con, pres, dh;
         try (NDManager mgr = NDManager.newBaseManager()) {
             NDArray pA = window ? mgr.create(pa, new Shape(B, W)) : mgr.create(pa, new Shape(B));
@@ -218,6 +228,8 @@ public class ScenePlanner implements AutoCloseable {
         } catch (ai.djl.translate.TranslateException e) {
             throw new IllegalStateException(e);
         }
+        long tm = System.nanoTime();
+        nsModel += tm - tb;
         for (int b = 0; b < B; b++) {
             int[] r = rows.get(b);
             Node nd = layer.get(r[0]);
@@ -243,6 +255,7 @@ public class ScenePlanner implements AutoCloseable {
             for (int d = 0; d < N; d++) c.hD[d] = dh[b * N + d];
             out.add(c);
         }
+        nsApply += System.nanoTime() - tm;
     }
 
     @Override
