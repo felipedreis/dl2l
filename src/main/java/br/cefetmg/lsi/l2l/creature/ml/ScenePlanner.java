@@ -79,8 +79,8 @@ public class ScenePlanner implements AutoCloseable {
     private boolean failed = false;
     private Node lastRoot, lastLeaf, planRoot;
     private double lastCorr = Double.NaN, reasonCorr = Double.NaN;
-    /** 0 = the last correlation is defined, 1 = one vector without any change and the other with, 2 = both without any change. */
-    private int flat;
+    /** Squared error of the plan's predicted changes, and of predicting no change at all, against the observed changes (mean over the components, each in the model's own units). */
+    private double ePlan, eStill;
     /** Where the last plan's time went, in nanoseconds, and its size: rows sent to the model, model calls. */
     public long nsBuild, nsModel, nsApply, nsAfford; public int lastRows, lastCalls;
 
@@ -143,7 +143,12 @@ public class ScenePlanner implements AutoCloseable {
                 if (bad == null) {
                     double r2 = correlationNow(st, candidates, levels);
                     lastCorr = r2;
-                    if (flat == 2 ? false : (flat == 1 || r2 <= cfg.correlation())) bad = "mismatch";
+                    if (!Double.isNaN(r2)) {
+                        if (r2 <= cfg.correlation()) bad = "mismatch";
+                    } else if (!(ePlan < eStill || (ePlan == 0.0 && eStill == 0.0))) {
+                        // no variation in one of the two vectors, so no correlation: the plan stays only while it predicts better than "nothing changes"
+                        bad = "error_vs_still";
+                    }
                 }
                 if (bad != null) { cache.clear(); nextReason = bad; reasonCorr = lastCorr; break; }
                 cache.removeFirst();
@@ -177,9 +182,9 @@ public class ScenePlanner implements AutoCloseable {
     }
 
     /**
-     * True when the changes the model predicted since the plan was made (every object still in the scene: presence, distance, bearing,
-     * contact; and the four drives, each divided by the model's own one-step scale) are not positively correlated with the changes observed
-     * now. Both vectors without any change agree; one with and one without a change do not.
+     * How well the changes the model predicted since the plan was made (every object still in the scene: presence, distance, bearing,
+     * contact; and the four drives, each divided by the model's own one-step scale) against the changes observed now: their Pearson correlation,
+     * or, when one vector has no variation and the correlation is undefined, the squared errors ({@link #ePlan} against {@link #eStill}).
      */
     private double correlationNow(Step st, List<Perception> candidates, double[] levels) {
         Node pred = st.before(), root = planRoot;
@@ -208,23 +213,14 @@ public class ScenePlanner implements AutoCloseable {
             p.add((pred.h[d] - root.h[d]) / scales[0][d]);
             o.add((levels[d] - root.h[d]) / scales[0][d]);
         }
-        double r = correlation(p, o);
-        flat = Double.isNaN(r) ? flatness(p, o) : 0;
-        return r;
-    }
-
-    private static double variation(List<Double> a) {
-        double m = 0;
-        for (double x : a) m += x;
-        m /= a.size();
-        double v = 0;
-        for (double x : a) v += (x - m) * (x - m);
-        return v;
-    }
-
-    private static int flatness(List<Double> a, List<Double> b) {
-        boolean fa = variation(a) < 1e-12, fb = variation(b) < 1e-12;
-        return fa && fb ? 2 : 1;
+        double sp = 0, ss = 0;
+        for (int i = 0; i < p.size(); i++) {
+            sp += (o.get(i) - p.get(i)) * (o.get(i) - p.get(i));
+            ss += o.get(i) * o.get(i);
+        }
+        ePlan = sp / p.size();
+        eStill = ss / p.size();
+        return correlation(p, o);
     }
 
     /** Pearson correlation of two vectors, NaN when either has no variation. */

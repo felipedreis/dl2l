@@ -6,7 +6,7 @@ import java.util.UUID;
  * The scene-model planner's value of one first (act, target) of a decision cycle (docs/plans/a6-planner-in-creature.md): the best
  * discounted sum of V(K|H) over the planned depth that starts with it, and whether the planner chose it. {@code planMs} is the
  * time the whole plan of that cycle took. A cycle that executed the next step of an earlier plan has one row (the act taken, no value,
- * {@code cached}); {@code reason} says why a new plan was made (`corr` is the correlation of the step checked before it, NaN when none; fresh: none left; target_gone, act_unavailable, overridden, mismatch). Rows are immutable.
+ * {@code cached}); {@code reason} says why a new plan was made (`corr` is the correlation of the step checked before it, NaN when none; fresh: none left; target_gone, act_unavailable, overridden, mismatch = correlation at or below the setting, error_vs_still = correlation undefined and the plan no better than "nothing changes"). Rows are immutable.
  */
 public class PlannerValueState implements PersistenceState {
 

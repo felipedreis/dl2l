@@ -91,7 +91,7 @@ class ScenePlannerFunctionalTest {
         assertTrue(fresh >= 1, "the first cycle plans");
         assertEquals(30, chosen.size());
         java.util.Set<String> allowed = java.util.Set.of("fresh", "cached", "target_gone", "act_unavailable", "overridden",
-                "mismatch");
+                "mismatch", "error_vs_still");
         for (PlannerValueState r : chosen) assertTrue(allowed.contains(r.getReason()), r.getReason());
     }
 
