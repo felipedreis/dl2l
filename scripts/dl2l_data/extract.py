@@ -61,6 +61,7 @@ OPTIONAL_RAW = {
     "decision_steps": "decision_steps",                        # plan A.3 (transitionLoggingEnabled)
     "cycle_outcomes": "cycle_outcomes",                        # plan A.3 (transitionLoggingEnabled)
     "decision_percepts": "decision_percepts",                  # plan A.3 (transitionLoggingEnabled)
+    "scene_predictions": "scene_predictions",                  # scene model in shadow mode (sceneShadowModels)
 }
 
 

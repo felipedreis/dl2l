@@ -179,7 +179,9 @@ public class Simulation {
                 ls.hasPath("arbiterEpsilon") ? ls.getDouble("arbiterEpsilon") : LearningSettings.DEFAULT_ARBITER_EPSILON,
                 // Approach commitment (docs/experiments/a6_approach_recipe.md): off by default.
                 ls.hasPath("approachCommitment") ? ls.getDouble("approachCommitment") : LearningSettings.DEFAULT_APPROACH_COMMITMENT,
-                ls.hasPath("approachCommitmentMaxCycles") ? ls.getInt("approachCommitmentMaxCycles") : LearningSettings.DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES);
+                ls.hasPath("approachCommitmentMaxCycles") ? ls.getInt("approachCommitmentMaxCycles") : LearningSettings.DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES,
+                // Scene models in shadow mode (docs/plans/a6-scene-model-in-creature.md): empty = off.
+                ls.hasPath("sceneShadowModels") ? ls.getString("sceneShadowModels") : "");
     }
 
     public Long getNumHolders() {

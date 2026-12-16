@@ -43,7 +43,7 @@ class TableSchemasTest {
     private static final List<String> ADDED_SINCE_PORT = List.of(
             "action_probability_state", "memory_decision_state", "drive_outcome_state", "episode_return",
             "run_info", "arbitration_decision_state", "operant_update_state", "episodic_engram",
-            "decision_steps", "cycle_outcomes", "decision_percepts");
+            "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions");
 
     private static final List<String> EXPECTED_TABLE_ORDER =
             Stream.concat(PORTED_TABLE_ORDER.stream(), ADDED_SINCE_PORT.stream()).toList();
@@ -131,6 +131,8 @@ class TableSchemasTest {
         // Plan A.3: the per-cycle transition log (only with transitionLoggingEnabled).
         t.put("decision_steps", List.of("creature_key", "cycle", "action", "object_type", "target_key",
                 "target_sequential", "h_hunger", "h_sleep", "h_pain", "h_tedium", "focal_drive"));
+        t.put("scene_predictions", List.of("creature_key", "cycle", "model", "action", "target_rank", "p_present", "d_dist", "d_sin", "d_cos",
+                "p_contact", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
         t.put("cycle_outcomes", List.of("creature_key", "cycle", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
         t.put("decision_percepts", List.of("creature_key", "cycle", "rank", "object_key", "object_sequential",
                 "object_type", "distance", "angle", "contact"));
@@ -170,7 +172,8 @@ class TableSchemasTest {
             Map.entry("episodic_engram", EpisodicEngramState.class),
             Map.entry("decision_steps", DecisionStepState.class),
             Map.entry("cycle_outcomes", CycleOutcomeState.class),
-            Map.entry("decision_percepts", DecisionPerceptState.class));
+            Map.entry("decision_percepts", DecisionPerceptState.class),
+            Map.entry("scene_predictions", ScenePredictionState.class));
 
     @Test
     void tablesAreThePorted22FollowedByAnyLaterAdditions() {

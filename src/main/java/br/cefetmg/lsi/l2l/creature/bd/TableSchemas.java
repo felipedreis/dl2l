@@ -505,6 +505,22 @@ public final class TableSchemas {
                 col("angle", ColType.DOUBLE, DecisionPerceptState::getAngle),
                 col("contact", ColType.BOOLEAN, DecisionPerceptState::isContact))));
 
+        all.add(table("scene_predictions", ScenePredictionState.class, ScenePredictionState::getId, List.of(
+                col("creature_key", ColType.INT64, ScenePredictionState::getCreatureKey),
+                col("cycle", ColType.INT64, ScenePredictionState::getCycle),
+                col("model", ColType.STRING, ScenePredictionState::getModel),
+                col("action", ColType.STRING, ScenePredictionState::getAction),
+                col("target_rank", ColType.INT32, ScenePredictionState::getTargetRank),
+                col("p_present", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(0)),
+                col("d_dist", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(1)),
+                col("d_sin", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(2)),
+                col("d_cos", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(3)),
+                col("p_contact", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(4)),
+                col("d_hunger", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(5)),
+                col("d_sleep", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(6)),
+                col("d_pain", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(7)),
+                col("d_tedium", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(8)))));
+
         return List.copyOf(all);
     }
 

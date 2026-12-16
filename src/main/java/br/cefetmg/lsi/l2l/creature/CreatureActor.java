@@ -32,6 +32,7 @@ import br.cefetmg.lsi.l2l.creature.memory.MemorySystem;
 import br.cefetmg.lsi.l2l.creature.memory.MemorySystemActor;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
 import br.cefetmg.lsi.l2l.creature.ml.MemoryConsolidator;
 import br.cefetmg.lsi.l2l.creature.ml.MemoryTraceConsolidator;
 import br.cefetmg.lsi.l2l.metrics.MetricsExtension;
@@ -227,8 +228,12 @@ public class CreatureActor implements Creature {
         final MLServiceExtension.Impl mlExt = worldModelInUse
                 ? MLServiceExtension.of(context.system()) : null;
 
+        // Same rule: the scene models (shadow mode) are touched only when the run asks for them.
+        final SceneModelExtension.Impl sceneExt = effective.getSceneShadowModels().isBlank()
+                ? null : SceneModelExtension.of(context.system());
+
         SequentialId componentId = id;
-        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, wmFilterRef, ext.seed()).entrySet()) {
+        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed()).entrySet()) {
             componentId = componentId.next();
             final SequentialId cid = componentId;
             final Class<?> componentType = entry.getKey();
@@ -274,7 +279,7 @@ public class CreatureActor implements Creature {
     }
 
     private LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> componentFactories(
-            LearningSettings effective, MLServiceExtension.Impl mlExt,
+            LearningSettings effective, MLServiceExtension.Impl mlExt, SceneModelExtension.Impl sceneExt,
             AtomicReference<WorldModelFilter> wmFilterRef, long seed) {
         LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> factories = new LinkedHashMap<>();
         factories.put(Eye.class,                   Eye::new);
@@ -284,7 +289,11 @@ public class CreatureActor implements Creature {
         factories.put(SensoryCortex.class,         SensoryCortex::new);
         factories.put(EffectorCortex.class,        EffectorCortex::new);
         factories.put(PartialAppraisal.class,      id -> new PartialAppraisal(id, effective));
-        factories.put(FullAppraisal.class,         id -> new FullAppraisal(id, effective, mlExt, wmFilterRef, seed));
+        factories.put(FullAppraisal.class,         id -> {
+            FullAppraisal full = new FullAppraisal(id, effective, mlExt, wmFilterRef, seed);
+            full.setSceneModelExtension(sceneExt);
+            return full;
+        });
         factories.put(HomeostaticRegulation.class, id -> new HomeostaticRegulation(id, effective));
         factories.put(Valuation.class,             id -> new Valuation(id, effective));
         factories.put(NeuromodulatorSystem.class,  NeuromodulatorSystem::new);

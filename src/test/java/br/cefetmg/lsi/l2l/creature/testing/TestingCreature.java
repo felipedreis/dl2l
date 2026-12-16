@@ -116,7 +116,11 @@ public final class TestingCreature implements Creature {
         register(cid = cid.next(), new EffectorCortex(cid));
         register(cid = cid.next(), new PartialAppraisal(cid, learningSettings));
         // FullAppraisal: pass null for MLServiceExtension.Impl so WORLD_MODEL is skipped.
-        register(cid = cid.next(), new FullAppraisal(cid, learningSettings, null, null, seed));
+        FullAppraisal fullAppraisal = new FullAppraisal(cid.next(), learningSettings, null, null, seed);
+        if (!learningSettings.getSceneShadowModels().isBlank()) {
+            fullAppraisal.setSceneModelExtension(br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension.of(sceneSystem()));
+        }
+        register(cid = cid.next(), fullAppraisal);
         register(cid = cid.next(), new HomeostaticRegulation(cid, learningSettings));
         register(cid = cid.next(), new Valuation(cid, learningSettings));
         register(cid = cid.next(), new NeuromodulatorSystem(cid));
@@ -274,4 +278,12 @@ public final class TestingCreature implements Creature {
     public void setOlfactoryFieldRadius(double radius) { this.olfactoryFieldRadius = radius; }
     @Override
     public double getOlfactoryFieldRadius() { return olfactoryFieldRadius; }
+
+    private static akka.actor.ActorSystem sceneSystem;
+
+    /** One actor system for the scene models of the tests that ask for shadow mode. */
+    private static synchronized akka.actor.ActorSystem sceneSystem() {
+        if (sceneSystem == null) sceneSystem = akka.actor.ActorSystem.create("testing-scene", com.typesafe.config.ConfigFactory.parseString("akka.actor.provider=local"));
+        return sceneSystem;
+    }
 }

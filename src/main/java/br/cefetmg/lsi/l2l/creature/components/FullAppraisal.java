@@ -23,6 +23,8 @@ import br.cefetmg.lsi.l2l.creature.actionSelector.TargetDistanceFilter;
 import br.cefetmg.lsi.l2l.creature.actionSelector.WorldModelFilter;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
 import br.cefetmg.lsi.l2l.creature.ml.ModelContract;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
+import br.cefetmg.lsi.l2l.creature.ml.SceneShadow;
 import br.cefetmg.lsi.l2l.creature.ml.WorldModelEngine;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.ArbitrationDecisionState;
@@ -87,6 +89,9 @@ public class FullAppraisal extends CreatureComponent {
     private long arbitrationDecisionSeq = 0;
     private MemorySystem memorySystem;
     private WorldModelEngine worldModelEngine;
+    /** Scene models in shadow mode (docs/plans/a6-scene-model-in-creature.md); null when sceneShadowModels is empty. */
+    private SceneShadow sceneShadow;
+    private SceneModelExtension.Impl sceneExt;
     private WorldModelFilter worldModelFilter;
     private MemoryFilter memoryFilter;
     private ModelContract contract;
@@ -141,6 +146,11 @@ public class FullAppraisal extends CreatureComponent {
         this.wmFilterRef = wmFilterRef;
     }
 
+    /** The per-JVM scene models; needed only when {@code sceneShadowModels} is set (the creature actor resolves it then). */
+    public void setSceneModelExtension(SceneModelExtension.Impl ext) {
+        this.sceneExt = ext;
+    }
+
     @Override
     public void preStart() throws Exception {
         super.preStart();
@@ -164,6 +174,13 @@ public class FullAppraisal extends CreatureComponent {
         if (worldModelAvailable) {
             contract = ModelContract.load(mlExt.modelDir());
             worldModelEngine = new WorldModelEngine(mlExt, id.key);
+        }
+
+        String shadowModels = learningSettings.getSceneShadowModels();
+        if (!shadowModels.isBlank()) {
+            if (sceneExt == null) throw new IllegalStateException("sceneShadowModels is set but no SceneModelExtension was given");
+            sceneShadow = new SceneShadow(sceneExt, id.key,
+                    Arrays.stream(shadowModels.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
         }
 
         List<ActionFilter> filterList = new ArrayList<>();
@@ -226,6 +243,7 @@ public class FullAppraisal extends CreatureComponent {
     public void postStop() throws Exception {
         super.postStop();
         if (worldModelEngine != null) worldModelEngine.close();
+        if (sceneShadow != null) sceneShadow.close();
     }
 
     @Override
@@ -532,6 +550,11 @@ public class FullAppraisal extends CreatureComponent {
         }
         if (learningSettings.isTransitionLoggingEnabled()) {
             transitionRows(emotional, action, batch);
+        }
+        if (sceneShadow != null && cycleLevels != null) {
+            batch.addAll(sceneShadow.predict(cycleDecisionCycle, emotional.getPerceptions(), cycleLevels,
+                    p -> actionsForPerception(p).stream().map(a -> a.type).toList()));
+            sceneShadow.record(cycleDecisionCycle, action.type, cycleLevels);
         }
         persist(batch.toArray(new PersistenceState[0]));
         cycleDecision = null;

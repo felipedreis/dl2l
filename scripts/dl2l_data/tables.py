@@ -462,6 +462,18 @@ TABLES["decision_percepts"] = (
     None,
 )
 
+# Scene model in shadow mode (docs/plans/a6-scene-model-in-creature.md): one row per (model, candidate action, target rank) of a
+# decision cycle. Empty/absent unless sceneShadowModels is set.
+TABLES["scene_predictions"] = (
+    """
+    SELECT creature_key, cycle, model, action, target_rank, p_present, d_dist, d_sin, d_cos, p_contact,
+           d_hunger, d_sleep, d_pain, d_tedium
+    FROM data.scene_predictions
+    ORDER BY creature_key, cycle, model, target_rank, action
+    """,
+    None,
+)
+
 # Tables written before pg_dump/manifest bookkeeping, in the order exp_extract.py
 # originally wrote them (a couple of analyses key off this ordering in logs).
 TABLE_ORDER = [
@@ -470,7 +482,7 @@ TABLE_ORDER = [
     "endocrine", "expectancy", "engrams", "consolidation_episodes",
     "consolidation_batches", "memory_traces", "conditioning", "memory_decisions",
     "episode_returns", "arbitration_decisions", "run_info", "operant_updates", "episodic_engrams",
-    "decision_steps", "cycle_outcomes", "decision_percepts",
+    "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions",
 ]
 
 assert set(TABLE_ORDER) == set(TABLES)
