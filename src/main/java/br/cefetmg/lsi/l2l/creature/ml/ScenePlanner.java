@@ -78,7 +78,7 @@ public class ScenePlanner implements AutoCloseable {
     private final Random rng;
     private boolean failed = false;
     private Node lastRoot, lastLeaf, planRoot;
-    private double lastCorr = Double.NaN, reasonCorr = Double.NaN;
+    private double lastCorr = Double.NaN, reasonCorr = Double.NaN, reasonEp = Double.NaN, reasonEs = Double.NaN;
     /** Squared error of the plan's predicted changes, and of predicting no change at all, against the observed changes (mean over the components, each in the model's own units). */
     private double ePlan, eStill;
     /** Where the last plan's time went, in nanoseconds, and its size: rows sent to the model, model calls. */
@@ -97,7 +97,7 @@ public class ScenePlanner implements AutoCloseable {
     private record Step(ActionType act, SequentialId target, int slot, Node before) {}
 
     /** What the planner decided this cycle: a fresh plan (non-null {@code plan}) or the next step of the plan kept from earlier. */
-    public record Decision(int rank, ActionType action, String reason, Plan plan, double corr) {}
+    public record Decision(int rank, ActionType action, String reason, Plan plan, double corr, double ePlan, double eStill) {}
 
     private final java.util.ArrayDeque<Step> cache = new java.util.ArrayDeque<>();
     private final double[][] scales;
@@ -140,6 +140,7 @@ public class ScenePlanner implements AutoCloseable {
                     if (possible.stream().noneMatch(a -> a.type == st.act() && a.perception == tp)) bad = "act_unavailable";
                 }
                 lastCorr = Double.NaN;
+                if (bad != null) { ePlan = eStill = Double.NaN; }
                 if (bad == null) {
                     double r2 = correlationNow(st, candidates, levels);
                     lastCorr = r2;
@@ -150,11 +151,11 @@ public class ScenePlanner implements AutoCloseable {
                         bad = "error_vs_still";
                     }
                 }
-                if (bad != null) { cache.clear(); nextReason = bad; reasonCorr = lastCorr; break; }
+                if (bad != null) { cache.clear(); nextReason = bad; reasonCorr = lastCorr; reasonEp = ePlan; reasonEs = eStill; break; }
                 cache.removeFirst();
                 issuedAct = st.act();
                 issuedTarget = st.target();
-                return new Decision(r, st.act(), "cached", null, lastCorr);
+                return new Decision(r, st.act(), "cached", null, lastCorr, ePlan, eStill);
             }
             Plan p = doPlan(cycle, candidates, levels);
             if (p == null) return null;
@@ -162,6 +163,8 @@ public class ScenePlanner implements AutoCloseable {
             nextReason = "fresh";
             double corrAtReplan = reasonCorr;
             reasonCorr = Double.NaN;
+            double rEp = reasonEp, rEs = reasonEs;
+            reasonEp = reasonEs = Double.NaN;
             cache.clear();
             planRoot = lastRoot;
             // the rest of the best path: steps 2.. (step 1 is executed now)
@@ -173,7 +176,7 @@ public class ScenePlanner implements AutoCloseable {
             }
             issuedAct = p.best().action();
             issuedTarget = candidates.get(p.best().rank()).id;
-            return new Decision(p.best().rank(), p.best().action(), reason, p, corrAtReplan);
+            return new Decision(p.best().rank(), p.best().action(), reason, p, corrAtReplan, rEp, rEs);
         } catch (RuntimeException e) {
             failed = true;
             logger.log(Level.WARNING, "ScenePlanner: switched off after a failure", e);

@@ -531,7 +531,9 @@ public final class TableSchemas {
                 col("plan_ms", ColType.DOUBLE, PlannerValueState::getPlanMs),
                 col("cached", ColType.BOOLEAN, PlannerValueState::isCached),
                 col("reason", ColType.STRING, PlannerValueState::getReason),
-                col("corr", ColType.DOUBLE, PlannerValueState::getCorr))));
+                col("corr", ColType.DOUBLE, PlannerValueState::getCorr),
+                col("e_plan", ColType.DOUBLE, PlannerValueState::getEPlan),
+                col("e_still", ColType.DOUBLE, PlannerValueState::getEStill))));
 
         return List.copyOf(all);
     }
