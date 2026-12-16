@@ -146,8 +146,9 @@ public class ScenePlanner implements AutoCloseable {
                     lastCorr = r2;
                     if (!Double.isNaN(r2)) {
                         if (r2 <= cfg.correlation()) bad = "mismatch";
-                    } else if (!(ePlan < eStill || (ePlan == 0.0 && eStill == 0.0))) {
-                        // no variation in one of the two vectors, so no correlation: the plan stays only while it predicts better than "nothing changes"
+                    } else if (!(ePlan < 1.0 || ePlan < eStill)) {
+                        // no variation in one of the two vectors, so no correlation: the plan stays while its squared error is within one typical
+                        // one-step change of the model (units are the model's own, so 1 is that change) or it beats "nothing changes"
                         bad = "error_vs_still";
                     }
                 }
@@ -187,7 +188,7 @@ public class ScenePlanner implements AutoCloseable {
     /**
      * How well the changes the model predicted since the plan was made (every object still in the scene: presence, distance, bearing,
      * contact; and the four drives, each divided by the model's own one-step scale) against the changes observed now: their Pearson correlation,
-     * or, when one vector has no variation and the correlation is undefined, the squared errors ({@link #ePlan} against {@link #eStill}).
+     * or, when one vector has no variation and the correlation is undefined, the squared error {@link #ePlan} (kept below 1, or below {@link #eStill}).
      */
     private double correlationNow(Step st, List<Perception> candidates, double[] levels) {
         Node pred = st.before(), root = planRoot;
