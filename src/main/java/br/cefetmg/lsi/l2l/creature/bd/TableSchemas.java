@@ -528,7 +528,9 @@ public final class TableSchemas {
                 col("target_rank", ColType.INT32, PlannerValueState::getTargetRank),
                 col("q", ColType.DOUBLE, PlannerValueState::getQ),
                 col("chosen", ColType.BOOLEAN, PlannerValueState::isChosen),
-                col("plan_ms", ColType.DOUBLE, PlannerValueState::getPlanMs))));
+                col("plan_ms", ColType.DOUBLE, PlannerValueState::getPlanMs),
+                col("cached", ColType.BOOLEAN, PlannerValueState::isCached),
+                col("reason", ColType.STRING, PlannerValueState::getReason))));
 
         return List.copyOf(all);
     }

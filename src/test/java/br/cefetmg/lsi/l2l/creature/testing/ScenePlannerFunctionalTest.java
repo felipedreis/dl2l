@@ -11,6 +11,7 @@ import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.PlannerValueState;
 import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.ml.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
 import br.cefetmg.lsi.l2l.world.FruitType;
@@ -75,8 +76,32 @@ class ScenePlannerFunctionalTest {
         assertEquals(actions(h).size(), byCycle.size(), "a plan at every decision");
         for (List<PlannerValueState> g : byCycle.values()) {
             assertEquals(1, g.stream().filter(PlannerValueState::isChosen).count(), "exactly one chosen");
-            for (PlannerValueState r : g) assertTrue(Double.isFinite(r.getQ()), r.getCycle() + " " + r.getAction() + " rank " + r.getTargetRank() + " q=" + r.getQ());
+            for (PlannerValueState r : g) {
+                if (r.isCached()) assertEquals("cached", r.getReason()); else assertTrue(Double.isFinite(r.getQ()), r.getCycle() + " " + r.getAction() + " q=" + r.getQ());
+            }
         }
+    }
+
+    @Test
+    void aPlanIsKeptWhileItHoldsAndTheReasonForANewOneIsLogged() {
+        TestingHarness h = run(new PlannerSettings("v3", 10, 2, 0.95), 30);
+        List<PlannerValueState> chosen = h.bdSink().ofType(PlannerValueState.class).stream().filter(PlannerValueState::isChosen).toList();
+        long cached = chosen.stream().filter(PlannerValueState::isCached).count();
+        long fresh = chosen.size() - cached;
+        assertTrue(fresh >= 1, "the first cycle plans");
+        assertEquals(30, chosen.size());
+        java.util.Set<String> allowed = java.util.Set.of("fresh", "cached", "target_gone", "act_unavailable", "overridden",
+                "mismatch");
+        for (PlannerValueState r : chosen) assertTrue(allowed.contains(r.getReason()), r.getReason());
+    }
+
+    @Test
+    void correlationRule() {
+        assertTrue(ScenePlanner.positivelyCorrelated(List.of(1.0, 2.0, 3.0), List.of(2.0, 4.0, 7.0)));
+        assertFalse(ScenePlanner.positivelyCorrelated(List.of(1.0, 2.0, 3.0), List.of(3.0, 2.0, 1.0)));
+        assertTrue(ScenePlanner.positivelyCorrelated(List.of(0.0, 0.0), List.of(0.0, 0.0)), "no change predicted, none observed");
+        assertFalse(ScenePlanner.positivelyCorrelated(List.of(0.0, 0.0), List.of(0.0, 1.0)), "no change predicted, one observed");
+        assertFalse(ScenePlanner.positivelyCorrelated(List.of(0.0, 1.0), List.of(0.0, 0.0)), "a change predicted, none observed");
     }
 
     @Test

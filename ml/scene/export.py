@@ -88,6 +88,7 @@ def main():
     x = rand(4)
     with torch.no_grad():
         out = w(*x)
+    json.dump({"dh_std": m.dh_std.tolist(), "geo_std": m.geo_std.tolist()}, open(f"{a.out}/{a.name}/scales.json", "w"))
     fx = {"window": window, "inputs": {k: v.tolist() for k, v in zip(("feat", "mask", "is_target", "action", "h", "prev_action", "prev_dh"), x)},
           "outputs": {k: v.tolist() for k, v in zip(("geo", "contact", "present", "dh"), out)}}
     json.dump(fx, open(f"{a.out}/{a.name}/parity_fixture.json", "w"))

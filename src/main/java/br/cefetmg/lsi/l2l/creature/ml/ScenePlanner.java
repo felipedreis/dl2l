@@ -55,6 +55,8 @@ public class ScenePlanner implements AutoCloseable {
         float[] hD;
         double cum;
         int first;
+        Node parent;
+        int pSlot, pAct;   // the (slot, act) that led here from the parent
 
         Node copy() {
             Node c = new Node();
@@ -75,6 +77,7 @@ public class ScenePlanner implements AutoCloseable {
     private final SceneHistory history = new SceneHistory();
     private final Random rng;
     private boolean failed = false;
+    private Node lastRoot, lastLeaf, planRoot;
     /** Where the last plan's time went, in nanoseconds, and its size: rows sent to the model, model calls. */
     public long nsBuild, nsModel, nsApply, nsAfford; public int lastRows, lastCalls;
 
@@ -84,10 +87,135 @@ public class ScenePlanner implements AutoCloseable {
         this.W = window ? SceneShadow.WINDOW : 1;
         this.predictor = ext.model(cfg.model()).newPredictor();
         this.rng = new Random(seed);
+        this.scales = ext.scales(cfg.model());
     }
 
+    /** One step of the plan still to execute: the act, the object it targets (by id), the slot of that object, and the scene the model predicted before the step. */
+    private record Step(ActionType act, SequentialId target, int slot, Node before) {}
+
+    /** What the planner decided this cycle: a fresh plan (non-null {@code plan}) or the next step of the plan kept from earlier. */
+    public record Decision(int rank, ActionType action, String reason, Plan plan) {}
+
+    private final java.util.ArrayDeque<Step> cache = new java.util.ArrayDeque<>();
+    private final double[][] scales;
+    private ActionType issuedAct;
+    private SequentialId issuedTarget;
+    private String nextReason = "fresh";
+
+    /** What the creature really did this cycle: if it is not what the planner asked for (a gate or another rule overrode it), the plan kept is dropped. */
+    public void record(long cycle, ActionType executed, SequentialId target, double[] levels) {
+        history.record(cycle, executed, levels);
+        if (issuedAct != null && (issuedAct != executed || !java.util.Objects.equals(issuedTarget, target))) {
+            cache.clear();
+            nextReason = "overridden";
+        }
+        issuedAct = null;
+    }
+
+    /** Only for the benchmark and tests that do not run a creature. */
     public void record(long cycle, ActionType executed, double[] levels) {
         history.record(cycle, executed, levels);
+    }
+
+    /**
+     * The next action: the next step of the plan kept from earlier while the changes observed since it was made stay positively correlated with the
+     * changes the model predicted for this step ({@link #mismatch}), otherwise a new plan.
+     * Null when nothing could be planned. {@code possible} are the creature's actions this cycle (the affordance rules applied to the real scene).
+     */
+    public Decision decide(long cycle, List<Perception> candidates, double[] levels, List<Action> possible) {
+        if (failed) return null;
+        try {
+            while (!cache.isEmpty()) {
+                Step st = cache.peekFirst();
+                int r = -1;
+                for (int i = 0; i < candidates.size(); i++) if (st.target() != null && st.target().equals(candidates.get(i).id)) { r = i; break; }
+                String bad = null;
+                if (r < 0) {
+                    bad = "target_gone";
+                } else {
+                    final Perception tp = candidates.get(r);
+                    if (possible.stream().noneMatch(a -> a.type == st.act() && a.perception == tp)) bad = "act_unavailable";
+                }
+                if (bad == null && mismatch(st, candidates, levels)) bad = "mismatch";
+                if (bad != null) { cache.clear(); nextReason = bad; break; }
+                cache.removeFirst();
+                issuedAct = st.act();
+                issuedTarget = st.target();
+                return new Decision(r, st.act(), "cached", null);
+            }
+            Plan p = doPlan(cycle, candidates, levels);
+            if (p == null) return null;
+            String reason = nextReason;
+            nextReason = "fresh";
+            cache.clear();
+            planRoot = lastRoot;
+            // the rest of the best path: steps 2.. (step 1 is executed now)
+            java.util.ArrayList<Node> path = new java.util.ArrayList<>();
+            for (Node nd = lastLeaf; nd != null && nd != lastRoot; nd = nd.parent) path.add(0, nd);
+            for (int k = 1; k < path.size(); k++) {
+                Node nd = path.get(k);
+                cache.addLast(new Step(SceneShadow.ACTIONS[nd.pAct], lastRoot.id[nd.pSlot], nd.pSlot, path.get(k - 1)));
+            }
+            issuedAct = p.best().action();
+            issuedTarget = candidates.get(p.best().rank()).id;
+            return new Decision(p.best().rank(), p.best().action(), reason, p);
+        } catch (RuntimeException e) {
+            failed = true;
+            logger.log(Level.WARNING, "ScenePlanner: switched off after a failure", e);
+            return null;
+        }
+    }
+
+    /**
+     * True when the changes the model predicted since the plan was made (every object still in the scene: presence, distance, bearing,
+     * contact; and the four drives, each divided by the model's own one-step scale) are not positively correlated with the changes observed
+     * now. Both vectors without any change agree; one with and one without a change do not.
+     */
+    private boolean mismatch(Step st, List<Perception> candidates, double[] levels) {
+        Node pred = st.before(), root = planRoot;
+        java.util.ArrayList<Double> p = new java.util.ArrayList<>(), o = new java.util.ArrayList<>();
+        for (int i = 0; i < root.n; i++) {
+            if (!root.alive[i]) continue;
+            Perception ob = null;
+            for (Perception c : candidates) if (root.id[i] != null && root.id[i].equals(c.id)) { ob = c; break; }
+            p.add(pred.alive[i] ? 0.0 : -1.0);
+            o.add(ob != null ? 0.0 : -1.0);
+            if (root.type[i] == SceneShadow.TYPES.length - 1) continue;   // self
+            if (pred.alive[i] && ob != null) {
+                double dScale = scales[1][0] * SceneShadow.VISION;
+                p.add((pred.dist[i] - root.dist[i]) / dScale);
+                o.add((ob.distance - root.dist[i]) / dScale);
+                p.add((pred.sin[i] - root.sin[i]) / scales[1][1]);
+                o.add((Math.sin(ob.angle) - root.sin[i]) / scales[1][1]);
+                p.add((pred.cos[i] - root.cos[i]) / scales[1][2]);
+                o.add((Math.cos(ob.angle) - root.cos[i]) / scales[1][2]);
+                boolean contactNow = ob.distance <= FullAppraisal.contactDistance(root.obj[i]);
+                p.add((pred.contact[i] ? 1.0 : 0.0) - (root.contact[i] ? 1.0 : 0.0));
+                o.add((contactNow ? 1.0 : 0.0) - (root.contact[i] ? 1.0 : 0.0));
+            }
+        }
+        for (int d = 0; d < N; d++) {
+            p.add((pred.h[d] - root.h[d]) / scales[0][d]);
+            o.add((levels[d] - root.h[d]) / scales[0][d]);
+        }
+        return !positivelyCorrelated(p, o);
+    }
+
+    /** Pearson correlation above zero; two vectors without any variation count as agreeing, one with and one without as disagreeing. */
+    public static boolean positivelyCorrelated(List<Double> a, List<Double> b) {
+        int n = a.size();
+        double ma = 0, mb = 0;
+        for (int i = 0; i < n; i++) { ma += a.get(i); mb += b.get(i); }
+        ma /= n; mb /= n;
+        double cov = 0, va = 0, vb = 0;
+        for (int i = 0; i < n; i++) {
+            double x = a.get(i) - ma, y = b.get(i) - mb;
+            cov += x * y; va += x * x; vb += y * y;
+        }
+        boolean aFlat = va < 1e-12, bFlat = vb < 1e-12;
+        if (aFlat && bFlat) return true;
+        if (aFlat || bFlat) return false;
+        return cov / Math.sqrt(va * vb) > 0.0;
     }
 
     /** The plan for this cycle's scene, or null when nothing could be planned (no model call possible, or the planner is off after a failure). */
@@ -173,6 +301,7 @@ public class ScenePlanner implements AutoCloseable {
                 layer.addAll(g.subList(0, Math.min(cfg.beam(), g.size())));
             }
         }
+        lastRoot = root;
         double[] best = new double[firsts.size()];
         Arrays.fill(best, Double.NEGATIVE_INFINITY);
         for (Node nd : layer) best[nd.first] = Math.max(best[nd.first], nd.cum);
@@ -185,6 +314,9 @@ public class ScenePlanner implements AutoCloseable {
         List<Value> tied = new ArrayList<>();
         for (Value v : values) if (v.q() >= top - 1e-9) tied.add(v);
         Value pick = tied.get(rng.nextInt(tied.size()));
+        int pickIdx = values.indexOf(pick);
+        lastLeaf = null;
+        for (Node nd : layer) if (nd.first == pickIdx && (lastLeaf == null || nd.cum > lastLeaf.cum)) lastLeaf = nd;
         return new Plan(values, pick, (System.nanoTime() - t0) / 1e6);
     }
 
@@ -249,6 +381,7 @@ public class ScenePlanner implements AutoCloseable {
             for (int d = 0; d < N; d++) { k[d] = dh[b * N + d]; c.h[d] = nd.h[d] + k[d]; }
             c.cum = nd.cum + gamma * value.value(k, nd.h);
             c.first = nd.first;
+            c.parent = nd; c.pSlot = r[1]; c.pAct = r[2];
             System.arraycopy(nd.hA, 0, c.hA, 1, W - 1);
             c.hA[0] = r[2];
             System.arraycopy(nd.hD, 0, c.hD, N, (W - 1) * N);

@@ -96,7 +96,7 @@ public class FullAppraisal extends CreatureComponent {
     private SceneModelExtension.Impl sceneExt;
     /** The scene-model planner (docs/plans/a6-planner-in-creature.md); null when the arbiter chooses. */
     private ScenePlanner planner;
-    private ScenePlanner.Plan lastPlan;
+    private ScenePlanner.Decision lastDecision;
     private WorldModelFilter worldModelFilter;
     private MemoryFilter memoryFilter;
     private ModelContract contract;
@@ -462,18 +462,18 @@ public class FullAppraisal extends CreatureComponent {
      * source OTHER_CANDIDATE when the planner's act differs). When nothing could be planned the arbiter's pick stands.
      */
     private Action enforcePlanner(Action action, EmotionalStimulus emotional) {
-        lastPlan = null;
+        lastDecision = null;
         if (planner == null || cycleLevels == null) {
             return action;
         }
         List<Perception> perceptions = emotional.getPerceptions();
-        ScenePlanner.Plan plan = planner.plan(memorySystem.currentDecisionCycle(), perceptions, cycleLevels);
-        if (plan == null) {
+        ScenePlanner.Decision decision = planner.decide(memorySystem.currentDecisionCycle(), perceptions, cycleLevels, cycleCandidates);
+        if (decision == null) {
             return action;
         }
-        lastPlan = plan;
+        lastDecision = decision;
         for (Action candidate : cycleCandidates) {
-            if (candidate.type == plan.best().action() && candidate.perception == perceptions.get(plan.best().rank())) {
+            if (candidate.type == decision.action() && candidate.perception == perceptions.get(decision.rank())) {
                 return candidate;
             }
         }
@@ -587,13 +587,19 @@ public class FullAppraisal extends CreatureComponent {
         if (learningSettings.isTransitionLoggingEnabled()) {
             transitionRows(emotional, action, batch);
         }
-        if (lastPlan != null) {
-            for (ScenePlanner.Value v : lastPlan.values()) {
-                batch.add(new PlannerValueState(id.key, cycleDecisionCycle, v.action().name(), v.rank(), v.q(),
-                        v == lastPlan.best(), lastPlan.millis()));
+        if (lastDecision != null) {
+            ScenePlanner.Plan plan = lastDecision.plan();
+            if (plan != null) {
+                for (ScenePlanner.Value v : plan.values()) {
+                    batch.add(new PlannerValueState(id.key, cycleDecisionCycle, v.action().name(), v.rank(), v.q(),
+                            v == plan.best(), plan.millis(), false, lastDecision.reason()));
+                }
+            } else {
+                batch.add(new PlannerValueState(id.key, cycleDecisionCycle, lastDecision.action().name(), lastDecision.rank(),
+                        Double.NaN, true, 0.0, true, lastDecision.reason()));
             }
-            planner.record(cycleDecisionCycle, action.type, cycleLevels);
-            lastPlan = null;
+            planner.record(cycleDecisionCycle, action.type, action.perception.id, cycleLevels);
+            lastDecision = null;
         }
         if (sceneShadow != null && cycleLevels != null) {
             batch.addAll(sceneShadow.predict(cycleDecisionCycle, emotional.getPerceptions(), cycleLevels,

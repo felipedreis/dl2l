@@ -5,7 +5,8 @@ import java.util.UUID;
 /**
  * The scene-model planner's value of one first (act, target) of a decision cycle (docs/plans/a6-planner-in-creature.md): the best
  * discounted sum of V(K|H) over the planned depth that starts with it, and whether the planner chose it. {@code planMs} is the
- * time the whole plan of that cycle took. Rows are immutable.
+ * time the whole plan of that cycle took. A cycle that executed the next step of an earlier plan has one row (the act taken, no value,
+ * {@code cached}); {@code reason} says why a new plan was made (fresh: none left; target_gone, act_unavailable, overridden, mismatch). Rows are immutable.
  */
 public class PlannerValueState implements PersistenceState {
 
@@ -17,8 +18,10 @@ public class PlannerValueState implements PersistenceState {
     private final double q;
     private final boolean chosen;
     private final double planMs;
+    private final boolean cached;
+    private final String reason;
 
-    public PlannerValueState(long creatureKey, long cycle, String action, int targetRank, double q, boolean chosen, double planMs) {
+    public PlannerValueState(long creatureKey, long cycle, String action, int targetRank, double q, boolean chosen, double planMs, boolean cached, String reason) {
         this.creatureKey = creatureKey;
         this.cycle = cycle;
         this.action = action;
@@ -26,6 +29,8 @@ public class PlannerValueState implements PersistenceState {
         this.q = q;
         this.chosen = chosen;
         this.planMs = planMs;
+        this.cached = cached;
+        this.reason = reason;
     }
 
     public UUID getId() { return id; }
@@ -36,4 +41,6 @@ public class PlannerValueState implements PersistenceState {
     public double getQ() { return q; }
     public boolean isChosen() { return chosen; }
     public double getPlanMs() { return planMs; }
+    public boolean isCached() { return cached; }
+    public String getReason() { return reason; }
 }
