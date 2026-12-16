@@ -13,6 +13,8 @@ import java.util.List;
 
 /** Where a plan's time goes (prints; no assertion). Run on demand: mvn test -Dtest=ScenePlannerBenchTest */
 class ScenePlannerBenchTest {
+    public static void main(String[] args) { new ScenePlannerBenchTest().whereThePlanTimeGoes(); System.exit(0); }
+
     @Test
     void whereThePlanTimeGoes() {
         ActorSystem system = ActorSystem.create("bench", com.typesafe.config.ConfigFactory.parseString("akka.actor.provider=local"));

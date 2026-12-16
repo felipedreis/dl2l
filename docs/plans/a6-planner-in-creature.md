@@ -22,3 +22,10 @@ With the setting `plannerModel` ("v3" or "v4") the creature picks its action wit
 
 ## Tests
 Functional (creature harness): a hungry creature with an apple in contact eats it with v3 and v4; one row per cycle is marked chosen; a repeat gives the same run. Settings validation.
+
+## Speed (2026-12-16, measured; `ScenePlannerBenchTest`, a typical 5-object scene, depth 10, beam 2)
+- Time goes to the model calls (95%); building inputs, applying outputs and the affordance rules are about 1 ms. A plan sends about 4,000 rows in 10 batched calls.
+- First pilot, in the container: v3 284 ms per plan, v4 1.75 s. The same plan on the Mac took 36 ms and 207 ms.
+- Cause: the libtorch inside DJL 0.26 (torch 2.1.1) is slow on Linux aarch64: the same models take 21 ms (v3) and 1.5 s (v4) per 400 rows there, against 5.6 ms and 30 ms with torch 2.5.1. **DJL moved to 0.31.0 (torch 2.5.1)**; the full suite still passes.
+- libtorch's JIT graph optimizer re-optimises for every new batch size (a plan has a different one at each depth): switching it off (`-Dai.djl.pytorch.graph_optimizer=false`, set in `scripts/run-dl2l.sh`) took the container plan from 244 to 131 ms (v3) and from 1,022 to 365 ms (v4).
+- In the simulation (5 creatures planning at once) plans still average about 250 ms (median about 170 ms); two libtorch threads per call did not help (206 ms), so the flag is not set. The remaining levers are the number of rows (beam 1 halves it; SLEEP and WANDER do not depend on the target and are expanded once per object) and, for v4, encoding the 24-cycle history once per scene instead of once per row.

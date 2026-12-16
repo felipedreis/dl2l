@@ -41,7 +41,12 @@ if [ -n "${JAVA_CPUS:-}" ]; then
     JAVA_CPUS_FLAG="-XX:ActiveProcessorCount=${JAVA_CPUS}"
 fi
 
-java -Xmx${JAVA_XMX} $ARROW_ADD_OPENS $JAVA_CPUS_FLAG \
+# The scene models are called with a different batch size at every depth of a plan; with libtorch's JIT graph optimizer on it re-optimises for
+# each new shape and a plan took 2-3x longer in the container (measured, ScenePlannerBenchTest; docs/plans/a6-planner-in-creature.md). JAVA_OPTS
+# comes later on the command line, so setting it to true there wins.
+DJL_FLAGS="-Dai.djl.pytorch.graph_optimizer=false"
+
+java -Xmx${JAVA_XMX} $ARROW_ADD_OPENS $JAVA_CPUS_FLAG $DJL_FLAGS \
     -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=$HEAPDUMP_DIR \
     -Xlog:gc*:file=$HEAPDUMP_DIR/gc.log:time,uptime,level,tags:filecount=5,filesize=50M \
     -Dconfig.file=$CONFIG ${JAVA_OPTS:-} -jar dl2l.jar \
