@@ -11,4 +11,4 @@ image:
   source: build
 data_dir: ml/data_a6_planner_pilot
 extract: {format: parquet, backup: false, tables: all}
-upload: {enabled: true, prefix: a6_planner_pilot}
+upload: {enabled: true, prefix: a6_planner_pilot_run2}   # run 1 (slow libtorch 2.1.1) is under a6_planner_pilot/ and ml/data_a6_planner_pilot_run1
