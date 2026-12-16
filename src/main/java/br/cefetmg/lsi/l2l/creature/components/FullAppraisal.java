@@ -104,6 +104,11 @@ public class FullAppraisal extends CreatureComponent {
 
     private final long rootSeed;
     private Random wanderRandom;
+    // Approach commitment (docs/experiments/a6_approach_recipe.md): a data-generating device, off unless configured.
+    private Random commitRandom;
+    private SequentialId committedTarget;
+    private int commitCyclesLeft;
+    private List<Action> cycleCandidates = List.of();
 
     private long cognitiveCycle = 0;
     private final SleepEpisode sleepEpisode = new SleepEpisode();
@@ -144,6 +149,7 @@ public class FullAppraisal extends CreatureComponent {
         // One generator per random stream, each derived from the run seed and this creature's
         // key, so a creature's draws do not depend on how many creatures or filters exist (#95).
         wanderRandom = new Random(Seeds.derive(rootSeed, "creature", id.key, "wander"));
+        commitRandom = new Random(Seeds.derive(rootSeed, "creature", id.key, "commit"));
 
         if (learningSettings.isFocalDriveEnabled()) {
             FocusTracker.Params defaults = FocusTracker.Params.defaults();
@@ -279,6 +285,7 @@ public class FullAppraisal extends CreatureComponent {
         memorySystem.tickDecisionCycle();
 
         Action action = selectAction(emotional);
+        action = enforceApproachCommitment(action);
         updateMemory(action, emotional);
         dispatchTediumStimulus(action.type);
 
@@ -316,6 +323,7 @@ public class FullAppraisal extends CreatureComponent {
             }
         }
         List<Action> possibleActions = definePossibleActions(emotional.getPerceptions());
+        cycleCandidates = possibleActions;
         Emotion toRegulate = emotionToRegulate(emotional);
         cycleContext = new SelectionContext(toRegulate, cycleLevels, focalDrive, emotional.behaviouralEfficiency);
         Action chosen = actionSelection.selectOne(possibleActions, cycleContext);
@@ -410,6 +418,41 @@ public class FullAppraisal extends CreatureComponent {
      * When the gate overrides the selected action, cortical parameters are recomputed so
      * the motor command correctly reflects the enforced SLEEP posture (speed=0, focus=0).
      */
+    /**
+     * Approach commitment (off unless {@code approachCommitment > 0}): the standard creature almost never approaches the same
+     * object for more than three cycles in a row, which leaves the world model's long rollouts untestable. With probability
+     * {@code p}, once the arbiter picks APPROACH on an object, the creature keeps approaching it each following cycle until it
+     * reaches contact, the object leaves the candidate set or the maximum is reached. The executed action replaces the arbiter's
+     * pick exactly as the sleep gate does, so the executed/chosen bookkeeping is unchanged. In the arbitration table the forced
+     * cycles read as executed source OTHER_CANDIDATE (with the sleep lock off there is no other override).
+     */
+    private Action enforceApproachCommitment(Action action) {
+        double p = learningSettings.getApproachCommitment();
+        if (p <= 0.0) {
+            return action;
+        }
+        if (committedTarget != null) {
+            Action forced = null;
+            for (Action candidate : cycleCandidates) {
+                if (candidate.type == ActionType.APPROACH && committedTarget.equals(candidate.perception.id)) {
+                    forced = candidate;
+                    break;
+                }
+            }
+            if (forced != null && commitCyclesLeft > 0) {
+                commitCyclesLeft--;
+                return forced;
+            }
+            committedTarget = null;
+            commitCyclesLeft = 0;
+        }
+        if (action.type == ActionType.APPROACH && action.perception.id != null && commitRandom.nextDouble() < p) {
+            committedTarget = action.perception.id;
+            commitCyclesLeft = learningSettings.getApproachCommitmentMaxCycles() - 1;
+        }
+        return action;
+    }
+
     private Action enforceHysteresisGate(Action action, double behaviouralEfficiency) {
         if (action.type != ActionType.SLEEP
                 && holdsSleep(learningSettings.isSleepHysteresisEnabled(), sleepEpisode.isActive(), sleepEpisode.dwellTicks)) {

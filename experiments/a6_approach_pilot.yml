@@ -1,0 +1,11 @@
+# Pilot of the approach-commitment collection run (docs/experiments/a6_approach_recipe.md, epic #139): 2 trials, 20-minute cap, local.
+name: a6_approach_pilot
+trials: 2
+seeds: [20100, 20101]
+conditions:
+- {key: mid_commit, simulation: simulations/a6_approach_pilot.conf, label: 'mid density, approach commitment 0.5', color: '#eb6834'}
+image:
+  source: build
+data_dir: ml/data_a6_approach_pilot
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_approach_pilot}

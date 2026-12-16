@@ -176,7 +176,10 @@ public class Simulation {
                 // Plan A.3: per-cycle transition rows (decision_steps, decision_percepts, cycle_outcomes). Default off.
                 ls.hasPath("transitionLoggingEnabled") && ls.getBoolean("transitionLoggingEnabled"),
                 // Exploration floor of the arbiter; default = the paper's 0.03. The JEPA collection run raises it.
-                ls.hasPath("arbiterEpsilon") ? ls.getDouble("arbiterEpsilon") : LearningSettings.DEFAULT_ARBITER_EPSILON);
+                ls.hasPath("arbiterEpsilon") ? ls.getDouble("arbiterEpsilon") : LearningSettings.DEFAULT_ARBITER_EPSILON,
+                // Approach commitment (docs/experiments/a6_approach_recipe.md): off by default.
+                ls.hasPath("approachCommitment") ? ls.getDouble("approachCommitment") : LearningSettings.DEFAULT_APPROACH_COMMITMENT,
+                ls.hasPath("approachCommitmentMaxCycles") ? ls.getInt("approachCommitmentMaxCycles") : LearningSettings.DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES);
     }
 
     public Long getNumHolders() {

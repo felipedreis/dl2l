@@ -506,6 +506,27 @@ public class LearningSettingsTest {
     }
 
     @Test
+    void approach_commitment_is_off_by_default_read_from_config_and_range_checked() {
+        com.typesafe.config.Config base = com.typesafe.config.ConfigFactory.parseFile(new java.io.File("simulations/a6_collect_mid.conf")).resolve();
+        LearningSettings off = new Simulation(base).getLearningSettings();
+        assertEquals(0.0, off.getApproachCommitment(), 0.0);
+        assertEquals(40, off.getApproachCommitmentMaxCycles());
+        for (String level : new String[] {"dense", "mid", "sparse", "pilot"}) {
+            com.typesafe.config.Config c = com.typesafe.config.ConfigFactory.parseFile(new java.io.File("simulations/a6_approach_" + level + ".conf")).resolve();
+            LearningSettings s = new Simulation(c).getLearningSettings();
+            assertEquals(0.5, s.getApproachCommitment(), 0.0, level);
+            assertEquals(40, s.getApproachCommitmentMaxCycles(), level);
+            assertTrue(s.isTransitionLoggingEnabled(), level);
+            assertEquals(0.15, s.getArbiterEpsilon(), 0.0, level);
+        }
+        for (String bad : new String[] {"approachCommitment = 1.5", "approachCommitment = -0.1", "approachCommitmentMaxCycles = 0"}) {
+            com.typesafe.config.Config c = com.typesafe.config.ConfigFactory
+                    .parseString("simulation.learningSettings { " + bad + " }").withFallback(base).resolve();
+            assertThrows(IllegalArgumentException.class, () -> new Simulation(c).getLearningSettings(), bad);
+        }
+    }
+
+    @Test
     void the_new_keys_are_read_from_the_simulation_config_and_absent_keys_keep_the_defaults() {
         String hocon = "simulation.learningSettings { operantEstimator = KALMAN, arbiterStopRule = WHOLE_DRAW, "
                 + "timeoutZeroesApproach = false, arbiterTheta = 0.6 }";

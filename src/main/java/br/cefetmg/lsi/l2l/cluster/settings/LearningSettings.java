@@ -115,6 +115,8 @@ public class LearningSettings implements Serializable {
     private final boolean timeoutZeroesApproach;
     private final double arbiterTheta;
     private final double arbiterEpsilon;
+    private final double approachCommitment;
+    private final int approachCommitmentMaxCycles;
 
     /** Which learner backs the operant table: the decayed Welford cells (default) or the Kalman cell (plan, section 1). */
     public enum OperantKind { WELFORD, KALMAN }
@@ -130,6 +132,10 @@ public class LearningSettings implements Serializable {
 
     /** The paper's epsilon (section 4.5): the probability that the arbiter picks a candidate uniformly (the exploration floor). */
     public static final double DEFAULT_ARBITER_EPSILON = 0.03;
+
+    /** Approach commitment is off unless configured (docs/experiments/a6_approach_recipe.md): a data-generating device, not a behaviour of the standard creature. */
+    public static final double DEFAULT_APPROACH_COMMITMENT = 0.0;
+    public static final int DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES = 40;
 
     /**
      * Which mechanism chooses the action (issue #104). {@code FILTER_BASED} is the legacy filter chain;
@@ -486,6 +492,58 @@ public class LearningSettings implements Serializable {
                             double arbiterTheta,
                             boolean transitionLoggingEnabled,
                             double arbiterEpsilon) {
+        this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode,
+                neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition,
+                focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff,
+                operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder,
+                episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach,
+                arbiterTheta, transitionLoggingEnabled, arbiterEpsilon,
+                DEFAULT_APPROACH_COMMITMENT, DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES);
+    }
+
+    /**
+     * @param approachCommitment          probability that, after the arbiter picks APPROACH on an object, the creature commits to
+     *                                    approaching that same object every following cycle (until contact, until it leaves the
+     *                                    candidate set, or {@code approachCommitmentMaxCycles}); 0 = off (default)
+     * @param approachCommitmentMaxCycles longest commitment in cycles, at least 1
+     */
+    public LearningSettings(boolean circadianEnabled,
+                            boolean consolidationEnabled,
+                            List<ActionSelectionType> enabledFilters,
+                            boolean expectancyEnabled,
+                            ExpectancyMode expectancyMode,
+                            boolean neuromodulationEnabled,
+                            boolean actionTendencyEnabled,
+                            boolean orexinEnabled,
+                            boolean endocrineEnabled,
+                            boolean tickGatedCognition,
+                            boolean focalDriveEnabled,
+                            boolean operantEstimatorEnabled,
+                            ActionSelectorMode actionSelector,
+                            double focusThetaOn,
+                            double focusThetaOff,
+                            boolean operantLearningEnabled,
+                            ActionTendencySet actionTendencySet,
+                            boolean episodicEstimatorEnabled,
+                            boolean arbiterFixedOrder,
+                            double episodicKeyLambda,
+                            boolean sleepHysteresisEnabled,
+                            OperantKind operantKind,
+                            ArbiterStopRule arbiterStopRule,
+                            boolean timeoutZeroesApproach,
+                            double arbiterTheta,
+                            boolean transitionLoggingEnabled,
+                            double arbiterEpsilon,
+                            double approachCommitment,
+                            int approachCommitmentMaxCycles) {
+        if (!(approachCommitment >= 0.0 && approachCommitment <= 1.0)) {
+            throw new IllegalArgumentException("approachCommitment must be in [0, 1]: " + approachCommitment);
+        }
+        if (approachCommitmentMaxCycles < 1) {
+            throw new IllegalArgumentException("approachCommitmentMaxCycles must be at least 1: " + approachCommitmentMaxCycles);
+        }
+        this.approachCommitment = approachCommitment;
+        this.approachCommitmentMaxCycles = approachCommitmentMaxCycles;
         if (!(arbiterEpsilon >= 0.0 && arbiterEpsilon <= 1.0)) {
             throw new IllegalArgumentException("arbiterEpsilon must be in [0, 1]: " + arbiterEpsilon);
         }
@@ -676,6 +734,16 @@ public class LearningSettings implements Serializable {
     /** The decisiveness at which a controller stops the consultation ({@link #DEFAULT_ARBITER_THETA} unless configured). */
     public double getArbiterTheta() {
         return arbiterTheta;
+    }
+
+    /** Probability of committing to an approach once APPROACH is picked (0 = off, the default). */
+    public double getApproachCommitment() {
+        return approachCommitment;
+    }
+
+    /** Longest approach commitment in cycles. */
+    public int getApproachCommitmentMaxCycles() {
+        return approachCommitmentMaxCycles;
     }
 
     /** The probability that the arbiter picks a candidate uniformly ({@link #DEFAULT_ARBITER_EPSILON} unless configured). */
