@@ -133,7 +133,7 @@ class TableSchemasTest {
                 "target_sequential", "h_hunger", "h_sleep", "h_pain", "h_tedium", "focal_drive"));
         t.put("scene_predictions", List.of("creature_key", "cycle", "model", "action", "target_rank", "p_present", "d_dist", "d_sin", "d_cos",
                 "p_contact", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
-        t.put("planner_values", List.of("creature_key", "cycle", "action", "target_rank", "q", "chosen", "plan_ms", "cached", "reason"));
+        t.put("planner_values", List.of("creature_key", "cycle", "action", "target_rank", "q", "chosen", "plan_ms", "cached", "reason", "corr"));
         t.put("cycle_outcomes", List.of("creature_key", "cycle", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
         t.put("decision_percepts", List.of("creature_key", "cycle", "rank", "object_key", "object_sequential",
                 "object_type", "distance", "angle", "contact"));

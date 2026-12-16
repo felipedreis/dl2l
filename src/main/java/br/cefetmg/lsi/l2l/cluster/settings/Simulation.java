@@ -187,7 +187,8 @@ public class Simulation {
                         ? new PlannerSettings(ls.getString("plannerModel"),
                                 ls.hasPath("plannerDepth") ? ls.getInt("plannerDepth") : PlannerSettings.DEFAULT_DEPTH,
                                 ls.hasPath("plannerBeam") ? ls.getInt("plannerBeam") : PlannerSettings.DEFAULT_BEAM,
-                                ls.hasPath("plannerDiscount") ? ls.getDouble("plannerDiscount") : PlannerSettings.DEFAULT_DISCOUNT)
+                                ls.hasPath("plannerDiscount") ? ls.getDouble("plannerDiscount") : PlannerSettings.DEFAULT_DISCOUNT,
+                                ls.hasPath("plannerCorrelation") ? ls.getDouble("plannerCorrelation") : PlannerSettings.DEFAULT_CORRELATION)
                         : null);
     }
 

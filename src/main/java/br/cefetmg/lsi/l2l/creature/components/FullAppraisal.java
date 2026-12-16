@@ -592,11 +592,11 @@ public class FullAppraisal extends CreatureComponent {
             if (plan != null) {
                 for (ScenePlanner.Value v : plan.values()) {
                     batch.add(new PlannerValueState(id.key, cycleDecisionCycle, v.action().name(), v.rank(), v.q(),
-                            v == plan.best(), plan.millis(), false, lastDecision.reason()));
+                            v == plan.best(), plan.millis(), false, lastDecision.reason(), lastDecision.corr()));
                 }
             } else {
                 batch.add(new PlannerValueState(id.key, cycleDecisionCycle, lastDecision.action().name(), lastDecision.rank(),
-                        Double.NaN, true, 0.0, true, lastDecision.reason()));
+                        Double.NaN, true, 0.0, true, lastDecision.reason(), lastDecision.corr()));
             }
             planner.record(cycleDecisionCycle, action.type, action.perception.id, cycleLevels);
             lastDecision = null;

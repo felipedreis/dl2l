@@ -97,11 +97,9 @@ class ScenePlannerFunctionalTest {
 
     @Test
     void correlationRule() {
-        assertTrue(ScenePlanner.positivelyCorrelated(List.of(1.0, 2.0, 3.0), List.of(2.0, 4.0, 7.0)));
-        assertFalse(ScenePlanner.positivelyCorrelated(List.of(1.0, 2.0, 3.0), List.of(3.0, 2.0, 1.0)));
-        assertTrue(ScenePlanner.positivelyCorrelated(List.of(0.0, 0.0), List.of(0.0, 0.0)), "no change predicted, none observed");
-        assertFalse(ScenePlanner.positivelyCorrelated(List.of(0.0, 0.0), List.of(0.0, 1.0)), "no change predicted, one observed");
-        assertFalse(ScenePlanner.positivelyCorrelated(List.of(0.0, 1.0), List.of(0.0, 0.0)), "a change predicted, none observed");
+        assertEquals(1.0, ScenePlanner.correlation(List.of(1.0, 2.0, 3.0), List.of(2.0, 4.0, 6.0)), 1e-12);
+        assertEquals(-1.0, ScenePlanner.correlation(List.of(1.0, 2.0, 3.0), List.of(3.0, 2.0, 1.0)), 1e-12);
+        assertTrue(Double.isNaN(ScenePlanner.correlation(List.of(0.0, 0.0), List.of(0.0, 1.0))), "no variation: undefined");
     }
 
     @Test
@@ -116,5 +114,6 @@ class ScenePlannerFunctionalTest {
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 0, 2, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 0, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 2, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 2, 0.95, 1.0));
     }
 }

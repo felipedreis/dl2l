@@ -78,6 +78,9 @@ public class ScenePlanner implements AutoCloseable {
     private final Random rng;
     private boolean failed = false;
     private Node lastRoot, lastLeaf, planRoot;
+    private double lastCorr = Double.NaN, reasonCorr = Double.NaN;
+    /** 0 = the last correlation is defined, 1 = one vector without any change and the other with, 2 = both without any change. */
+    private int flat;
     /** Where the last plan's time went, in nanoseconds, and its size: rows sent to the model, model calls. */
     public long nsBuild, nsModel, nsApply, nsAfford; public int lastRows, lastCalls;
 
@@ -94,7 +97,7 @@ public class ScenePlanner implements AutoCloseable {
     private record Step(ActionType act, SequentialId target, int slot, Node before) {}
 
     /** What the planner decided this cycle: a fresh plan (non-null {@code plan}) or the next step of the plan kept from earlier. */
-    public record Decision(int rank, ActionType action, String reason, Plan plan) {}
+    public record Decision(int rank, ActionType action, String reason, Plan plan, double corr) {}
 
     private final java.util.ArrayDeque<Step> cache = new java.util.ArrayDeque<>();
     private final double[][] scales;
@@ -136,17 +139,24 @@ public class ScenePlanner implements AutoCloseable {
                     final Perception tp = candidates.get(r);
                     if (possible.stream().noneMatch(a -> a.type == st.act() && a.perception == tp)) bad = "act_unavailable";
                 }
-                if (bad == null && mismatch(st, candidates, levels)) bad = "mismatch";
-                if (bad != null) { cache.clear(); nextReason = bad; break; }
+                lastCorr = Double.NaN;
+                if (bad == null) {
+                    double r2 = correlationNow(st, candidates, levels);
+                    lastCorr = r2;
+                    if (flat == 2 ? false : (flat == 1 || r2 <= cfg.correlation())) bad = "mismatch";
+                }
+                if (bad != null) { cache.clear(); nextReason = bad; reasonCorr = lastCorr; break; }
                 cache.removeFirst();
                 issuedAct = st.act();
                 issuedTarget = st.target();
-                return new Decision(r, st.act(), "cached", null);
+                return new Decision(r, st.act(), "cached", null, lastCorr);
             }
             Plan p = doPlan(cycle, candidates, levels);
             if (p == null) return null;
             String reason = nextReason;
             nextReason = "fresh";
+            double corrAtReplan = reasonCorr;
+            reasonCorr = Double.NaN;
             cache.clear();
             planRoot = lastRoot;
             // the rest of the best path: steps 2.. (step 1 is executed now)
@@ -158,7 +168,7 @@ public class ScenePlanner implements AutoCloseable {
             }
             issuedAct = p.best().action();
             issuedTarget = candidates.get(p.best().rank()).id;
-            return new Decision(p.best().rank(), p.best().action(), reason, p);
+            return new Decision(p.best().rank(), p.best().action(), reason, p, corrAtReplan);
         } catch (RuntimeException e) {
             failed = true;
             logger.log(Level.WARNING, "ScenePlanner: switched off after a failure", e);
@@ -171,7 +181,7 @@ public class ScenePlanner implements AutoCloseable {
      * contact; and the four drives, each divided by the model's own one-step scale) are not positively correlated with the changes observed
      * now. Both vectors without any change agree; one with and one without a change do not.
      */
-    private boolean mismatch(Step st, List<Perception> candidates, double[] levels) {
+    private double correlationNow(Step st, List<Perception> candidates, double[] levels) {
         Node pred = st.before(), root = planRoot;
         java.util.ArrayList<Double> p = new java.util.ArrayList<>(), o = new java.util.ArrayList<>();
         for (int i = 0; i < root.n; i++) {
@@ -198,11 +208,27 @@ public class ScenePlanner implements AutoCloseable {
             p.add((pred.h[d] - root.h[d]) / scales[0][d]);
             o.add((levels[d] - root.h[d]) / scales[0][d]);
         }
-        return !positivelyCorrelated(p, o);
+        double r = correlation(p, o);
+        flat = Double.isNaN(r) ? flatness(p, o) : 0;
+        return r;
     }
 
-    /** Pearson correlation above zero; two vectors without any variation count as agreeing, one with and one without as disagreeing. */
-    public static boolean positivelyCorrelated(List<Double> a, List<Double> b) {
+    private static double variation(List<Double> a) {
+        double m = 0;
+        for (double x : a) m += x;
+        m /= a.size();
+        double v = 0;
+        for (double x : a) v += (x - m) * (x - m);
+        return v;
+    }
+
+    private static int flatness(List<Double> a, List<Double> b) {
+        boolean fa = variation(a) < 1e-12, fb = variation(b) < 1e-12;
+        return fa && fb ? 2 : 1;
+    }
+
+    /** Pearson correlation of two vectors, NaN when either has no variation. */
+    public static double correlation(List<Double> a, List<Double> b) {
         int n = a.size();
         double ma = 0, mb = 0;
         for (int i = 0; i < n; i++) { ma += a.get(i); mb += b.get(i); }
@@ -212,11 +238,11 @@ public class ScenePlanner implements AutoCloseable {
             double x = a.get(i) - ma, y = b.get(i) - mb;
             cov += x * y; va += x * x; vb += y * y;
         }
-        boolean aFlat = va < 1e-12, bFlat = vb < 1e-12;
-        if (aFlat && bFlat) return true;
-        if (aFlat || bFlat) return false;
-        return cov / Math.sqrt(va * vb) > 0.0;
+        if (va < 1e-12 || vb < 1e-12) return Double.NaN;
+        return cov / Math.sqrt(va * vb);
     }
+
+
 
     /** The plan for this cycle's scene, or null when nothing could be planned (no model call possible, or the planner is off after a failure). */
     public Plan plan(long cycle, List<Perception> candidates, double[] levels) {

@@ -530,7 +530,8 @@ public final class TableSchemas {
                 col("chosen", ColType.BOOLEAN, PlannerValueState::isChosen),
                 col("plan_ms", ColType.DOUBLE, PlannerValueState::getPlanMs),
                 col("cached", ColType.BOOLEAN, PlannerValueState::isCached),
-                col("reason", ColType.STRING, PlannerValueState::getReason))));
+                col("reason", ColType.STRING, PlannerValueState::getReason),
+                col("corr", ColType.DOUBLE, PlannerValueState::getCorr))));
 
         return List.copyOf(all);
     }

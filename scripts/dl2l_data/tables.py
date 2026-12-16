@@ -478,7 +478,7 @@ TABLES["scene_predictions"] = (
 # taken. Empty/absent unless the planner is configured.
 TABLES["planner_values"] = (
     """
-    SELECT creature_key, cycle, action, target_rank, q, chosen, plan_ms, cached, reason
+    SELECT creature_key, cycle, action, target_rank, q, chosen, plan_ms, cached, reason, corr
     FROM data.planner_values
     ORDER BY creature_key, cycle, target_rank, action
     """,
