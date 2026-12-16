@@ -36,7 +36,7 @@ class SceneShadowFunctionalTest {
                 FocusTracker.Params.defaults().thetaOn(), FocusTracker.Params.defaults().thetaOff(),
                 true, null, false, false, EngramKeyEncoder.DEFAULT_LAMBDA, true, null, null, true,
                 LearningSettings.DEFAULT_ARBITER_THETA, true, LearningSettings.DEFAULT_ARBITER_EPSILON,
-                LearningSettings.DEFAULT_APPROACH_COMMITMENT, LearningSettings.DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES, shadow);
+                LearningSettings.DEFAULT_APPROACH_COMMITMENT, LearningSettings.DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES, shadow, null);
     }
 
     private static TestingHarness run(String shadow) {

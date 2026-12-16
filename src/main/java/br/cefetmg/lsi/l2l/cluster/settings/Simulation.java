@@ -181,7 +181,14 @@ public class Simulation {
                 ls.hasPath("approachCommitment") ? ls.getDouble("approachCommitment") : LearningSettings.DEFAULT_APPROACH_COMMITMENT,
                 ls.hasPath("approachCommitmentMaxCycles") ? ls.getInt("approachCommitmentMaxCycles") : LearningSettings.DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES,
                 // Scene models in shadow mode (docs/plans/a6-scene-model-in-creature.md): empty = off.
-                ls.hasPath("sceneShadowModels") ? ls.getString("sceneShadowModels") : "");
+                ls.hasPath("sceneShadowModels") ? ls.getString("sceneShadowModels") : "",
+                // The scene-model planner (docs/plans/a6-planner-in-creature.md): absent plannerModel = the arbiter chooses.
+                ls.hasPath("plannerModel") && !ls.getString("plannerModel").isBlank()
+                        ? new PlannerSettings(ls.getString("plannerModel"),
+                                ls.hasPath("plannerDepth") ? ls.getInt("plannerDepth") : PlannerSettings.DEFAULT_DEPTH,
+                                ls.hasPath("plannerBeam") ? ls.getInt("plannerBeam") : PlannerSettings.DEFAULT_BEAM,
+                                ls.hasPath("plannerDiscount") ? ls.getDouble("plannerDiscount") : PlannerSettings.DEFAULT_DISCOUNT)
+                        : null);
     }
 
     public Long getNumHolders() {

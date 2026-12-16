@@ -24,6 +24,7 @@ import br.cefetmg.lsi.l2l.creature.actionSelector.WorldModelFilter;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
 import br.cefetmg.lsi.l2l.creature.ml.ModelContract;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
+import br.cefetmg.lsi.l2l.creature.ml.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.ml.SceneShadow;
 import br.cefetmg.lsi.l2l.creature.ml.WorldModelEngine;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
@@ -32,6 +33,7 @@ import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusState;
 import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusStateBuilder;
 import br.cefetmg.lsi.l2l.creature.bd.ChosenActionState;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionPerceptState;
+import br.cefetmg.lsi.l2l.creature.bd.PlannerValueState;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.MemoryDecisionState;
 import br.cefetmg.lsi.l2l.creature.bd.PersistenceState;
@@ -92,6 +94,9 @@ public class FullAppraisal extends CreatureComponent {
     /** Scene models in shadow mode (docs/plans/a6-scene-model-in-creature.md); null when sceneShadowModels is empty. */
     private SceneShadow sceneShadow;
     private SceneModelExtension.Impl sceneExt;
+    /** The scene-model planner (docs/plans/a6-planner-in-creature.md); null when the arbiter chooses. */
+    private ScenePlanner planner;
+    private ScenePlanner.Plan lastPlan;
     private WorldModelFilter worldModelFilter;
     private MemoryFilter memoryFilter;
     private ModelContract contract;
@@ -183,6 +188,11 @@ public class FullAppraisal extends CreatureComponent {
                     Arrays.stream(shadowModels.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
         }
 
+        if (learningSettings.getPlanner() != null) {
+            if (sceneExt == null) throw new IllegalStateException("planner is set but no SceneModelExtension was given");
+            planner = new ScenePlanner(sceneExt, learningSettings.getPlanner(), Seeds.derive(rootSeed, "creature", id.key, "planner"));
+        }
+
         List<ActionFilter> filterList = new ArrayList<>();
         // Innate emotion→action coupling runs first as a coarse prior (soft, pass-through when empty),
         // so e.g. a hungry creature pursues EAT/APPROACH instead of SLEEP before the learned filters.
@@ -244,6 +254,7 @@ public class FullAppraisal extends CreatureComponent {
         super.postStop();
         if (worldModelEngine != null) worldModelEngine.close();
         if (sceneShadow != null) sceneShadow.close();
+        if (planner != null) planner.close();
     }
 
     @Override
@@ -303,6 +314,7 @@ public class FullAppraisal extends CreatureComponent {
         memorySystem.tickDecisionCycle();
 
         Action action = selectAction(emotional);
+        action = enforcePlanner(action, emotional);
         action = enforceApproachCommitment(action);
         updateMemory(action, emotional);
         dispatchTediumStimulus(action.type);
@@ -444,6 +456,30 @@ public class FullAppraisal extends CreatureComponent {
      * pick exactly as the sleep gate does, so the executed/chosen bookkeeping is unchanged. In the arbitration table the forced
      * cycles read as executed source OTHER_CANDIDATE (with the sleep lock off there is no other override).
      */
+    /**
+     * The scene-model planner (off unless {@code planner} is set): the act it takes replaces the arbiter's pick, exactly as the
+     * sleep gate and the approach commitment replace it (executed/chosen bookkeeping unchanged; the arbitration row then reads executed
+     * source OTHER_CANDIDATE when the planner's act differs). When nothing could be planned the arbiter's pick stands.
+     */
+    private Action enforcePlanner(Action action, EmotionalStimulus emotional) {
+        lastPlan = null;
+        if (planner == null || cycleLevels == null) {
+            return action;
+        }
+        List<Perception> perceptions = emotional.getPerceptions();
+        ScenePlanner.Plan plan = planner.plan(memorySystem.currentDecisionCycle(), perceptions, cycleLevels);
+        if (plan == null) {
+            return action;
+        }
+        lastPlan = plan;
+        for (Action candidate : cycleCandidates) {
+            if (candidate.type == plan.best().action() && candidate.perception == perceptions.get(plan.best().rank())) {
+                return candidate;
+            }
+        }
+        return action;
+    }
+
     private Action enforceApproachCommitment(Action action) {
         double p = learningSettings.getApproachCommitment();
         if (p <= 0.0) {
@@ -550,6 +586,14 @@ public class FullAppraisal extends CreatureComponent {
         }
         if (learningSettings.isTransitionLoggingEnabled()) {
             transitionRows(emotional, action, batch);
+        }
+        if (lastPlan != null) {
+            for (ScenePlanner.Value v : lastPlan.values()) {
+                batch.add(new PlannerValueState(id.key, cycleDecisionCycle, v.action().name(), v.rank(), v.q(),
+                        v == lastPlan.best(), lastPlan.millis()));
+            }
+            planner.record(cycleDecisionCycle, action.type, cycleLevels);
+            lastPlan = null;
         }
         if (sceneShadow != null && cycleLevels != null) {
             batch.addAll(sceneShadow.predict(cycleDecisionCycle, emotional.getPerceptions(), cycleLevels,
@@ -780,7 +824,7 @@ public class FullAppraisal extends CreatureComponent {
         return actions;
     }
 
-    private List<Action> actionsForPerception(Perception perception) {
+    public static List<Action> actionsForPerception(Perception perception) {
         if (!perception.objectType.isDefined()) {
             return Arrays.asList(
                 new Action(ActionType.SLEEP, perception),
@@ -817,7 +861,7 @@ public class FullAppraisal extends CreatureComponent {
         return Constants.DEFAULT_MOUTH_RADIUS + objectRadius;
     }
 
-    private List<Action> actionsAtDistance(Perception perception) {
+    public static List<Action> actionsAtDistance(Perception perception) {
         // WANDER is always available so an exploratory (bored-but-content) creature can leave a
         // perceived object and explore, rather than only staring at it (OBSERVE). Kept last so the
         // priority-first filters still see APPROACH first.
@@ -830,7 +874,7 @@ public class FullAppraisal extends CreatureComponent {
         );
     }
 
-    private List<Action> actionsAtContact(Perception perception, WorldObjectType type) {
+    public static List<Action> actionsAtContact(Perception perception, WorldObjectType type) {
         // Painful plants (no heal) trigger escape instead of rest.
         ActionType restOrEscape = (type instanceof PlantType && ((PlantType) type).healAmount == 0)
                 ? ActionType.ESCAPE : ActionType.SLEEP;

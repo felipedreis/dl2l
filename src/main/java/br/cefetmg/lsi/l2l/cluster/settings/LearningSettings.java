@@ -118,6 +118,7 @@ public class LearningSettings implements Serializable {
     private final double approachCommitment;
     private final int approachCommitmentMaxCycles;
     private final String sceneShadowModels;
+    private final PlannerSettings planner;
 
     /** Which learner backs the operant table: the decayed Welford cells (default) or the Kalman cell (plan, section 1). */
     public enum OperantKind { WELFORD, KALMAN }
@@ -534,14 +535,6 @@ public class LearningSettings implements Serializable {
         this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode, neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition, focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff, operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder, episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach, arbiterTheta, transitionLoggingEnabled, arbiterEpsilon, approachCommitment, approachCommitmentMaxCycles, "");
     }
 
-    /**
-     * @param approachCommitment          probability that, after the arbiter picks APPROACH on an object, the creature commits to
-     *                                    approaching that same object every following cycle (until contact, until it leaves the
-     *                                    candidate set, or {@code approachCommitmentMaxCycles}); 0 = off (default)
-     * @param approachCommitmentMaxCycles longest commitment in cycles, at least 1
-     * @param sceneShadowModels           comma-separated names of the scene models run in shadow mode (logged next to the decision,
-     *                                    the arbiter keeps control; docs/plans/a6-scene-model-in-creature.md), empty = off (default)
-     */
     public LearningSettings(boolean circadianEnabled,
                             boolean consolidationEnabled,
                             List<ActionSelectionType> enabledFilters,
@@ -572,6 +565,50 @@ public class LearningSettings implements Serializable {
                             double approachCommitment,
                             int approachCommitmentMaxCycles,
                             String sceneShadowModels) {
+        this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode, neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition, focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff, operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder, episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach, arbiterTheta, transitionLoggingEnabled, arbiterEpsilon, approachCommitment, approachCommitmentMaxCycles, sceneShadowModels, null);
+    }
+
+    /**
+     * @param approachCommitment          probability that, after the arbiter picks APPROACH on an object, the creature commits to
+     *                                    approaching that same object every following cycle (until contact, until it leaves the
+     *                                    candidate set, or {@code approachCommitmentMaxCycles}); 0 = off (default)
+     * @param approachCommitmentMaxCycles longest commitment in cycles, at least 1
+     * @param sceneShadowModels           comma-separated names of the scene models run in shadow mode (logged next to the decision,
+     *                                    the arbiter keeps control; docs/plans/a6-scene-model-in-creature.md), empty = off (default)
+     * @param planner                     the scene-model planner that chooses the action instead of the arbiter, or null = off (default)
+     */
+    public LearningSettings(boolean circadianEnabled,
+                            boolean consolidationEnabled,
+                            List<ActionSelectionType> enabledFilters,
+                            boolean expectancyEnabled,
+                            ExpectancyMode expectancyMode,
+                            boolean neuromodulationEnabled,
+                            boolean actionTendencyEnabled,
+                            boolean orexinEnabled,
+                            boolean endocrineEnabled,
+                            boolean tickGatedCognition,
+                            boolean focalDriveEnabled,
+                            boolean operantEstimatorEnabled,
+                            ActionSelectorMode actionSelector,
+                            double focusThetaOn,
+                            double focusThetaOff,
+                            boolean operantLearningEnabled,
+                            ActionTendencySet actionTendencySet,
+                            boolean episodicEstimatorEnabled,
+                            boolean arbiterFixedOrder,
+                            double episodicKeyLambda,
+                            boolean sleepHysteresisEnabled,
+                            OperantKind operantKind,
+                            ArbiterStopRule arbiterStopRule,
+                            boolean timeoutZeroesApproach,
+                            double arbiterTheta,
+                            boolean transitionLoggingEnabled,
+                            double arbiterEpsilon,
+                            double approachCommitment,
+                            int approachCommitmentMaxCycles,
+                            String sceneShadowModels,
+                            PlannerSettings planner) {
+        this.planner = planner;
         this.sceneShadowModels = sceneShadowModels == null ? "" : sceneShadowModels.trim();
         if (!(approachCommitment >= 0.0 && approachCommitment <= 1.0)) {
             throw new IllegalArgumentException("approachCommitment must be in [0, 1]: " + approachCommitment);
@@ -776,6 +813,11 @@ public class LearningSettings implements Serializable {
     /** Probability of committing to an approach once APPROACH is picked (0 = off, the default). */
     public double getApproachCommitment() {
         return approachCommitment;
+    }
+
+    /** The scene-model planner, or null when the arbiter chooses (the default). */
+    public PlannerSettings getPlanner() {
+        return planner;
     }
 
     /** Scene models run in shadow mode, comma-separated (empty = off, the default). */

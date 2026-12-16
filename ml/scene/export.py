@@ -14,6 +14,19 @@ from ml.scene.model import SceneModel
 from ml.scene.model_window import SceneModelWindow
 
 
+class OneOut(torch.nn.Module):
+    """A Linear with one output as multiply-and-sum: the same numbers, but the oneDNN matmul of the aarch64 libtorch inside the container
+    fails ("could not create a primitive descriptor for a matmul primitive") on a one-column weight."""
+
+    def __init__(self, lin):
+        super().__init__()
+        self.w = torch.nn.Parameter(lin.weight.detach().clone().reshape(-1), requires_grad=False)
+        self.b = torch.nn.Parameter(lin.bias.detach().clone(), requires_grad=False)
+
+    def forward(self, x):
+        return (x * self.w).sum(-1, keepdim=True) + self.b
+
+
 class Wrapper(torch.nn.Module):
     def __init__(self, m):
         super().__init__()
@@ -35,6 +48,8 @@ def main():
     m = SceneModelWindow() if window else SceneModel(history=ck.get("history", False))
     m.load_state_dict(ck["state"], strict=False)
     m.eval()
+    ref = Wrapper(m).eval()
+    m.contact, m.present = OneOut(m.contact), OneOut(m.present)
     w = Wrapper(m).eval()
     g = torch.Generator().manual_seed(0)
 
@@ -54,6 +69,10 @@ def main():
             pd = torch.randn(B, 4, generator=g) * 0.05
         return feat * mask.unsqueeze(-1), mask, is_t, act, h, pa, pd
 
+    x0 = rand(7)
+    with torch.no_grad():
+        d = max(float((a - b).abs().max()) for a, b in zip(ref(*x0), w(*x0)))
+    print(f"{a.name}: one-output heads as multiply-and-sum, difference to the Linear = {d:.2e}")
     ex = rand(5)
     traced = torch.jit.trace(w, ex, check_trace=False)
     os.makedirs(f"{a.out}/{a.name}", exist_ok=True)

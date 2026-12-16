@@ -521,6 +521,15 @@ public final class TableSchemas {
                 col("d_pain", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(7)),
                 col("d_tedium", ColType.DOUBLE, (ScenePredictionState s) -> s.getV(8)))));
 
+        all.add(table("planner_values", PlannerValueState.class, PlannerValueState::getId, List.of(
+                col("creature_key", ColType.INT64, PlannerValueState::getCreatureKey),
+                col("cycle", ColType.INT64, PlannerValueState::getCycle),
+                col("action", ColType.STRING, PlannerValueState::getAction),
+                col("target_rank", ColType.INT32, PlannerValueState::getTargetRank),
+                col("q", ColType.DOUBLE, PlannerValueState::getQ),
+                col("chosen", ColType.BOOLEAN, PlannerValueState::isChosen),
+                col("plan_ms", ColType.DOUBLE, PlannerValueState::getPlanMs))));
+
         return List.copyOf(all);
     }
 

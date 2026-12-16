@@ -117,7 +117,7 @@ public final class TestingCreature implements Creature {
         register(cid = cid.next(), new PartialAppraisal(cid, learningSettings));
         // FullAppraisal: pass null for MLServiceExtension.Impl so WORLD_MODEL is skipped.
         FullAppraisal fullAppraisal = new FullAppraisal(cid.next(), learningSettings, null, null, seed);
-        if (!learningSettings.getSceneShadowModels().isBlank()) {
+        if (!learningSettings.getSceneShadowModels().isBlank() || learningSettings.getPlanner() != null) {
             fullAppraisal.setSceneModelExtension(br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension.of(sceneSystem()));
         }
         register(cid = cid.next(), fullAppraisal);

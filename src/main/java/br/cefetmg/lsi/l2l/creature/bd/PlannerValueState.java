@@ -1,0 +1,39 @@
+package br.cefetmg.lsi.l2l.creature.bd;
+
+import java.util.UUID;
+
+/**
+ * The scene-model planner's value of one first (act, target) of a decision cycle (docs/plans/a6-planner-in-creature.md): the best
+ * discounted sum of V(K|H) over the planned depth that starts with it, and whether the planner chose it. {@code planMs} is the
+ * time the whole plan of that cycle took. Rows are immutable.
+ */
+public class PlannerValueState implements PersistenceState {
+
+    private final UUID id = UUID.randomUUID();
+    private final long creatureKey;
+    private final long cycle;
+    private final String action;
+    private final int targetRank;
+    private final double q;
+    private final boolean chosen;
+    private final double planMs;
+
+    public PlannerValueState(long creatureKey, long cycle, String action, int targetRank, double q, boolean chosen, double planMs) {
+        this.creatureKey = creatureKey;
+        this.cycle = cycle;
+        this.action = action;
+        this.targetRank = targetRank;
+        this.q = q;
+        this.chosen = chosen;
+        this.planMs = planMs;
+    }
+
+    public UUID getId() { return id; }
+    public long getCreatureKey() { return creatureKey; }
+    public long getCycle() { return cycle; }
+    public String getAction() { return action; }
+    public int getTargetRank() { return targetRank; }
+    public double getQ() { return q; }
+    public boolean isChosen() { return chosen; }
+    public double getPlanMs() { return planMs; }
+}

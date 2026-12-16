@@ -229,7 +229,7 @@ public class CreatureActor implements Creature {
                 ? MLServiceExtension.of(context.system()) : null;
 
         // Same rule: the scene models (shadow mode) are touched only when the run asks for them.
-        final SceneModelExtension.Impl sceneExt = effective.getSceneShadowModels().isBlank()
+        final SceneModelExtension.Impl sceneExt = effective.getSceneShadowModels().isBlank() && effective.getPlanner() == null
                 ? null : SceneModelExtension.of(context.system());
 
         SequentialId componentId = id;

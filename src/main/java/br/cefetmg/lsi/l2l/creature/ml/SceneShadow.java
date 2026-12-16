@@ -43,14 +43,11 @@ public class SceneShadow implements AutoCloseable {
 
     private final long creatureKey;
     private final Map<String, Predictor<NDList, NDList>> predictors = new LinkedHashMap<>();
-    private final long[] ringCycle = new long[RING];
-    private final int[] ringAction = new int[RING];
-    private final double[][] ringH = new double[RING][];
+    private final SceneHistory history = new SceneHistory();
     private boolean failed = false;
 
     public SceneShadow(SceneModelExtension.Impl ext, long creatureKey, List<String> modelNames) {
         this.creatureKey = creatureKey;
-        Arrays.fill(ringCycle, Long.MIN_VALUE);
         for (String n : modelNames) {
             if (!n.equals("v3") && !n.equals("v4")) throw new IllegalArgumentException("unknown scene model: " + n);
             predictors.put(n, ext.model(n).newPredictor());
@@ -79,28 +76,9 @@ public class SceneShadow implements AutoCloseable {
         out[off + 10] = s.contact ? 1f : 0f;
     }
 
-    private int idx(long cycle) { return (int) Math.floorMod(cycle, (long) RING); }
-
     /** Records what the creature did this cycle and the drives it saw, after the predictions for the cycle are made. */
     public void record(long cycle, ActionType executed, double[] levels) {
-        int i = idx(cycle);
-        ringCycle[i] = cycle;
-        ringAction[i] = Arrays.asList(ACTIONS).indexOf(executed);
-        ringH[i] = levels.clone();
-    }
-
-    private double[] hAt(long cycle) {
-        int i = idx(cycle);
-        return ringCycle[i] == cycle ? ringH[i] : null;
-    }
-
-    /** History token at lag l (1 = the previous cycle): the act at t-l and h_{t-l+1} - h_{t-l}; (-1, zeros) when the record does not reach. */
-    private void token(long t, int lag, double[] hNow, long[] actionOut, int ai, float[] dhOut, int di) {
-        double[] h0 = hAt(t - lag);
-        double[] h1 = lag == 1 ? hNow : hAt(t - lag + 1);
-        if (h0 == null || h1 == null) { actionOut[ai] = -1; return; }
-        actionOut[ai] = ringAction[idx(t - lag)];
-        for (int d = 0; d < N_DRV; d++) dhOut[di + d] = (float) (h1[d] - h0[d]);
+        history.record(cycle, executed, levels);
     }
 
     /**
@@ -163,7 +141,7 @@ public class SceneShadow implements AutoCloseable {
                 if (window) {
                     long[] a = new long[WINDOW];
                     float[] d = new float[WINDOW * N_DRV];
-                    for (int l = 1; l <= WINDOW; l++) token(cycle, l, levels, a, l - 1, d, (l - 1) * N_DRV);
+                    for (int l = 1; l <= WINDOW; l++) history.token(cycle, l, levels, a, l - 1, d, (l - 1) * N_DRV);
                     long[] aB = new long[B * WINDOW];
                     float[] dB = new float[B * WINDOW * N_DRV];
                     for (int b = 0; b < B; b++) {
@@ -175,7 +153,7 @@ public class SceneShadow implements AutoCloseable {
                 } else {
                     long[] a = new long[1];
                     float[] d = new float[N_DRV];
-                    token(cycle, 1, levels, a, 0, d, 0);
+                    history.token(cycle, 1, levels, a, 0, d, 0);
                     long[] aB = new long[B];
                     float[] dB = new float[B * N_DRV];
                     for (int b = 0; b < B; b++) {
