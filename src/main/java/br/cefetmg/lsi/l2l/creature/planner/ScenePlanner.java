@@ -6,10 +6,10 @@ import br.cefetmg.lsi.l2l.creature.arbiter.HomeostaticValue;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.ml.SceneEncoding;
 import br.cefetmg.lsi.l2l.creature.ml.SceneHistory;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelScales;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModels;
 
 import java.util.List;
 import java.util.Objects;
@@ -24,6 +24,11 @@ import java.util.logging.Logger;
  * rollouts ({@link RolloutSearch}), valued by V(K|H) of the predicted drive change, from which it takes the best first
  * (act, target), ties at random ({@link PlanChoice}), and keeps the rest of its best path ({@link KeptPlan}).
  *
+ * <p>Models v3/v4 read one slot per object (its first entry); v5/v6 one slot per object with its entries merged and the sense flags
+ * ({@code ObjectSceneEncoding}). With v5/v6 a chosen (act, object) is executed on the object's execution entry: its first sight or
+ * smell entry by arrival order, else its touch (or self) entry, the entry whose geometry the slot uses; the decision's rank (and the
+ * logged {@code planner_values.target_rank}) is that entry's rank.
+ *
  * <p>One instance per creature, used on the creature's thread. Any failure switches the planner off for good, and the arbiter's
  * pick stands from then on.
  */
@@ -33,6 +38,8 @@ public final class ScenePlanner implements AutoCloseable {
 
     private final PlannerSettings settings;
     private final int historyLength;
+    /** v5/v6: one slot per object with the sense flags; acts are executed on the object's execution entry. */
+    private final boolean objectSlots;
     private final SceneModelStep modelStep;
     private final RolloutSearch search;
     private final SceneModelScales scales;
@@ -59,8 +66,9 @@ public final class ScenePlanner implements AutoCloseable {
 
     public ScenePlanner(SceneModelExtension.Impl extension, PlannerSettings settings, long seed) {
         this.settings = settings;
-        boolean windowed = settings.model().equals("v4");
-        this.historyLength = windowed ? SceneEncoding.HISTORY_WINDOW : 1;
+        boolean windowed = SceneModels.isWindowed(settings.model());
+        this.historyLength = SceneModels.historyLength(settings.model());
+        this.objectSlots = SceneModels.hasObjectSlots(settings.model());
         this.modelStep = new SceneModelStep(extension.model(settings.model()).newPredictor(), windowed, HomeostaticValue.defaults(), cost);
         this.search = new RolloutSearch(settings, modelStep, cost);
         this.random = new Random(seed);
@@ -155,7 +163,7 @@ public final class ScenePlanner implements AutoCloseable {
     private MadePlan makePlan(long cycle, List<Perception> candidates, double[] levels) {
         long startNanos = System.nanoTime();
         cost.reset();
-        SceneState observed = SceneState.observed(candidates, levels, cycle, history, historyLength);
+        SceneState observed = SceneState.observed(candidates, levels, cycle, history, historyLength, objectSlots);
         if (observed == null) return null;
         PlanNode start = PlanNode.start(observed);
         RolloutSearch.Result result = search.search(start);

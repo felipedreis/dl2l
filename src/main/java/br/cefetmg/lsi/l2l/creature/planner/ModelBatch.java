@@ -10,11 +10,11 @@ import java.util.Arrays;
 import java.util.List;
 
 import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.DRIVES;
-import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.FEATURES;
 import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.MAX_SLOTS;
 
 /**
- * The scene model's inputs for a batch of expansions, as flat arrays in the model's layout (ml/scene/model.py): per row the scene
+ * The scene model's inputs for a batch of expansions, as flat arrays in the model's layout (ml/scene/model.py; for v5/v6 with the
+ * sense flags of ml/scene/model_objects.py): per row the scene
  * with the target slot first and the other objects still present after it, a mask, the target marker, the act, the drives, and the
  * history. {@link #slotOrder} remembers which slot went to which position, so the outputs can be written back to the right slot.
  */
@@ -22,6 +22,8 @@ final class ModelBatch {
 
     final int size;
     final int historyLength;
+    /** Numbers per slot: 11 for v3/v4, 14 for v5/v6 (the sense flags). */
+    final int featureCount;
     final float[] features;
     final float[] mask;
     final float[] isTarget;
@@ -32,10 +34,11 @@ final class ModelBatch {
     /** {@code slotOrder[batchRow][position]}: the slot at that position of the row's scene (position 0 is the target). */
     final int[][] slotOrder;
 
-    private ModelBatch(int size, int historyLength) {
+    private ModelBatch(int size, int historyLength, int featureCount) {
         this.size = size;
         this.historyLength = historyLength;
-        this.features = new float[size * MAX_SLOTS * FEATURES];
+        this.featureCount = featureCount;
+        this.features = new float[size * MAX_SLOTS * featureCount];
         this.mask = new float[size * MAX_SLOTS];
         this.isTarget = new float[size * MAX_SLOTS];
         this.driveLevels = new float[size * DRIVES];
@@ -45,9 +48,10 @@ final class ModelBatch {
         this.slotOrder = new int[size][];
     }
 
-    /** The inputs for {@code expansions}, one row each, in order. */
+    /** The inputs for {@code expansions} (all of the same plan), one row each, in order. */
     static ModelBatch of(List<Expansion> expansions, int historyLength) {
-        ModelBatch batch = new ModelBatch(expansions.size(), historyLength);
+        int featureCount = expansions.get(0).node().scene().objects.featureCount();
+        ModelBatch batch = new ModelBatch(expansions.size(), historyLength, featureCount);
         for (int batchRow = 0; batchRow < batch.size; batchRow++) {
             batch.writeRow(batchRow, expansions.get(batchRow));
         }
@@ -80,8 +84,8 @@ final class ModelBatch {
         int[] order = slotOrder[batchRow];
         for (int position = 0; position < order.length; position++) {
             int slot = order[position];
-            SceneEncoding.featurise(new SceneEncoding.Slot(scene.objects.typeIndex()[slot], scene.distance[slot], scene.sine[slot],
-                    scene.cosine[slot], scene.contact[slot]), features, (batchRow * MAX_SLOTS + position) * FEATURES);
+            scene.objects.featurise(slot, new SceneEncoding.Slot(scene.objects.typeIndex()[slot], scene.distance[slot], scene.sine[slot],
+                    scene.cosine[slot], scene.contact[slot]), features, (batchRow * MAX_SLOTS + position) * featureCount);
             mask[batchRow * MAX_SLOTS + position] = 1f;
         }
     }
@@ -92,7 +96,7 @@ final class ModelBatch {
                 : manager.create(pastActions, new Shape(size));
         NDArray pastDriveTensor = windowed ? manager.create(pastDriveChanges, new Shape(size, historyLength, DRIVES))
                 : manager.create(pastDriveChanges, new Shape(size, DRIVES));
-        return new NDList(manager.create(features, new Shape(size, MAX_SLOTS, FEATURES)), manager.create(mask, new Shape(size, MAX_SLOTS)),
+        return new NDList(manager.create(features, new Shape(size, MAX_SLOTS, featureCount)), manager.create(mask, new Shape(size, MAX_SLOTS)),
                 manager.create(isTarget, new Shape(size, MAX_SLOTS)), manager.create(actions),
                 manager.create(driveLevels, new Shape(size, DRIVES)), pastActionTensor, pastDriveTensor);
     }

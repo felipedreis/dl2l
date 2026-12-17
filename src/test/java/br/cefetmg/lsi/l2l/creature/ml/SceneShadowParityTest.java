@@ -96,6 +96,13 @@ class SceneShadowParityTest {
     @Test
     void v4GivesInJavaWhatItGaveInPython() throws Exception { check("v4"); }
 
+    /** v5/v6: 14 numbers per slot (fixtures written by ml/scene/export_objects.py from seed 0). */
+    @Test
+    void v5GivesInJavaWhatItGaveInPython() throws Exception { check("v5"); }
+
+    @Test
+    void v6GivesInJavaWhatItGaveInPython() throws Exception { check("v6"); }
+
     @Test
     void slotFeaturesMatchThePythonFeaturise() {
         // python: featurise(typ=CACTUS(3), dist=200, sin=sin(0.5), cos=cos(0.5), contact=False) -> onehot, near 1.0, far 0.05, sin, cos, 0
