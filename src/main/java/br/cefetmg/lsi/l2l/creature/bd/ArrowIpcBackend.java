@@ -92,30 +92,30 @@ public class ArrowIpcBackend implements PersistenceBackend {
                 writers.put(def.table(), new TableWriter(def, allocator, out, batchRows, compression));
             }
             selfCheck();
-        } catch (Exception e) {
+        } catch (Exception exception) {
             close();
-            throw e;
+            throw exception;
         }
     }
 
     private static long allocatorLimitMbFromEnv() {
-        String v = System.getenv("DL2L_ARROW_ALLOCATOR_LIMIT_MB");
-        return v != null ? Long.parseLong(v) : DEFAULT_ALLOCATOR_LIMIT_MB;
+        String envValue = System.getenv("DL2L_ARROW_ALLOCATOR_LIMIT_MB");
+        return envValue != null ? Long.parseLong(envValue) : DEFAULT_ALLOCATOR_LIMIT_MB;
     }
 
     private static int batchRowsFromEnv() {
-        String v = System.getenv("DL2L_ARROW_BATCH_ROWS");
-        return v != null ? Integer.parseInt(v) : DEFAULT_BATCH_ROWS;
+        String envValue = System.getenv("DL2L_ARROW_BATCH_ROWS");
+        return envValue != null ? Integer.parseInt(envValue) : DEFAULT_BATCH_ROWS;
     }
 
     private static CompressionUtil.CodecType compressionFromEnv() {
-        String v = System.getenv("DL2L_ARROW_COMPRESSION");
-        if (v == null || v.isBlank() || v.equalsIgnoreCase("none")) return CompressionUtil.CodecType.NO_COMPRESSION;
-        return switch (v.toLowerCase()) {
+        String envValue = System.getenv("DL2L_ARROW_COMPRESSION");
+        if (envValue == null || envValue.isBlank() || envValue.equalsIgnoreCase("none")) return CompressionUtil.CodecType.NO_COMPRESSION;
+        return switch (envValue.toLowerCase()) {
             case "lz4" -> CompressionUtil.CodecType.LZ4_FRAME;
             case "zstd" -> CompressionUtil.CodecType.ZSTD;
             default -> throw new IllegalArgumentException(
-                    "DL2L_ARROW_COMPRESSION must be one of none|lz4|zstd, got: " + v);
+                    "DL2L_ARROW_COMPRESSION must be one of none|lz4|zstd, got: " + envValue);
         };
     }
 
@@ -126,33 +126,33 @@ public class ArrowIpcBackend implements PersistenceBackend {
      * {@code ExceptionInInitializerError} on the first real write, deep in a creature's hot path.
      */
     private void selfCheck() {
-        try (VarCharVector v = new VarCharVector("dl2l-arrow-selfcheck", allocator)) {
-            v.allocateNew();
-            v.setSafe(0, "ok".getBytes(StandardCharsets.UTF_8));
-            v.setValueCount(1);
-            String read = new String(v.get(0), StandardCharsets.UTF_8);
+        try (VarCharVector vector = new VarCharVector("dl2l-arrow-selfcheck", allocator)) {
+            vector.allocateNew();
+            vector.setSafe(0, "ok".getBytes(StandardCharsets.UTF_8));
+            vector.setValueCount(1);
+            String read = new String(vector.get(0), StandardCharsets.UTF_8);
             if (!"ok".equals(read)) {
                 throw new IllegalStateException("Arrow allocator self-check round trip mismatch: read '" + read + "'");
             }
-        } catch (Exception e) {
+        } catch (Exception exception) {
             throw new IllegalStateException(
                     "ArrowIpcBackend self-check failed - the JVM is very likely missing the required "
                             + "--add-opens=java.base/java.nio=ALL-UNNAMED flag "
-                            + "(see scripts/run-dl2l.sh). Original error: " + e, e);
+                            + "(see scripts/run-dl2l.sh). Original error: " + exception, exception);
         }
     }
 
     @Override
     public void persistBatch(Map<String, List<PersistenceState>> byTable) throws IOException {
-        for (Map.Entry<String, List<PersistenceState>> e : byTable.entrySet()) {
-            TableWriter writer = writers.get(e.getKey());
+        for (Map.Entry<String, List<PersistenceState>> exception : byTable.entrySet()) {
+            TableWriter writer = writers.get(exception.getKey());
             if (writer == null) {
-                throw new IllegalArgumentException("No Arrow writer registered for table: " + e.getKey());
+                throw new IllegalArgumentException("No Arrow writer registered for table: " + exception.getKey());
             }
-            for (PersistenceState ps : e.getValue()) {
+            for (PersistenceState ps : exception.getValue()) {
                 if (writer.finalized()) {
                     long total = lateWrites.incrementAndGet();
-                    logger.severe("DL2L-PERSISTENCE-LATE-WRITE table=" + e.getKey()
+                    logger.severe("DL2L-PERSISTENCE-LATE-WRITE table=" + exception.getKey()
                             + " totalLateWrites=" + total + " - dropped, backend already finalized");
                     if (metricsExt != null) metricsExt.setGauge("dl2l_persistence_late_writes_total", total);
                     continue;
@@ -186,14 +186,14 @@ public class ArrowIpcBackend implements PersistenceBackend {
         for (TableWriter writer : writers.values()) {
             try {
                 writer.finalizeWriter();
-            } catch (IOException e) {
-                logger.log(Level.WARNING, "Failed to finalize an Arrow table writer - continuing with the rest", e);
-                if (firstFailure == null) firstFailure = e;
+            } catch (IOException exception) {
+                logger.log(Level.WARNING, "Failed to finalize an Arrow table writer - continuing with the rest", exception);
+                if (firstFailure == null) firstFailure = exception;
             }
         }
         try {
             allocator.close();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException exception) {
             // A prior write-time failure (e.g. an allocator-limit OutOfMemoryException mid-batch,
             // see ArrowIpcBackendTest) can leave a vector holding more live memory than its
             // declared row count reflects, which BaseAllocator.close() reports as a "leak" even
@@ -202,7 +202,7 @@ public class ArrowIpcBackend implements PersistenceBackend {
             // (including this one) - letting this secondary accounting complaint propagate would
             // mask the original, more actionable DL2L-FATAL-PERSISTENCE-WRITE-ERROR log line.
             logger.log(Level.WARNING, "Arrow allocator reported leaked memory while closing "
-                    + "(expected after an earlier write failure) - logging, not propagating", e);
+                    + "(expected after an earlier write failure) - logging, not propagating", exception);
         } finally {
             closed = true;
         }

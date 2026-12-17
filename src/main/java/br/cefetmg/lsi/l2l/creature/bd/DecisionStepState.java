@@ -20,23 +20,23 @@ public class DecisionStepState implements PersistenceState {
     private final String objectType;
     private final Long targetKey;
     private final Long targetSequential;
-    private final double[] h;
+    private final double[] driveLevels;
     private final String focalDrive;
     private final int targetRank;
 
     /**
      * @param target the executed action's target, {@code null} when the action has none
-     * @param h      drive levels at decision time, four entries; copied
+     * @param driveLevels drive levels at decision time, four entries; copied
      */
     public DecisionStepState(long creatureKey, long cycle, String action, String objectType, SequentialId target,
-                             double[] h, String focalDrive) {
-        this(creatureKey, cycle, action, objectType, target, h, focalDrive, -1);
+                             double[] driveLevels, String focalDrive) {
+        this(creatureKey, cycle, action, objectType, target, driveLevels, focalDrive, -1);
     }
 
     /** @param targetRank the rank, in this cycle's {@code decision_percepts}, of the entry the executed act used; -1 when unknown */
     public DecisionStepState(long creatureKey, long cycle, String action, String objectType, SequentialId target,
-                             double[] h, String focalDrive, int targetRank) {
-        if (h == null || h.length != 4) {
+                             double[] driveLevels, String focalDrive, int targetRank) {
+        if (driveLevels == null || driveLevels.length != 4) {
             throw new IllegalArgumentException("h must have four drive levels");
         }
         this.creatureKey = creatureKey;
@@ -45,7 +45,7 @@ public class DecisionStepState implements PersistenceState {
         this.objectType = objectType;
         this.targetKey = target == null ? null : target.key;
         this.targetSequential = target == null ? null : target.sequential;
-        this.h = h.clone();
+        this.driveLevels = driveLevels.clone();
         this.focalDrive = focalDrive;
         this.targetRank = targetRank;
     }
@@ -57,7 +57,7 @@ public class DecisionStepState implements PersistenceState {
     public String getObjectType() { return objectType; }
     public Long getTargetKey() { return targetKey; }
     public Long getTargetSequential() { return targetSequential; }
-    public double getH(int i) { return h[i]; }
+    public double getH(int drive) { return driveLevels[drive]; }
     public String getFocalDrive() { return focalDrive; }
     public int getTargetRank() { return targetRank; }
 }

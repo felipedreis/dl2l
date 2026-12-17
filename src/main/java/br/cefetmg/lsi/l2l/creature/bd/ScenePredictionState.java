@@ -17,15 +17,15 @@ public class ScenePredictionState implements PersistenceState {
     private final String model;
     private final String action;
     private final int targetRank;
-    private final double[] v; // pPresent, dDist, dSin, dCos, pContact, dHunger, dSleep, dPain, dTedium
+    private final double[] prediction; // pPresent, dDist, dSin, dCos, pContact, dHunger, dSleep, dPain, dTedium
 
-    public ScenePredictionState(long creatureKey, long cycle, String model, String action, int targetRank, double[] v) {
+    public ScenePredictionState(long creatureKey, long cycle, String model, String action, int targetRank, double[] prediction) {
         this.creatureKey = creatureKey;
         this.cycle = cycle;
         this.model = model;
         this.action = action;
         this.targetRank = targetRank;
-        this.v = v.clone();
+        this.prediction = prediction.clone();
     }
 
     public UUID getId() { return id; }
@@ -34,5 +34,5 @@ public class ScenePredictionState implements PersistenceState {
     public String getModel() { return model; }
     public String getAction() { return action; }
     public int getTargetRank() { return targetRank; }
-    public double getV(int i) { return v[i]; }
+    public double getV(int index) { return prediction[index]; }
 }

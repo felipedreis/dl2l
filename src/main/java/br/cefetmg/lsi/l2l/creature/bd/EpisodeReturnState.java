@@ -26,8 +26,8 @@ public class EpisodeReturnState implements PersistenceState {
     private String action;
     private String objectType;
     private double distance;
-    private double[] h;
-    private double[] g;
+    private double[] driveLevels;
+    private double[] driveReturns;
     private double bootstrap;
     private double value;
 
@@ -35,7 +35,7 @@ public class EpisodeReturnState implements PersistenceState {
 
     public EpisodeReturnState(long creatureKey, long seq, long timeMs, long episodeId, String drive,
                               String closeType, long stepCycle, long stepsToClose, String action,
-                              String objectType, double distance, double[] h, double[] g,
+                              String objectType, double distance, double[] driveLevels, double[] driveReturns,
                               double bootstrap, double value) {
         this.creatureKey = creatureKey;
         this.seq = seq;
@@ -48,8 +48,8 @@ public class EpisodeReturnState implements PersistenceState {
         this.action = action;
         this.objectType = objectType;
         this.distance = distance;
-        this.h = h.clone();
-        this.g = g.clone();
+        this.driveLevels = driveLevels.clone();
+        this.driveReturns = driveReturns.clone();
         this.bootstrap = bootstrap;
         this.value = value;
     }
@@ -66,8 +66,8 @@ public class EpisodeReturnState implements PersistenceState {
     public String getAction() { return action; }
     public String getObjectType() { return objectType; }
     public double getDistance() { return distance; }
-    public double getH(int i) { return h[i]; }
-    public double getG(int i) { return g[i]; }
+    public double getH(int drive) { return driveLevels[drive]; }
+    public double getG(int drive) { return driveReturns[drive]; }
     public double getBootstrap() { return bootstrap; }
     public double getValue() { return value; }
 }

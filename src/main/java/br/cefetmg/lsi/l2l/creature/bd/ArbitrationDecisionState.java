@@ -64,7 +64,7 @@ public class ArbitrationDecisionState implements PersistenceState {
     private double executedSigma;
 
     /** Plan A.3: the drive levels at decision time in {@code FocusTracker.DRIVES} order; NaN when not supplied. */
-    private final double[] h = nans(4);
+    private final double[] driveLevels = nans(4);
     /** Plan A.3: the executed action's target key; null when the action has no perception id. */
     private Long executedTargetKey;
 
@@ -84,12 +84,12 @@ public class ArbitrationDecisionState implements PersistenceState {
      * @param cycle        the decision cycle ({@code DecisionRecord.cycle}), the join key of {@code episode_return}
      * @param focalDrive   the focal drive of the decision, {@code null} when no episode is open
      * @param efficiency   the behavioural efficiency the arbiter was given
-     * @param d            the decision
-     * @param x            the executed action's estimates, after the gate; not null
+     * @param decision     the decision
+     * @param executed     the executed action's estimates, after the gate; not null
      */
     public static ArbitrationDecisionState of(long creatureKey, long seq, long timeMs, long cycle, String focalDrive,
-                                              double efficiency, ArbitrationDecision d, ExecutedEstimate x) {
-        return of(creatureKey, seq, timeMs, cycle, focalDrive, efficiency, d, x, null);
+                                              double efficiency, ArbitrationDecision decision, ExecutedEstimate executed) {
+        return of(creatureKey, seq, timeMs, cycle, focalDrive, efficiency, decision, executed, null);
     }
 
     /**
@@ -97,81 +97,81 @@ public class ArbitrationDecisionState implements PersistenceState {
      * levels at decision time ({@code h}, four entries in {@code FocusTracker.DRIVES} order, or null for none).
      */
     public static ArbitrationDecisionState of(long creatureKey, long seq, long timeMs, long cycle, String focalDrive,
-                                              double efficiency, ArbitrationDecision d, ExecutedEstimate x,
-                                              double[] h) {
-        if (d == null || x == null) {
+                                              double efficiency, ArbitrationDecision decision, ExecutedEstimate executed,
+                                              double[] driveLevels) {
+        if (decision == null || executed == null) {
             throw new IllegalArgumentException("decision and executed estimate must not be null");
         }
-        if (h != null && h.length != 4) {
+        if (driveLevels != null && driveLevels.length != 4) {
             throw new IllegalArgumentException("h must have four drive levels");
         }
-        ArbitrationDecisionState s = new ArbitrationDecisionState();
-        s.creatureKey = creatureKey;
-        s.seq = seq;
-        s.timeMs = timeMs;
-        s.cycle = cycle;
-        s.focalDrive = focalDrive;
-        s.efficiency = efficiency;
-        s.affordableController = d.mostExpensiveAffordable().name();
-        s.candidateCount = d.candidateCount();
-        s.decidingController = d.decidingController().name();
-        s.nConsulted = d.consultations().size();
-        s.source = d.source().name();
-        s.nTiedAtMax = d.nTiedAtMax();
-        s.noveltyBonus = d.noveltyBonus();
+        ArbitrationDecisionState state = new ArbitrationDecisionState();
+        state.creatureKey = creatureKey;
+        state.seq = seq;
+        state.timeMs = timeMs;
+        state.cycle = cycle;
+        state.focalDrive = focalDrive;
+        state.efficiency = efficiency;
+        state.affordableController = decision.mostExpensiveAffordable().name();
+        state.candidateCount = decision.candidateCount();
+        state.decidingController = decision.decidingController().name();
+        state.nConsulted = decision.consultations().size();
+        state.source = decision.source().name();
+        state.nTiedAtMax = decision.nTiedAtMax();
+        state.noveltyBonus = decision.noveltyBonus();
 
-        s.chosenAction = d.chosen().type.name();
-        s.chosenObjectType = objectTypeName(d.chosen());
-        s.chosenQ = d.chosenEstimate().q();
-        s.chosenSe = d.chosenEstimate().se();
-        s.chosenSigma = d.chosenEstimate().sigma();
-        s.bestQ = d.bestEstimate().q();
-        s.bestSe = d.bestEstimate().se();
-        s.bestSigma = d.bestEstimate().sigma();
-        if (d.runnerUpEstimate() != null) {
-            s.runnerUpQ = d.runnerUpEstimate().q();
-            s.runnerUpSe = d.runnerUpEstimate().se();
-            s.runnerUpSigma = d.runnerUpEstimate().sigma();
+        state.chosenAction = decision.chosen().type.name();
+        state.chosenObjectType = objectTypeName(decision.chosen());
+        state.chosenQ = decision.chosenEstimate().q();
+        state.chosenSe = decision.chosenEstimate().se();
+        state.chosenSigma = decision.chosenEstimate().sigma();
+        state.bestQ = decision.bestEstimate().q();
+        state.bestSe = decision.bestEstimate().se();
+        state.bestSigma = decision.bestEstimate().sigma();
+        if (decision.runnerUpEstimate() != null) {
+            state.runnerUpQ = decision.runnerUpEstimate().q();
+            state.runnerUpSe = decision.runnerUpEstimate().se();
+            state.runnerUpSigma = decision.runnerUpEstimate().sigma();
         }
 
-        s.executedAction = x.action().type.name();
-        s.executedObjectType = objectTypeName(x.action());
-        s.executedSource = x.source().name();
-        s.executedQ = x.deciding().q();
-        s.executedSe = x.deciding().se();
-        s.executedSigma = x.deciding().sigma();
-        Perception executedPerception = x.action().perception;
-        s.executedTargetKey = executedPerception != null && executedPerception.id != null
+        state.executedAction = executed.action().type.name();
+        state.executedObjectType = objectTypeName(executed.action());
+        state.executedSource = executed.source().name();
+        state.executedQ = executed.deciding().q();
+        state.executedSe = executed.deciding().se();
+        state.executedSigma = executed.deciding().sigma();
+        Perception executedPerception = executed.action().perception;
+        state.executedTargetKey = executedPerception != null && executedPerception.id != null
                 ? executedPerception.id.key : null;
-        if (h != null) {
-            System.arraycopy(h, 0, s.h, 0, h.length);
+        if (driveLevels != null) {
+            System.arraycopy(driveLevels, 0, state.driveLevels, 0, driveLevels.length);
         }
 
-        for (ArbitrationDecision.Consultation c : d.consultations()) {
-            s.conf[c.controller().ordinal()] = c.conf();
+        for (ArbitrationDecision.Consultation c : decision.consultations()) {
+            state.conf[c.controller().ordinal()] = c.conf();
         }
-        x.byController().forEach((type, e) -> {
-            s.controllerQ[type.ordinal()] = e.q();
-            s.controllerSe[type.ordinal()] = e.se();
-            s.controllerSigma[type.ordinal()] = e.sigma();
-            s.controllerBasis[type.ordinal()] = e.basis().name();
+        executed.byController().forEach((type, estimate) -> {
+            state.controllerQ[type.ordinal()] = estimate.q();
+            state.controllerSe[type.ordinal()] = estimate.se();
+            state.controllerSigma[type.ordinal()] = estimate.sigma();
+            state.controllerBasis[type.ordinal()] = estimate.basis().name();
         });
-        return s;
+        return state;
     }
 
     private static double[] unset() {
         return nans(Arbiter.ControllerType.values().length);
     }
 
-    private static double[] nans(int n) {
-        double[] a = new double[n];
-        Arrays.fill(a, Double.NaN);
-        return a;
+    private static double[] nans(int count) {
+        double[] values = new double[count];
+        Arrays.fill(values, Double.NaN);
+        return values;
     }
 
     /** The object type of an action, by the same rule as {@code Valuation}'s episode rows: null when absent. */
-    private static String objectTypeName(Action a) {
-        return a.getTarget() != null ? a.getTarget().name() : null;
+    private static String objectTypeName(Action action) {
+        return action.getTarget() != null ? action.getTarget().name() : null;
     }
 
     public UUID getId() { return id; }
@@ -206,11 +206,11 @@ public class ArbitrationDecisionState implements PersistenceState {
     public double getExecutedSe() { return executedSe; }
     public double getExecutedSigma() { return executedSigma; }
     public Long getExecutedTargetKey() { return executedTargetKey; }
-    public double getH(int i) { return h[i]; }
+    public double getH(int drive) { return driveLevels[drive]; }
 
-    public double getConf(Arbiter.ControllerType c) { return conf[c.ordinal()]; }
-    public double getControllerQ(Arbiter.ControllerType c) { return controllerQ[c.ordinal()]; }
-    public double getControllerSe(Arbiter.ControllerType c) { return controllerSe[c.ordinal()]; }
-    public double getControllerSigma(Arbiter.ControllerType c) { return controllerSigma[c.ordinal()]; }
-    public String getControllerBasis(Arbiter.ControllerType c) { return controllerBasis[c.ordinal()]; }
+    public double getConf(Arbiter.ControllerType controller) { return conf[controller.ordinal()]; }
+    public double getControllerQ(Arbiter.ControllerType controller) { return controllerQ[controller.ordinal()]; }
+    public double getControllerSe(Arbiter.ControllerType controller) { return controllerSe[controller.ordinal()]; }
+    public double getControllerSigma(Arbiter.ControllerType controller) { return controllerSigma[controller.ordinal()]; }
+    public String getControllerBasis(Arbiter.ControllerType controller) { return controllerBasis[controller.ordinal()]; }
 }

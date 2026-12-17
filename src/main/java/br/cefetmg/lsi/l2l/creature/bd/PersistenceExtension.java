@@ -99,8 +99,8 @@ public class PersistenceExtension extends AbstractExtensionId<PersistenceExtensi
                 Files.createDirectories(dir);
                 this.rawDumpDir = dir.resolve("raw");
                 Files.createDirectories(rawDumpDir);
-            } catch (IOException e) {
-                throw new RuntimeException("PersistenceExtension failed to set up its raw dump dir", e);
+            } catch (IOException exception) {
+                throw new RuntimeException("PersistenceExtension failed to set up its raw dump dir", exception);
             }
 
             this.bdActor = system.actorOf(
@@ -114,7 +114,7 @@ public class PersistenceExtension extends AbstractExtensionId<PersistenceExtensi
             CoordinatedShutdown.get(system).addTask(
                     CoordinatedShutdown.PhaseBeforeActorSystemTerminate(), "drain-bdactor",
                     () -> Patterns.ask(bdActor, new Flush(), Duration.ofSeconds(30))
-                            .thenApply(v -> {
+                            .thenApply(flushed -> {
                                 orderlyShutdown.set(true);
                                 return akka.Done.done();
                             })
@@ -157,7 +157,7 @@ public class PersistenceExtension extends AbstractExtensionId<PersistenceExtensi
                 while (!Thread.currentThread().isInterrupted() && !watchdog.tripped()) {
                     try {
                         Thread.sleep(5000);
-                    } catch (InterruptedException e) {
+                    } catch (InterruptedException exception) {
                         Thread.currentThread().interrupt();
                         return;
                     }

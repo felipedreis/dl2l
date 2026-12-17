@@ -13,20 +13,20 @@ public class CycleOutcomeState implements PersistenceState {
 
     private final long creatureKey;
     private final long cycle;
-    private final double[] k;
+    private final double[] driveChanges;
 
-    /** @param k the outcome in {@code FocusTracker.DRIVES} order, four entries; copied */
-    public CycleOutcomeState(long creatureKey, long cycle, double[] k) {
-        if (k == null || k.length != 4) {
+    /** @param driveChanges the outcome in {@code FocusTracker.DRIVES} order, four entries; copied */
+    public CycleOutcomeState(long creatureKey, long cycle, double[] driveChanges) {
+        if (driveChanges == null || driveChanges.length != 4) {
             throw new IllegalArgumentException("k must have four drive changes");
         }
         this.creatureKey = creatureKey;
         this.cycle = cycle;
-        this.k = k.clone();
+        this.driveChanges = driveChanges.clone();
     }
 
     public UUID getId() { return id; }
     public long getCreatureKey() { return creatureKey; }
     public long getCycle() { return cycle; }
-    public double getD(int i) { return k[i]; }
+    public double getD(int drive) { return driveChanges[drive]; }
 }

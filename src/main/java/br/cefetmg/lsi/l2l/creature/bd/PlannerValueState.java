@@ -15,7 +15,7 @@ public class PlannerValueState implements PersistenceState {
     private final long cycle;
     private final String action;
     private final int targetRank;
-    private final double q;
+    private final double value;
     private final boolean chosen;
     private final double planMs;
     private final boolean cached;
@@ -24,12 +24,12 @@ public class PlannerValueState implements PersistenceState {
     private final double ePlan;
     private final double eStill;
 
-    public PlannerValueState(long creatureKey, long cycle, String action, int targetRank, double q, boolean chosen, double planMs, boolean cached, String reason, double corr, double ePlan, double eStill) {
+    public PlannerValueState(long creatureKey, long cycle, String action, int targetRank, double value, boolean chosen, double planMs, boolean cached, String reason, double corr, double ePlan, double eStill) {
         this.creatureKey = creatureKey;
         this.cycle = cycle;
         this.action = action;
         this.targetRank = targetRank;
-        this.q = q;
+        this.value = value;
         this.chosen = chosen;
         this.planMs = planMs;
         this.cached = cached;
@@ -44,7 +44,7 @@ public class PlannerValueState implements PersistenceState {
     public long getCycle() { return cycle; }
     public String getAction() { return action; }
     public int getTargetRank() { return targetRank; }
-    public double getQ() { return q; }
+    public double getQ() { return value; }
     public boolean isChosen() { return chosen; }
     public double getPlanMs() { return planMs; }
     public boolean isCached() { return cached; }
