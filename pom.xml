@@ -230,8 +230,8 @@
             </plugin>
 
             <plugin>
-                <!-- Naming rules (no single-letter or cryptic names) for the planner package only:
-                     config/checkstyle/planner-naming.xml. Runs in validate, so mvn test enforces it. -->
+                <!-- Naming and method-length rules (no single-letter or cryptic names, methods of at most 30 lines) for the planner package only:
+                     config/checkstyle/planner-rules.xml. Runs in validate, so mvn test enforces it. -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
                 <version>3.6.0</version>
@@ -244,13 +244,13 @@
                 </dependencies>
                 <executions>
                     <execution>
-                        <id>planner-naming</id>
+                        <id>planner-rules</id>
                         <phase>validate</phase>
                         <goals>
                             <goal>check</goal>
                         </goals>
                         <configuration>
-                            <configLocation>config/checkstyle/planner-naming.xml</configLocation>
+                            <configLocation>config/checkstyle/planner-rules.xml</configLocation>
                             <includeTestSourceDirectory>true</includeTestSourceDirectory>
                             <includes>br/cefetmg/lsi/l2l/creature/planner/**/*.java</includes>
                             <consoleOutput>true</consoleOutput>

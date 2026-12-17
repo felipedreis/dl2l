@@ -1,11 +1,12 @@
 <?xml version="1.0"?>
 <!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
 <!--
-  Naming rules for the planner package (br.cefetmg.lsi.l2l.creature.planner, main and test sources), run by
+  Naming and method-length rules for the planner package (br.cefetmg.lsi.l2l.creature.planner, main and test sources), run by
   maven-checkstyle-plugin in the validate phase (see pom.xml), so every mvn test / package / verify enforces them.
   Variables, parameters, fields and record components are lower camelCase words of at least three characters: no
   single-letter names, not even loop counters, so the code says what each value is in the domain. Method names are only
-  required to be camelCase, so conventional short factories such as of() stay allowed.
+  required to be camelCase, so conventional short factories such as of() stay allowed. Methods are at most 30
+  non-empty lines, so each does one thing and fits on a screen.
   Only the planner package is checked for now; the legacy code does not follow these rules.
 -->
 <module name="Checker">
@@ -41,5 +42,10 @@
         </module>
         <module name="MethodName"/>
         <module name="TypeName"/>
+        <!-- small methods: each does one thing and fits on a screen -->
+        <module name="MethodLength">
+            <property name="max" value="30"/>
+            <property name="countEmpty" value="false"/>
+        </module>
     </module>
 </module>
