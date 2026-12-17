@@ -50,8 +50,8 @@ public class ActionProbabilityFilter implements ActionFilter {
         this.restBias = Constants.SEROTONIN_REST_GAIN * satiety;
     }
 
-    private static double clamp01(double v) {
-        return v < 0 ? 0 : (v > 1 ? 1 : v);
+    private static double clamp01(double value) {
+        return value < 0 ? 0 : (value > 1 ? 1 : value);
     }
 
     @Override
@@ -156,10 +156,10 @@ public class ActionProbabilityFilter implements ActionFilter {
         Iterator<ActionProbability> it = actionsProbabilities.iterator();
 
         while(it.hasNext()) {
-            ActionProbability t = it.next();
+            ActionProbability probability = it.next();
 
-            if(t.getAction().equals(action)) {
-                return t.getProbability();
+            if(probability.getAction().equals(action)) {
+                return probability.getProbability();
             }
         }
 

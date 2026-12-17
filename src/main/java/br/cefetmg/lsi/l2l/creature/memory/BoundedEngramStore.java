@@ -65,7 +65,7 @@ public class BoundedEngramStore {
 
     public void add(Engram engram) {
         Key key = keyOf(engram);
-        ArrayDeque<Engram> bucket = byKey.computeIfAbsent(key, k -> new ArrayDeque<>());
+        ArrayDeque<Engram> bucket = byKey.computeIfAbsent(key, bucketKey -> new ArrayDeque<>());
         bucket.addLast(engram);
         size++;
         if (bucket.size() > maxPerKey) {
@@ -94,17 +94,17 @@ public class BoundedEngramStore {
         return byKey.size();
     }
 
-    private static Key keyOf(Engram e) {
-        WorldObjectType objType = e.perception() != null
-                ? e.perception().objectType.getOrElse(null) : null;
-        return new Key(e.actionType(), objType);
+    private static Key keyOf(Engram engram) {
+        WorldObjectType objType = engram.perception() != null
+                ? engram.perception().objectType.getOrElse(null) : null;
+        return new Key(engram.actionType(), objType);
     }
 
     private record Key(ActionType actionType, WorldObjectType objectType) {
         @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof Key other)) return false;
+        public boolean equals(Object object) {
+            if (this == object) return true;
+            if (!(object instanceof Key other)) return false;
             return actionType == other.actionType && Objects.equals(objectType, other.objectType);
         }
 

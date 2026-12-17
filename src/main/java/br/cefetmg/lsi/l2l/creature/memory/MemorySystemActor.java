@@ -75,7 +75,7 @@ public class MemorySystemActor implements MemorySystem {
     @Override
     public void addShortTermMemory(ShortTermMemory stm) {
         all.addLast(stm);
-        byId.computeIfAbsent(stm.id(), k -> new ArrayList<>()).add(stm);
+        byId.computeIfAbsent(stm.id(), stmId -> new ArrayList<>()).add(stm);
 
         if (all.size() > MAX_SIZE) {
             ShortTermMemory evicted = all.pollFirst();
@@ -168,8 +168,8 @@ public class MemorySystemActor implements MemorySystem {
     }
 
     @Override
-    public void recordDecision(DecisionRecord d) {
-        episodeCall(() -> episodes.onDecision(d.cycle(), d.action(), d.driveLevels(), d.focalDrive(), d.chosenQ()));
+    public void recordDecision(DecisionRecord decision) {
+        episodeCall(() -> episodes.onDecision(decision.cycle(), decision.action(), decision.driveLevels(), decision.focalDrive(), decision.chosenQ()));
     }
 
     @Override
@@ -178,13 +178,13 @@ public class MemorySystemActor implements MemorySystem {
     }
 
     @Override
-    public void recordOutcome(double[] k) {
+    public void recordOutcome(double[] outcome) {
         // Plan A.3: written before the episodes guard, so it lands even when no episode buffer is enabled.
         if (transitionSink != null) {
             transitionSink.tell(new PersistenceState[] {
-                    new CycleOutcomeState(creatureId.key, decisionCycle, k)});
+                    new CycleOutcomeState(creatureId.key, decisionCycle, outcome)});
         }
-        episodeCall(() -> episodes.onOutcome((int) decisionCycle, k));
+        episodeCall(() -> episodes.onOutcome((int) decisionCycle, outcome));
     }
 
     @Override
@@ -195,8 +195,8 @@ public class MemorySystemActor implements MemorySystem {
         written.clear();
         try {
             episodes.onDeath(cycle, lethalDeviation);
-        } catch (RuntimeException e) {
-            LOGGER.log(Level.WARNING, "episode buffer: death close-out failed for " + creatureId, e);
+        } catch (RuntimeException exception) {
+            LOGGER.log(Level.WARNING, "episode buffer: death close-out failed for " + creatureId, exception);
         }
         List<ClosedStep> out = List.copyOf(written);
         written.clear();
@@ -216,8 +216,8 @@ public class MemorySystemActor implements MemorySystem {
         written.clear();
         try {
             call.run();
-        } catch (RuntimeException e) {
-            LOGGER.log(Level.WARNING, "episode buffer reset for " + creatureId, e);
+        } catch (RuntimeException exception) {
+            LOGGER.log(Level.WARNING, "episode buffer reset for " + creatureId, exception);
             episodes = newEpisodeBuffer();
             written.clear();
         }

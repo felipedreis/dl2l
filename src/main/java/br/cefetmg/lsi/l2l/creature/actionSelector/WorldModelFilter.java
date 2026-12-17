@@ -89,8 +89,8 @@ public class WorldModelFilter implements ActionFilter {
      * action, or inference failure).
      */
     public OptionalDouble getPredictedCost(ActionType action) {
-        Double v = lastPredictedCosts.get(action);
-        return v != null ? OptionalDouble.of(v) : OptionalDouble.empty();
+        Double cost = lastPredictedCosts.get(action);
+        return cost != null ? OptionalDouble.of(cost) : OptionalDouble.empty();
     }
 
     @Override
@@ -136,7 +136,7 @@ public class WorldModelFilter implements ActionFilter {
 
         // Return only the best-predicted action so FilterBasedActionSelector records WORLD_MODEL
         // as the deciding filter and RandomFilter is bypassed for this cycle.
-        scored.sort(Comparator.comparingDouble(s -> s.cost));
+        scored.sort(Comparator.comparingDouble(scoredAction -> scoredAction.cost));
         return List.of(scored.get(0).action);
     }
 
@@ -151,19 +151,19 @@ public class WorldModelFilter implements ActionFilter {
     // Index positions are driven by contract.perceptionFeatureOrder to stay in sync
     // with whatever object types were present during training.
     private float[] encodePerception(Perception perception) {
-        float[] f = new float[contract.inputDim];
-        f[0] = (float) perception.distance;
-        f[1] = (float) perception.angle;
-        f[2] = (float) Math.sin(perception.angle);
+        float[] features = new float[contract.inputDim];
+        features[0] = (float) perception.distance;
+        features[1] = (float) perception.angle;
+        features[2] = (float) Math.sin(perception.angle);
         if (perception.objectType.isDefined()) {
             Object type = perception.objectType.get();
             String typeName = "type_" + (type instanceof FruitType ft ? ft.name()
                                        : type instanceof PlantType pt ? pt.name() : "");
             List<String> order = contract.perceptionFeatureOrder;
             int idx = order.indexOf(typeName);
-            if (idx >= 0 && idx < f.length) f[idx] = 1f;
+            if (idx >= 0 && idx < features.length) features[idx] = 1f;
         }
-        return f;
+        return features;
     }
 
     private record ScoredAction(Action action, double cost) {}

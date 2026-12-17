@@ -37,11 +37,11 @@ public class ActionProbability {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (other == null || getClass() != other.getClass()) return false;
 
-        ActionProbability that = (ActionProbability) o;
+        ActionProbability that = (ActionProbability) other;
 
         if (action != null ? !action.equals(that.action) : that.action != null) return false;
 

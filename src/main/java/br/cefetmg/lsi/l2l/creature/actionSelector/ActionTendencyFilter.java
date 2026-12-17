@@ -34,7 +34,7 @@ public class ActionTendencyFilter implements ActionFilter {
         if (tendency == null || tendency.isEmpty()) return actions;
 
         List<Action> preferred = actions.stream()
-                .filter(a -> tendency.contains(a.type))
+                .filter(action -> tendency.contains(action.type))
                 .collect(Collectors.toList());
 
         // Pass-through when nothing matches — never starve the downstream filters.
