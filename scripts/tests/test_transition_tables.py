@@ -16,7 +16,7 @@ sys.path.insert(0, str(SCRIPTS))
 from dl2l_data import extract  # noqa: E402
 from dl2l_data.tables import TABLE_ORDER, TABLES  # noqa: E402
 
-NEW_TABLES = ["decision_steps", "cycle_outcomes", "decision_percepts"]
+NEW_TABLES = ["decision_steps", "cycle_outcomes", "decision_percepts", "perception_queries"]
 
 SCHEMAS = {
     "decision_steps": pa.schema([
@@ -34,6 +34,13 @@ SCHEMAS = {
         ("creature_key", pa.int64()), ("cycle", pa.int64()), ("rank", pa.int32()),
         ("object_key", pa.int64()), ("object_sequential", pa.int64()), ("object_type", pa.string()),
         ("distance", pa.float64()), ("angle", pa.float64()), ("contact", pa.bool_()), ("sense", pa.string()), ("id", pa.string()),
+    ]),
+    # Issue #141: the per-query perception log.
+    "perception_queries": pa.schema([
+        ("creature_key", pa.int64()), ("received_at", pa.int64()), ("query_tick", pa.int64()), ("decision_cycle", pa.int64()),
+        ("x", pa.float64()), ("y", pa.float64()), ("gaze_degrees", pa.float64()), ("opening", pa.float64()),
+        ("eye_open", pa.bool_()), ("olfactory_radius", pa.float64()), ("reported_seen", pa.string()),
+        ("reported_smelt", pa.string()), ("body_in_cone", pa.string()), ("body_in_smell_disk", pa.string()), ("id", pa.string()),
     ]),
 }
 
@@ -54,6 +61,14 @@ ROWS = {
          "object_type": "RED_APPLE", "distance": 10.0, "angle": 0.0, "contact": True, "sense": "TOUCHING", "id": "d"},
         {"creature_key": 7, "cycle": 2, "rank": 1, "object_key": 44, "object_sequential": 45,
          "object_type": "RED_APPLE", "distance": 120.0, "angle": 0.5, "contact": False, "sense": "SEEING", "id": "e"},
+    ],
+    "perception_queries": [
+        {"creature_key": 7, "received_at": 1001, "query_tick": 2, "decision_cycle": 1, "x": 10.0, "y": 20.0,
+         "gaze_degrees": 90.0, "opening": 150.0, "eye_open": True, "olfactory_radius": 65.0, "reported_seen": "",
+         "reported_smelt": "", "body_in_cone": "44:45", "body_in_smell_disk": "", "id": "f"},
+        {"creature_key": 7, "received_at": 1000, "query_tick": 1, "decision_cycle": 0, "x": 10.0, "y": 20.0,
+         "gaze_degrees": 90.0, "opening": 0.0, "eye_open": False, "olfactory_radius": 65.0, "reported_seen": "44:45",
+         "reported_smelt": "42:43", "body_in_cone": "44:45", "body_in_smell_disk": "42:43", "id": "g"},
     ],
 }
 
@@ -98,6 +113,11 @@ class TransitionTablesExtractTest(unittest.TestCase):
                 self.assertEqual(list(percepts["contact"]), [True, False])
                 self.assertEqual(list(percepts["sense"]), ["TOUCHING", "SEEING"])
                 self.assertEqual(set(percepts["cycle"]), {2})
+
+                queries = conn.execute(TABLES["perception_queries"][0]).df()
+                self.assertEqual(list(queries["query_tick"]), [1, 2])
+                self.assertEqual(list(queries["eye_open"]), [False, True])
+                self.assertEqual(list(queries["reported_seen"]), ["44:45", ""])
             finally:
                 conn.close()
 

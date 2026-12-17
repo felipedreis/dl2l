@@ -537,6 +537,23 @@ public final class TableSchemas {
                 col("e_plan", ColType.DOUBLE, PlannerValueState::getEPlan),
                 col("e_still", ColType.DOUBLE, PlannerValueState::getEStill))));
 
+        // Issue #141 debugging log: one row per collision-detector query (one per tick), transitionLoggingEnabled only.
+        all.add(table("perception_queries", PerceptionQueryState.class, PerceptionQueryState::getId, List.of(
+                col("creature_key", ColType.INT64, PerceptionQueryState::getCreatureKey),
+                col("received_at", ColType.INT64, PerceptionQueryState::getReceivedAt),
+                col("query_tick", ColType.INT64, PerceptionQueryState::getQueryTick),
+                col("decision_cycle", ColType.INT64, PerceptionQueryState::getDecisionCycle),
+                col("x", ColType.DOUBLE, PerceptionQueryState::getPositionX),
+                col("y", ColType.DOUBLE, PerceptionQueryState::getPositionY),
+                col("gaze_degrees", ColType.DOUBLE, PerceptionQueryState::getGazeDegrees),
+                col("opening", ColType.DOUBLE, PerceptionQueryState::getOpening),
+                col("eye_open", ColType.BOOLEAN, PerceptionQueryState::isEyeOpen),
+                col("olfactory_radius", ColType.DOUBLE, PerceptionQueryState::getOlfactoryRadius),
+                col("reported_seen", ColType.STRING, PerceptionQueryState::getReportedSeen),
+                col("reported_smelt", ColType.STRING, PerceptionQueryState::getReportedSmelt),
+                col("body_in_cone", ColType.STRING, PerceptionQueryState::getBodyInCone),
+                col("body_in_smell_disk", ColType.STRING, PerceptionQueryState::getBodyInSmellDisk))));
+
         return List.copyOf(all);
     }
 

@@ -43,7 +43,8 @@ class TableSchemasTest {
     private static final List<String> ADDED_SINCE_PORT = List.of(
             "action_probability_state", "memory_decision_state", "drive_outcome_state", "episode_return",
             "run_info", "arbitration_decision_state", "operant_update_state", "episodic_engram",
-            "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions", "planner_values");
+            "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions", "planner_values",
+            "perception_queries");
 
     private static final List<String> EXPECTED_TABLE_ORDER =
             Stream.concat(PORTED_TABLE_ORDER.stream(), ADDED_SINCE_PORT.stream()).toList();
@@ -137,6 +138,10 @@ class TableSchemasTest {
         t.put("cycle_outcomes", List.of("creature_key", "cycle", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
         t.put("decision_percepts", List.of("creature_key", "cycle", "rank", "object_key", "object_sequential",
                 "object_type", "distance", "angle", "contact", "sense"));
+        // Issue #141: the per-query perception log (only with transitionLoggingEnabled).
+        t.put("perception_queries", List.of("creature_key", "received_at", "query_tick", "decision_cycle", "x", "y",
+                "gaze_degrees", "opening", "eye_open", "olfactory_radius", "reported_seen", "reported_smelt",
+                "body_in_cone", "body_in_smell_disk"));
         return t;
     }
 
@@ -175,7 +180,8 @@ class TableSchemasTest {
             Map.entry("cycle_outcomes", CycleOutcomeState.class),
             Map.entry("decision_percepts", DecisionPerceptState.class),
             Map.entry("scene_predictions", ScenePredictionState.class),
-            Map.entry("planner_values", PlannerValueState.class));
+            Map.entry("planner_values", PlannerValueState.class),
+            Map.entry("perception_queries", PerceptionQueryState.class));
 
     @Test
     void tablesAreThePorted22FollowedByAnyLaterAdditions() {

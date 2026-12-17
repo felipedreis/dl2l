@@ -14,6 +14,7 @@ import br.cefetmg.lsi.l2l.stimuli.*;
 import br.cefetmg.lsi.l2l.web.GeometrySourceProvider;
 import org.newdawn.slick.geom.Rectangle;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,11 +38,16 @@ public class CollisionDetectorActor extends AbstractActor implements Registrable
 
     private Simulation settings;
 
+    /** Issue #141 debugging log: one DetectorReport per creature query, only with transitionLoggingEnabled. */
+    private final boolean perceptionQueryLogEnabled;
+
     public CollisionDetectorActor(Simulation settings, GeometrySourceProvider geometrySourceProvider) {
         creatureAttrs = new HashMap<>();
         objectAttrs = new HashMap<>();
         collisionTree = new QuadTree<>(new Rectangle(0, 0, settings.getWorldBoundaries().x, settings.getWorldBoundaries().y));
         this.settings = settings;
+        this.perceptionQueryLogEnabled = settings.getLearningSettings() != null
+                && settings.getLearningSettings().isTransitionLoggingEnabled();
         this.geometrySourceProvider = geometrySourceProvider;
     }
 
@@ -68,7 +74,7 @@ public class CollisionDetectorActor extends AbstractActor implements Registrable
                 .match(CreaturePositioningAttr.class, attr -> {
                     CreatureGeometry geometry = new CreatureGeometry(attr);
                     creatureAttrs.put(attr.creatureId, geometry);
-                    checkCreatureCollisions(geometry);
+                    checkCreatureCollisions(geometry, attr);
                     geometrySourceProvider.updateCreature(geometry);
                 })
                 .match(WorldObjectPositioningAttr.class, attr -> {
@@ -114,7 +120,7 @@ public class CollisionDetectorActor extends AbstractActor implements Registrable
     }
 
 
-    private void checkCreatureCollisions(CreatureGeometry geom) {
+    private void checkCreatureCollisions(CreatureGeometry geom, CreaturePositioningAttr attr) {
         try {
             if (geom.creatureRef.isTerminated()) {
                 return;
@@ -122,6 +128,8 @@ public class CollisionDetectorActor extends AbstractActor implements Registrable
             long time = System.currentTimeMillis();
 
             List<ObjectGeometry> possibleObjectsCollision = collisionTree.query(geom.getBoundingBox());
+            List<String> reportedSeen = new ArrayList<>();
+            List<String> reportedSmelt = new ArrayList<>();
 
             possibleObjectsCollision.forEach(obj -> {
                 if (geom.body.intersects(obj.shape)) {
@@ -129,17 +137,42 @@ public class CollisionDetectorActor extends AbstractActor implements Registrable
                 }
                 if (geom.visionField.intersects(obj.shape)) {
                     geom.eyeRef.tell(new LuminousStimulus(obj.id, null, obj.type, obj.point), ActorRef.noSender());
+                    reportedSeen.add(DetectorReport.objectId(obj.id));
                 }
                 if (geom.mouth.intersects(obj.shape)) {
                     geom.mouthRef.tell(new MechanicalStimulus(obj.id, null, obj.type), ActorRef.noSender());
                 }
                 if (geom.olfactoryField.intersects(obj.shape)) {
                     geom.noseRef.tell(new SmellStimulus(obj.id, null, obj.type, obj.point), ActorRef.noSender());
+                    reportedSmelt.add(DetectorReport.objectId(obj.id));
                 }
             });
+            if (perceptionQueryLogEnabled) {
+                geom.eyeRef.tell(reportOf(geom, attr, reportedSeen, reportedSmelt), ActorRef.noSender());
+            }
             logger.fine("Elapsed time: %d".formatted(System.currentTimeMillis() - time));
         } catch (Exception ex) {
             logger.log(Level.WARNING, ex.getMessage(), ex);
         }
+    }
+
+    /**
+     * Issue #141 debugging log: the query as the detector used it, the ids it reported, and, over every object in the
+     * world, the ids whose body overlaps the vision sector or the smell disk ({@link PerceptionSector}). Logging only.
+     */
+    private DetectorReport reportOf(CreatureGeometry geom, CreaturePositioningAttr attr,
+                                    List<String> reportedSeen, List<String> reportedSmelt) {
+        PerceptionSector cone = PerceptionSector.of(geom.visionField);
+        PerceptionSector smellDisk = PerceptionSector.disk(geom.olfactoryField);
+        List<String> bodyInCone = new ArrayList<>();
+        List<String> bodyInSmellDisk = new ArrayList<>();
+        for (ObjectGeometry object : objectAttrs.values()) {
+            if (object.shape == null) continue;
+            if (cone.overlaps(object.shape)) bodyInCone.add(DetectorReport.objectId(object.id));
+            if (smellDisk.overlaps(object.shape)) bodyInSmellDisk.add(DetectorReport.objectId(object.id));
+        }
+        return new DetectorReport(attr.creatureId, attr.queryTick, attr.decisionCycle, attr.position.x, attr.position.y,
+                attr.visionFieldPosition, attr.visionFieldOpening, attr.olfactoryFieldRadius,
+                reportedSeen, reportedSmelt, bodyInCone, bodyInSmellDisk);
     }
 }
