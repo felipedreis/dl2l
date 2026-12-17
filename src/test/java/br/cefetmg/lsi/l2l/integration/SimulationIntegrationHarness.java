@@ -148,9 +148,9 @@ public final class SimulationIntegrationHarness implements AutoCloseable {
     private static void sleep(long millis) {
         try {
             Thread.sleep(millis);
-        } catch (InterruptedException e) {
+        } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new AssertionError("interrupted", e);
+            throw new AssertionError("interrupted", exception);
         }
     }
 
@@ -255,9 +255,9 @@ public final class SimulationIntegrationHarness implements AutoCloseable {
             if (condition.getAsBoolean()) return;
             try {
                 Thread.sleep(100);
-            } catch (InterruptedException e) {
+            } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
-                throw new AssertionError("interrupted while waiting: " + message, e);
+                throw new AssertionError("interrupted while waiting: " + message, exception);
             }
         }
         throw new AssertionError("timed out after " + deadline + ": " + message);

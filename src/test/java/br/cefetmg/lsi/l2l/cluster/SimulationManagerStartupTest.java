@@ -121,7 +121,7 @@ public class SimulationManagerStartupTest {
             manager.tell(new Register("collisionDetector"), detector.getRef());
             manager.tell(new Register("idProvider"), idProvider.getRef());
             assertTrue(holder.receiveWhile(Duration.ofSeconds(2), Duration.ofSeconds(2), 10,
-                            msg -> msg).stream().noneMatch(m -> m instanceof AckReady),
+                            msg -> msg).stream().noneMatch(message -> message instanceof AckReady),
                     "the startup handshake must not run a second time");
         }};
     }
@@ -132,11 +132,11 @@ public class SimulationManagerStartupTest {
      * creatures at all, so startSimulation() completes without ever asking for ids.
      */
     private static Simulation settings() {
-        Simulation s = new Simulation(
+        Simulation simulation = new Simulation(
                 ConfigFactory.parseResources("simulations/integration_empty_world.conf").resolve());
-        assertFalse(s.getCreatureSettings().isEmpty(),
+        assertFalse(simulation.getCreatureSettings().isEmpty(),
                 "fixture must request creatures, or AskForIds is never sent and the test proves nothing");
-        return s;
+        return simulation;
     }
 
     private static Config config() {

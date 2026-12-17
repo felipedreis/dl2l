@@ -88,16 +88,16 @@ class PerceptionFlickerIntegrationTest {
         // perceivedobjects is the column issue #85 added and the p85 analysis reads. Assert
         // it survives the whole write path with sane values, rather than trusting the schema
         // test - which only checks that the column exists.
-        try (SimulationIntegrationHarness h = runUntilEnoughCycles("", dir)) {
-            List<Object> perceived = h.finalizeAndRead("behavioural_efficiency_state")
+        try (SimulationIntegrationHarness harness = runUntilEnoughCycles("", dir)) {
+            List<Object> perceived = harness.finalizeAndRead("behavioural_efficiency_state")
                     .get("perceivedobjects");
 
             assertNotNull(perceived, "behavioural_efficiency_state must carry perceivedobjects");
             assertTrue(perceived.size() > 100,
                     "not enough cycles recorded: " + perceived.size());
-            assertTrue(perceived.stream().allMatch(v -> ((Number) v).intValue() >= 0),
+            assertTrue(perceived.stream().allMatch(count -> ((Number) count).intValue() >= 0),
                     "a perception count can never be negative");
-            assertTrue(perceived.stream().anyMatch(v -> ((Number) v).intValue() > 0),
+            assertTrue(perceived.stream().anyMatch(count -> ((Number) count).intValue() > 0),
                     "a creature in a world with 25 fruit must perceive something at least once");
         }
     }
@@ -108,9 +108,9 @@ class PerceptionFlickerIntegrationTest {
      * figure that is comparable across arms running at different rates.
      */
     private static Flicker measure(String overrides, Path dir) throws Exception {
-        try (SimulationIntegrationHarness h = runUntilEnoughCycles(overrides, dir)) {
-            double hz = h.measureCycleRateHz(MEASURE_WINDOW);
-            List<Object> perceived = h.finalizeAndRead("behavioural_efficiency_state")
+        try (SimulationIntegrationHarness harness = runUntilEnoughCycles(overrides, dir)) {
+            double hz = harness.measureCycleRateHz(MEASURE_WINDOW);
+            List<Object> perceived = harness.finalizeAndRead("behavioural_efficiency_state")
                     .get("perceivedobjects");
             assertNotNull(perceived);
             assertTrue(perceived.size() > 100,
@@ -120,11 +120,11 @@ class PerceptionFlickerIntegrationTest {
     }
 
     private static SimulationIntegrationHarness runUntilEnoughCycles(String overrides, Path dir) {
-        SimulationIntegrationHarness h = SimulationIntegrationHarness.boot(WORLD, overrides, dir);
-        h.awaitCond(() -> h.totalCognitiveCycles() > CYCLES_REQUIRED,
+        SimulationIntegrationHarness harness = SimulationIntegrationHarness.boot(WORLD, overrides, dir);
+        harness.awaitCond(() -> harness.totalCognitiveCycles() > CYCLES_REQUIRED,
                 Duration.ofSeconds(60),
                 "the creature did not accumulate " + CYCLES_REQUIRED + " cognitive cycles");
-        return h;
+        return harness;
     }
 
     /** Fraction of consecutive cycle pairs where "perceived something" changes. */
