@@ -1,0 +1,18 @@
+# The planner pilot on CCAD, with five creatures and with one creature in the simulation (docs/experiments/a6_planner_ccad_recipe.md, epic #139):
+# does the x86 image with DJL 0.31.0 run the planner, how fast, and what does the creature count change. Image from the preview branch:
+#   -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-<short>
+name: a6_planner_ccad
+trials: 1
+seeds: [20300]
+conditions:
+- {key: arbiter_5,    simulation: simulations/a6_planner_arbiter.conf,   label: 'arbiter, 5 creatures',    color: '#555555'}
+- {key: planner_v3_5, simulation: simulations/a6_planner_v3.conf,        label: 'planner v3, 5 creatures', color: '#2a6fb0'}
+- {key: planner_v4_5, simulation: simulations/a6_planner_v4.conf,        label: 'planner v4, 5 creatures', color: '#eb6834'}
+- {key: arbiter_1,    simulation: simulations/a6_planner_arbiter_1.conf, label: 'arbiter, 1 creature',     color: '#999999'}
+- {key: planner_v3_1, simulation: simulations/a6_planner_v3_1.conf,      label: 'planner v3, 1 creature',  color: '#7aa6d6'}
+- {key: planner_v4_1, simulation: simulations/a6_planner_v4_1.conf,      label: 'planner v4, 1 creature',  color: '#f2a07c'}
+image:
+  source: registry
+data_dir: ml/data_a6_planner_ccad
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_planner_ccad}
