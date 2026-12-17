@@ -6,6 +6,7 @@ import ai.djl.ndarray.NDList;
 import ai.djl.ndarray.NDManager;
 import ai.djl.ndarray.types.Shape;
 import br.cefetmg.lsi.l2l.creature.bd.ScenePredictionState;
+import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
 import br.cefetmg.lsi.l2l.world.Self;
@@ -66,6 +67,30 @@ public class SceneShadow implements AutoCloseable {
         }
     }
 
+    /** The slots of a candidate set as the training data has them (ml/scene/data.py): one per object, the first of any duplicates (the logged
+     *  candidate sets can hold an object twice, e.g. by touch and by sight); {@code slotOfRank[r]} is the slot of candidate r (-1: unknown type). */
+    record SceneSlots(List<Slot> slots, List<Integer> rankOf, int[] slotOfRank) {}
+
+    static SceneSlots slotsOf(List<Perception> candidates) {
+        List<Slot> slots = new ArrayList<>();
+        List<Integer> rankOf = new ArrayList<>();
+        int[] slotOfRank = new int[candidates.size()];
+        Map<SequentialId, Integer> seen = new java.util.HashMap<>();
+        for (int r = 0; r < candidates.size(); r++) {
+            Perception p = candidates.get(r);
+            slotOfRank[r] = -1;
+            Slot s = Slot.of(p);
+            if (s == null) continue;
+            Integer prior = p.id != null ? seen.get(p.id) : null;
+            if (prior != null) { slotOfRank[r] = prior; continue; }
+            slotOfRank[r] = slots.size();
+            if (p.id != null) seen.put(p.id, slots.size());
+            slots.add(s);
+            rankOf.add(r);
+        }
+        return new SceneSlots(slots, rankOf, slotOfRank);
+    }
+
     /** The row of {@code featurise} (ml/scene/model.py) for one slot. */
     static void featurise(Slot s, float[] out, int off) {
         out[off + s.type] = 1f;
@@ -100,17 +125,14 @@ public class SceneShadow implements AutoCloseable {
 
     private List<ScenePredictionState> doPredict(long cycle, List<Perception> candidates, double[] levels,
                                                  Function<Perception, List<ActionType>> afforded) {
-        List<Slot> slots = new ArrayList<>();
-        List<Integer> rankOf = new ArrayList<>();
+        SceneSlots sc = slotsOf(candidates);
+        List<Slot> slots = sc.slots();
+        List<int[]> pairs = new ArrayList<>(); // {slot index, action index, candidate rank}
         for (int r = 0; r < candidates.size(); r++) {
-            Slot s = Slot.of(candidates.get(r));
-            if (s != null) { slots.add(s); rankOf.add(r); }
-        }
-        List<int[]> pairs = new ArrayList<>(); // {slot index, action index}
-        for (int i = 0; i < slots.size(); i++) {
-            for (ActionType a : afforded.apply(candidates.get(rankOf.get(i)))) {
+            if (sc.slotOfRank()[r] < 0) continue;
+            for (ActionType a : afforded.apply(candidates.get(r))) {
                 int ai = Arrays.asList(ACTIONS).indexOf(a);
-                if (ai >= 0) pairs.add(new int[]{i, ai});
+                if (ai >= 0) pairs.add(new int[]{sc.slotOfRank()[r], ai, r});
             }
         }
         if (pairs.isEmpty()) return List.of();
@@ -174,7 +196,7 @@ public class SceneShadow implements AutoCloseable {
                     int g = (b * S) * 3;
                     double[] v = {sigmoid(pres[b * S]), VISION * geo[g], geo[g + 1], geo[g + 2], sigmoid(con[b * S]),
                             dh[b * N_DRV], dh[b * N_DRV + 1], dh[b * N_DRV + 2], dh[b * N_DRV + 3]};
-                    rows.add(new ScenePredictionState(creatureKey, cycle, e.getKey(), ACTIONS[pairs.get(b)[1]].name(), rankOf.get(pairs.get(b)[0]), v));
+                    rows.add(new ScenePredictionState(creatureKey, cycle, e.getKey(), ACTIONS[pairs.get(b)[1]].name(), pairs.get(b)[2], v));
                 }
             }
         }

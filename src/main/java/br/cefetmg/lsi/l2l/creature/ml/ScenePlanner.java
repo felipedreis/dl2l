@@ -265,11 +265,12 @@ public class ScenePlanner implements AutoCloseable {
         root.type = new int[S]; root.obj = new WorldObjectType[S]; root.id = new SequentialId[S];
         root.dist = new double[S]; root.sin = new double[S]; root.cos = new double[S];
         root.contact = new boolean[S]; root.alive = new boolean[S];
+        SceneShadow.SceneSlots sc = SceneShadow.slotsOf(candidates);
         int n = 0;
-        for (int r = 0; r < candidates.size() && n < S; r++) {
+        for (int k = 0; k < sc.slots().size() && n < S; k++) {
+            int r = sc.rankOf().get(k);
             Perception p = candidates.get(r);
-            SceneShadow.Slot s = SceneShadow.Slot.of(p);
-            if (s == null) continue;
+            SceneShadow.Slot s = sc.slots().get(k);
             root.type[n] = s.type(); root.obj[n] = p.objectType.getOrElse(null); root.id[n] = p.id;
             root.dist[n] = s.dist(); root.sin[n] = s.sin(); root.cos[n] = s.cos(); root.contact[n] = s.contact(); root.alive[n] = true;
             rankOf[n++] = r;
