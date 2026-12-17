@@ -41,8 +41,8 @@ public class EpisodicEngramState implements PersistenceState {
         this.stepsToOutcome = engram.stepsToOutcome();
         this.action = engram.action().name();
         this.objectType = engram.objectType();
-        this.driveLevels = engram.h();
-        this.driveReturns = engram.g();
+        this.driveLevels = engram.driveLevels();
+        this.driveReturns = engram.driveReturns();
         this.bootstrapTerm = engram.bootstrapTerm();
         this.engramKey = engram.key();
     }

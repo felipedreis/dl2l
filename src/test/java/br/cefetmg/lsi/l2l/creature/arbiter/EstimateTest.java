@@ -13,7 +13,7 @@ class EstimateTest {
     @Test
     void acceptsValidValuesAndExposesAccessors() {
         Estimate e = new Estimate(1.5, 0.2, 0.7);
-        assertEquals(1.5, e.q(), 0.0);
+        assertEquals(1.5, e.qValue(), 0.0);
         assertEquals(0.2, e.se(), 0.0);
         assertEquals(0.7, e.sigma(), 0.0);
     }
@@ -28,7 +28,7 @@ class EstimateTest {
     @Test
     void negativeQIsAllowed() {
         Estimate e = new Estimate(-3.25, 0.1, 0.1);
-        assertEquals(-3.25, e.q(), 0.0);
+        assertEquals(-3.25, e.qValue(), 0.0);
     }
 
     @Test
@@ -93,7 +93,7 @@ class EstimateTest {
         assertEquals(Estimate.Basis.OBSERVED, new Estimate(0.1, 0.2, 0.3, 4.0).basis());
         Estimate a = Estimate.abstain();
         assertTrue(a.abstains());
-        assertTrue(Double.isNaN(a.q()) && Double.isNaN(a.sigma()) && a.se() == Double.POSITIVE_INFINITY);
+        assertTrue(Double.isNaN(a.qValue()) && Double.isNaN(a.sigma()) && a.se() == Double.POSITIVE_INFINITY);
         assertThrows(IllegalArgumentException.class, () -> new Estimate(Double.NaN, 0.2, 0.3));
         assertThrows(IllegalArgumentException.class, () -> new Estimate(0.1, Double.POSITIVE_INFINITY, 0.3));
     }

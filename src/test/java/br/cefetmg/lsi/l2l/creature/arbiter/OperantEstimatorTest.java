@@ -57,14 +57,14 @@ class OperantEstimatorTest {
         for (int k = 1; k <= 50; k++) {
             e.record(eat, 0.5);
             last = one(e, eat);
-            assertTrue(last.q() <= 0.5, "Q must never exceed the mean: " + last.q());
-            assertTrue(last.q() >= prevQ, "Q must rise monotonically toward the mean at step " + k);
+            assertTrue(last.qValue() <= 0.5, "Q must never exceed the mean: " + last.qValue());
+            assertTrue(last.qValue() >= prevQ, "Q must rise monotonically toward the mean at step " + k);
             assertTrue(last.se() > 0, "SE never collapses to 0, even for a constant outcome");
             assertTrue(last.se() < prevSe, "SE must narrow strictly at step " + k);
-            prevQ = last.q();
+            prevQ = last.qValue();
             prevSe = last.se();
         }
-        assertTrue(last.q() > 0 && last.q() < 0.5, "Q after 50 must be shrunk below 0.5: " + last.q());
+        assertTrue(last.qValue() > 0 && last.qValue() < 0.5, "Q after 50 must be shrunk below 0.5: " + last.qValue());
     }
 
     @Test
@@ -76,11 +76,11 @@ class OperantEstimatorTest {
         for (int k = 1; k <= 50; k++) {
             e.record(eat, -0.5);
             Estimate est = one(e, eat);
-            assertTrue(est.q() >= -0.5, "Q must never fall below the mean: " + est.q());
-            assertTrue(est.q() <= prevQ, "Q must fall monotonically toward the mean at step " + k);
+            assertTrue(est.qValue() >= -0.5, "Q must never fall below the mean: " + est.qValue());
+            assertTrue(est.qValue() <= prevQ, "Q must fall monotonically toward the mean at step " + k);
             assertTrue(est.se() > 0, "SE never collapses to 0, even for a constant outcome");
             assertTrue(est.se() < prevSe, "SE must narrow strictly at step " + k);
-            prevQ = est.q();
+            prevQ = est.qValue();
             prevSe = est.se();
         }
     }
@@ -97,8 +97,8 @@ class OperantEstimatorTest {
             for (int i = 0; i < 50; i++) {
                 e.record(many, mean);
             }
-            double q5 = one(e, few).q();
-            double q50 = one(e, many).q();
+            double q5 = one(e, few).qValue();
+            double q50 = one(e, many).qValue();
             assertTrue(Math.abs(q5) <= Math.abs(q50), "|Q_5| <= |Q_50| for mean " + mean);
             assertTrue(Math.abs(q50) <= Math.abs(mean), "|Q_50| <= |mean| for mean " + mean);
         }
@@ -131,7 +131,7 @@ class OperantEstimatorTest {
         double sd = Math.sqrt(ss / (n - 1));
 
         Estimate est = one(e, eat);
-        assertEquals(n * mean / (n + 1), est.q(), TOL);
+        assertEquals(n * mean / (n + 1), est.qValue(), TOL);
         double sigma = Math.sqrt((1.0 + (n - 1) * sd * sd) / n);
         assertEquals(sigma, est.sigma(), TOL);
         assertEquals(sigma / Math.sqrt(n + 1), est.se(), TOL);
@@ -146,7 +146,7 @@ class OperantEstimatorTest {
         for (int k = 1; k <= 7; k++) {
             e.record(eat, 1.0);
             // With constant V = 1 the mean is 1, so Q = n / (n + 1) and n = Q / (1 - Q).
-            double q = one(e, eat).q();
+            double q = one(e, eat).qValue();
             double n = q / (1 - q);
             double closedForm = (1 - Math.pow(decay, k)) / (1 - decay);
             assertEquals(closedForm, n, TOL, "decayed count after " + k + " updates");
@@ -181,8 +181,8 @@ class OperantEstimatorTest {
             kept.record(eat, 0.0);
         }
         // Undecayed mean is 100/51 (about 1.96); with 0.9 the outlier's weight is 0.9^50 (about 0.005).
-        assertTrue(one(kept, eat).q() > 1.5, "without decay the outlier keeps its influence");
-        assertTrue(one(decayed, eat).q() < 0.1, "with decay the outlier has faded");
+        assertTrue(one(kept, eat).qValue() > 1.5, "without decay the outlier keeps its influence");
+        assertTrue(one(decayed, eat).qValue() < 0.1, "with decay the outlier has faded");
     }
 
     // ---- Sigma prior and SE ----------------------------------------------------------------
@@ -195,7 +195,7 @@ class OperantEstimatorTest {
         e.record(eat, 0.3);
         Estimate est = one(e, eat);
         assertEquals(Math.sqrt(0.5), est.sigma(), TOL, "identical values: prior blended with zero sample spread");
-        assertEquals(0.3 * 2 / 3, est.q(), TOL);
+        assertEquals(0.3 * 2 / 3, est.qValue(), TOL);
         assertEquals(Math.sqrt(0.5) / Math.sqrt(3), est.se(), TOL);
     }
 
@@ -265,7 +265,7 @@ class OperantEstimatorTest {
             e.record(eat, 1.0);
         }
         Estimate seen = one(e, eat);
-        assertTrue(seen.q() > 0);
+        assertTrue(seen.qValue() > 0);
         assertEquals(seen, one(e, eat), "same cell reads the same");
 
         assertEquals(new Estimate(0, 1, 1), one(e, act(ActionType.EAT, FruitType.GREEN_APPLE, 10, 2)), "object type");
@@ -281,7 +281,7 @@ class OperantEstimatorTest {
         e.record(act(ActionType.EAT, FruitType.RED_APPLE, 140, 3), 1.0);
 
         Estimate expected = oneIn(e, act(ActionType.EAT, FruitType.RED_APPLE, 10, 4), HUNGER);
-        assertEquals(3.0 / 4.0, expected.q(), TOL, "n = 3 samples of 1.0 over one cell: Q = 3 / (3 + 1)");
+        assertEquals(3.0 / 4.0, expected.qValue(), TOL, "n = 3 samples of 1.0 over one cell: Q = 3 / (3 + 1)");
         for (double distance : new double[] {0, 10, 75, 150, 500}) {
             for (String drive : new String[] {HUNGER, SLEEP, null}) {
                 assertEquals(expected, oneIn(e, act(ActionType.EAT, FruitType.RED_APPLE, distance, 9), drive),
@@ -294,10 +294,10 @@ class OperantEstimatorTest {
     void recordByTargetAndActionTypeHitsTheSameCellAsTheActionOverload() {
         OperantEstimator e = new OperantEstimator(1.0);
         OperantUpdate u = e.record(FruitType.RED_APPLE, ActionType.EAT, 0.5);
-        assertEquals(1.0, u.n(), TOL);
-        assertEquals(0.25, u.estimate().q(), TOL);
+        assertEquals(1.0, u.count(), TOL);
+        assertEquals(0.25, u.estimate().qValue(), TOL);
         assertEquals(u.estimate(), one(e, act(ActionType.EAT, FruitType.RED_APPLE, 77, 1)));
-        assertEquals(0.5 * 2 / 3, e.record(act(ActionType.EAT, FruitType.RED_APPLE, 5, 2), 0.5).estimate().q(), TOL);
+        assertEquals(0.5 * 2 / 3, e.record(act(ActionType.EAT, FruitType.RED_APPLE, 5, 2), 0.5).estimate().qValue(), TOL);
     }
 
     @Test
@@ -314,7 +314,7 @@ class OperantEstimatorTest {
         List<Estimate> hungry = e.estimate(candidates, h, HUNGER);
         List<Estimate> sleepy = e.estimate(candidates, h, SLEEP);
 
-        assertTrue(hungry.get(0).q() > 0, "the recorded cell is read");
+        assertTrue(hungry.get(0).qValue() > 0, "the recorded cell is read");
         assertEquals(hungry, sleepy, "the focal drive does not change the answer");
         assertEquals(before, candidates, "the candidate list is not mutated");
         assertArrayEquals(hBefore, h, "h is not mutated");
@@ -324,7 +324,7 @@ class OperantEstimatorTest {
     void candidateWithoutObjectUsesTheNoneBucketAtAnyDistance() {
         OperantEstimator e = new OperantEstimator();
         e.record(noObject(ActionType.WANDER, 10, 1), 0.8);
-        assertTrue(one(e, noObject(ActionType.WANDER, 140, 2)).q() > 0, "distance is ignored");
+        assertTrue(one(e, noObject(ActionType.WANDER, 140, 2)).qValue() > 0, "distance is ignored");
         assertEquals(new Estimate(0, 1, 1), one(e, act(ActionType.WANDER, FruitType.RED_APPLE, 10, 3)),
                 "an object-bearing WANDER is a different cell");
     }
@@ -431,12 +431,12 @@ class OperantEstimatorTest {
         // Hand computation with d = 0.5: after the second observation n = 0.5 * 1 + 1 = 1.5,
         // mean = 1 + 2 / 1.5 = 7/3, M2 = 0.5 * 0 + 2 * (3 - 7/3) = 4/3, so sd = sqrt((4/3) / 0.5) = sqrt(8/3).
         WelfordTable.Stats a = t.stats("a");
-        assertEquals(1.5, a.n(), TOL);
+        assertEquals(1.5, a.count(), TOL);
         assertEquals(7.0 / 3.0, a.mean(), TOL);
         assertEquals(Math.sqrt(8.0 / 3.0), a.sd(), TOL);
 
         WelfordTable.Stats b = t.stats("b");
-        assertEquals(1.0, b.n(), TOL);
+        assertEquals(1.0, b.count(), TOL);
         assertEquals(10.0, b.mean(), TOL);
         assertTrue(Double.isNaN(b.sd()), "sd undefined for n <= 1");
     }
@@ -445,9 +445,9 @@ class OperantEstimatorTest {
     void welfordTableReadDoesNotInsertAndRejectsBadDecay() {
         WelfordTable<String> t = new WelfordTable<>(1.0);
         WelfordTable.Stats unseen = t.stats("missing");
-        assertEquals(0.0, unseen.n(), 0.0);
+        assertEquals(0.0, unseen.count(), 0.0);
         assertEquals(0.0, unseen.mean(), 0.0);
-        assertEquals(0.0, t.stats("missing").n(), 0.0);
+        assertEquals(0.0, t.stats("missing").count(), 0.0);
         assertThrows(IllegalArgumentException.class, () -> new WelfordTable<String>(0.0));
         assertThrows(IllegalArgumentException.class, () -> new WelfordTable<String>(1.5));
     }

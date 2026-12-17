@@ -55,13 +55,13 @@ public final class EpisodeBuffer {
     private static final class Step {
         final int cycle;
         final Action action;
-        final double[] h;
+        final double[] driveLevels;
         final double chosenQ;
 
-        Step(int cycle, Action action, double[] h, double chosenQ) {
+        Step(int cycle, Action action, double[] driveLevels, double chosenQ) {
             this.cycle = cycle;
             this.action = action;
-            this.h = h;
+            this.driveLevels = driveLevels;
             this.chosenQ = chosenQ;
         }
     }
@@ -157,17 +157,17 @@ public final class EpisodeBuffer {
      *
      * @param cycle      decision cycle
      * @param action     action chosen; must not be null
-     * @param h          drive levels at decision time, in {@link FocusTracker#DRIVES} order; copied
+     * @param driveLevels drive levels at decision time, in {@link FocusTracker#DRIVES} order; copied
      * @param focalDrive focal drive of the decision, or {@code null} when no episode was open
      * @param chosenQ    the arbiter's Q of the executed action; {@code NaN} outside the arbiter mode (issue #104)
      * @throws IllegalArgumentException if {@code action} is null, {@code h} has the wrong dimension or a
      *                                  non-finite entry, or {@code chosenQ} is infinite
      */
-    public void onDecision(int cycle, Action action, double[] h, String focalDrive, double chosenQ) {
+    public void onDecision(int cycle, Action action, double[] driveLevels, String focalDrive, double chosenQ) {
         if (action == null) {
             throw new IllegalArgumentException("action must not be null");
         }
-        checkVector(h, "h");
+        checkVector(driveLevels, "h");
         if (Double.isInfinite(chosenQ)) {
             throw new IllegalArgumentException("chosenQ must not be infinite: " + chosenQ);
         }
@@ -175,7 +175,7 @@ public final class EpisodeBuffer {
         latestCycle = Math.max(latestCycle, cycle);
         writeSettled(cycle);
         if (focalDrive != null && open != null && open.drive.equals(focalDrive)) {
-            open.steps.add(new Step(cycle, action, h.clone(), chosenQ));
+            open.steps.add(new Step(cycle, action, driveLevels.clone(), chosenQ));
         }
         pruneChosenQ(cycle);
         pruneOutcomes();
@@ -188,10 +188,10 @@ public final class EpisodeBuffer {
      *
      * @throws IllegalArgumentException if {@code k} has the wrong dimension or a non-finite entry
      */
-    public void onOutcome(int cycle, double[] k) {
-        checkVector(k, "k");
+    public void onOutcome(int cycle, double[] outcome) {
+        checkVector(outcome, "k");
         latestCycle = Math.max(latestCycle, cycle);
-        addToOutcomes(cycle, k);
+        addToOutcomes(cycle, outcome);
         pruneOutcomes();
     }
 
@@ -207,30 +207,30 @@ public final class EpisodeBuffer {
             throw new IllegalArgumentException("event must not be null");
         }
         switch (event) {
-            case FocusEvent.Opened e -> {
-                requireNoOpen(e);
-                open = new Segment(nextEpisodeId++, e.drive(), e.cycle());
+            case FocusEvent.Opened openEvent -> {
+                requireNoOpen(openEvent);
+                open = new Segment(nextEpisodeId++, openEvent.drive(), openEvent.cycle());
             }
-            case FocusEvent.Suspended e -> {
-                requireOpen(e.drive(), e);
-                suspended.put(e.drive(), open.episodeId);
-                pending.addLast(new Pending(open, e.cycle(), ClosedStep.CloseType.PREEMPTED));
+            case FocusEvent.Suspended suspendEvent -> {
+                requireOpen(suspendEvent.drive(), suspendEvent);
+                suspended.put(suspendEvent.drive(), open.episodeId);
+                pending.addLast(new Pending(open, suspendEvent.cycle(), ClosedStep.CloseType.PREEMPTED));
                 open = null;
             }
-            case FocusEvent.Resumed e -> {
-                Long episodeId = suspended.remove(e.drive());
+            case FocusEvent.Resumed resumeEvent -> {
+                Long episodeId = suspended.remove(resumeEvent.drive());
                 if (episodeId == null) {
-                    throw new IllegalStateException("Resumed for a drive that is not suspended: " + e);
+                    throw new IllegalStateException("Resumed for a drive that is not suspended: " + resumeEvent);
                 }
-                requireNoOpen(e);
-                open = new Segment(episodeId, e.drive(), e.cycle());
+                requireNoOpen(resumeEvent);
+                open = new Segment(episodeId, resumeEvent.drive(), resumeEvent.cycle());
             }
-            case FocusEvent.Closed e -> {
-                if (open != null && open.drive.equals(e.drive())) {
-                    pending.addLast(new Pending(open, e.cycle(), closeTypeOf(e.outcome())));
+            case FocusEvent.Closed closeEvent -> {
+                if (open != null && open.drive.equals(closeEvent.drive())) {
+                    pending.addLast(new Pending(open, closeEvent.cycle(), closeTypeOf(closeEvent.outcome())));
                     open = null;
-                } else if (suspended.remove(e.drive()) == null) {
-                    throw new IllegalStateException("Closed for a drive with no episode: " + e);
+                } else if (suspended.remove(closeEvent.drive()) == null) {
+                    throw new IllegalStateException("Closed for a drive with no episode: " + closeEvent);
                 }
             }
         }
@@ -258,8 +258,8 @@ public final class EpisodeBuffer {
             addToOutcomes(deathCycle, lethalDeviation);
         }
         while (!pending.isEmpty()) {
-            Pending p = pending.pollFirst();
-            emit(close(p.segment, p.closeCycle, p.closeType));
+            Pending held = pending.pollFirst();
+            emit(close(held.segment, held.closeCycle, held.closeType));
         }
         if (open != null) {
             emit(close(open, deathCycle, ClosedStep.CloseType.DEATH));
@@ -273,8 +273,8 @@ public final class EpisodeBuffer {
     /** Writes every held close whose settle window has passed at {@code cycle}. */
     private void writeSettled(int cycle) {
         while (!pending.isEmpty() && pending.peekFirst().closeCycle + settleCycles <= cycle) {
-            Pending p = pending.pollFirst();
-            emit(close(p.segment, p.closeCycle, p.closeType));
+            Pending held = pending.pollFirst();
+            emit(close(held.segment, held.closeCycle, held.closeType));
         }
     }
 
@@ -298,9 +298,9 @@ public final class EpisodeBuffer {
         int idx = seg.steps.size() - 1;
         int first = seg.steps.get(0).cycle;
         for (int c = closeCycle; c >= first; c--) {
-            double[] k = outcomes.get(c);
+            double[] cycleOutcome = outcomes.get(c);
             for (int i = 0; i < dim; i++) {
-                running[i] = (k == null ? 0 : k[i]) + gamma * running[i];
+                running[i] = (cycleOutcome == null ? 0 : cycleOutcome[i]) + gamma * running[i];
             }
             while (idx >= 0 && seg.steps.get(idx).cycle == c) {
                 returns[idx--] = running.clone();
@@ -309,26 +309,26 @@ public final class EpisodeBuffer {
 
         List<ClosedStep> out = new ArrayList<>(seg.steps.size());
         for (int i = 0; i < seg.steps.size(); i++) {
-            Step s = seg.steps.get(i);
+            Step step = seg.steps.get(i);
             boolean zeroed = timeoutZeroesApproach && closeType == ClosedStep.CloseType.TIMED_OUT
-                    && s.action.type == ActionType.APPROACH;
-            double[] g = zeroed ? new double[dim] : returns[i];
-            double v = zeroed ? 0 : value.value(g, s.h);
+                    && step.action.type == ActionType.APPROACH;
+            double[] stepReturn = zeroed ? new double[dim] : returns[i];
+            double stepValue = zeroed ? 0 : value.value(stepReturn, step.driveLevels);
             double bootstrap = Double.NaN;
             if (closeType == ClosedStep.CloseType.PREEMPTED) {
                 bootstrap = bootstrapB;
-                v += Math.pow(gamma, closeCycle - s.cycle) * bootstrapB;
+                stepValue += Math.pow(gamma, closeCycle - step.cycle) * bootstrapB;
             }
-            out.add(new ClosedStep(seg.episodeId, seg.drive, closeType, s.cycle, closeCycle,
-                    s.action, s.h, g, bootstrap, v));
+            out.add(new ClosedStep(seg.episodeId, seg.drive, closeType, step.cycle, closeCycle,
+                    step.action, step.driveLevels, stepReturn, bootstrap, stepValue));
         }
         return out;
     }
 
     /** B for a pre-empted cut at {@code cutCycle}: the chosen Q of that decision, or 0 while unknown. */
     private double bootstrapAt(int cutCycle) {
-        Double q = chosenQ.get(cutCycle);
-        return q == null || Double.isNaN(q) ? 0 : q;
+        Double cutQ = chosenQ.get(cutCycle);
+        return cutQ == null || Double.isNaN(cutQ) ? 0 : cutQ;
     }
 
     private void emit(List<ClosedStep> steps) {
@@ -339,17 +339,17 @@ public final class EpisodeBuffer {
         for (ReturnSink sink : sinks) {
             try {
                 sink.onClosed(unmodifiable);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException exception) {
                 // One failing sink must not starve the others or abort the close of the rest of the queue.
-                LOGGER.log(Level.WARNING, "return sink failed for " + unmodifiable.size() + " closed steps", e);
+                LOGGER.log(Level.WARNING, "return sink failed for " + unmodifiable.size() + " closed steps", exception);
             }
         }
     }
 
-    private void addToOutcomes(int cycle, double[] k) {
-        double[] sum = outcomes.computeIfAbsent(cycle, c -> new double[value.dimension()]);
+    private void addToOutcomes(int cycle, double[] outcome) {
+        double[] sum = outcomes.computeIfAbsent(cycle, newCycle -> new double[value.dimension()]);
         for (int i = 0; i < sum.length; i++) {
-            sum[i] += k[i];
+            sum[i] += outcome[i];
         }
     }
 
@@ -383,15 +383,15 @@ public final class EpisodeBuffer {
         chosenQ.headMap(keepFrom).clear();
     }
 
-    private void requireNoOpen(FocusEvent e) {
+    private void requireNoOpen(FocusEvent event) {
         if (open != null) {
-            throw new IllegalStateException("episode for " + open.drive + " is still open at " + e);
+            throw new IllegalStateException("episode for " + open.drive + " is still open at " + event);
         }
     }
 
-    private void requireOpen(String drive, FocusEvent e) {
+    private void requireOpen(String drive, FocusEvent event) {
         if (open == null || !open.drive.equals(drive)) {
-            throw new IllegalStateException("no open episode for " + drive + " at " + e);
+            throw new IllegalStateException("no open episode for " + drive + " at " + event);
         }
     }
 
@@ -403,13 +403,13 @@ public final class EpisodeBuffer {
         };
     }
 
-    private void checkVector(double[] v, String name) {
-        if (v == null || v.length != value.dimension()) {
+    private void checkVector(double[] vector, String name) {
+        if (vector == null || vector.length != value.dimension()) {
             throw new IllegalArgumentException(name + " must have " + value.dimension() + " entries");
         }
-        for (int i = 0; i < v.length; i++) {
-            if (!Double.isFinite(v[i])) {
-                throw new IllegalArgumentException(name + "[" + i + "] is not finite: " + v[i]);
+        for (int i = 0; i < vector.length; i++) {
+            if (!Double.isFinite(vector[i])) {
+                throw new IllegalArgumentException(name + "[" + i + "] is not finite: " + vector[i]);
             }
         }
     }

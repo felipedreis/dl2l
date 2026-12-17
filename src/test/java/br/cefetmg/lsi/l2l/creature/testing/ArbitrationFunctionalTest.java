@@ -74,7 +74,7 @@ class ArbitrationFunctionalTest {
     }
 
     private static double storeQ(TestingHarness h, Action action, String drive) {
-        return h.creature().operantStore().estimate(List.of(action), new double[4], drive).get(0).q();
+        return h.creature().operantStore().estimate(List.of(action), new double[4], drive).get(0).qValue();
     }
 
     private static List<ChosenActionState> chosen(TestingHarness h) {

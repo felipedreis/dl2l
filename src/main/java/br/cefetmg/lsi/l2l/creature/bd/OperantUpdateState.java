@@ -36,7 +36,7 @@ public class OperantUpdateState implements PersistenceState {
         this(creatureKey, seq, timeMs, cycle, objectType, action, sample, count, value, se, sigma);
         if (prior != null) {
             this.basisPrior = prior.basis().name();
-            this.qPrior = prior.q();
+            this.qPrior = prior.qValue();
             this.sePrior = Double.isFinite(prior.se()) ? prior.se() : Double.NaN;
         }
     }

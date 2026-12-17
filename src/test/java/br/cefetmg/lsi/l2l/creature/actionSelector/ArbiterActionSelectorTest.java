@@ -133,7 +133,7 @@ class ArbiterActionSelectorTest {
         ArbitrationDecision hungry = s.takeLastDecision().orElseThrow();
         assertTrue(hungry.consultations().get(0).conf() > 0.9, "under hunger EAT is decisive");
         assertEquals(eat, hungry.candidates().get(0));
-        assertTrue(hungry.estimates().get(0).q() > 1.0, "the EAT cell has its trained value");
+        assertTrue(hungry.estimates().get(0).qValue() > 1.0, "the EAT cell has its trained value");
 
         s.selectOne(both, ctx(Constants.SLEEP));
         ArbitrationDecision sleepy = s.takeLastDecision().orElseThrow();

@@ -65,7 +65,7 @@ class ValuationOperantTest {
         deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
 
         // the drive fell: sample = +1 (valence, not size); Q = (1 * 1 + 0) / (1 + 1)
-        assertEquals(0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).q(), TOL);
+        assertEquals(0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
         assertEquals(PRIOR, cell(h, FruitType.GREEN_APPLE, ActionType.EAT), "another object type");
         assertEquals(PRIOR, cell(h, FruitType.RED_APPLE, ActionType.APPROACH), "another action");
 
@@ -131,7 +131,7 @@ class ValuationOperantTest {
         TestingHarness h = harness(false);
         deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, 2.0));
 
-        assertEquals(-0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).q(), TOL);
+        assertEquals(-0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
     }
 
     @Test
@@ -140,7 +140,7 @@ class ValuationOperantTest {
         TestingHarness h = harness(false);
         deliver(h, outcome(FruitType.GRAY_APPLE, ActionType.EAT, 0.0));
 
-        assertEquals(-0.5, cell(h, FruitType.GRAY_APPLE, ActionType.EAT).q(), TOL);
+        assertEquals(-0.5, cell(h, FruitType.GRAY_APPLE, ActionType.EAT).qValue(), TOL);
         assertEquals(-1.0, h.bdSink().ofType(OperantUpdateState.class).get(0).getSample(), TOL);
     }
 
@@ -159,7 +159,7 @@ class ValuationOperantTest {
         TestingHarness h = harness(true);
         deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
 
-        assertEquals(0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).q(), TOL);
+        assertEquals(0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
         assertEquals(1, h.bdSink().ofType(OperantUpdateState.class).size());
     }
 
@@ -168,7 +168,7 @@ class ValuationOperantTest {
         TestingHarness h = harness(false);
         deliver(h, outcome(PlantType.values()[0], ActionType.EAT, -1.0));
 
-        assertEquals(0.5, cell(h, PlantType.values()[0], ActionType.EAT).q(), TOL);
+        assertEquals(0.5, cell(h, PlantType.values()[0], ActionType.EAT).qValue(), TOL);
     }
 
     @Test
@@ -193,7 +193,7 @@ class ValuationOperantTest {
 
         // two samples of 1.0 (decay 0.995 on the count): n = 1.995, Q = n / (n + 1)
         double n = 0.995 + 1;
-        assertEquals(n / (n + 1), cell(h, FruitType.RED_APPLE, ActionType.EAT).q(), TOL);
+        assertEquals(n / (n + 1), cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
         List<OperantUpdateState> rows = h.bdSink().ofType(OperantUpdateState.class);
         assertEquals(List.of(0L, 1L), rows.stream().map(OperantUpdateState::getSeq).toList());
         assertEquals(n, rows.get(1).getN(), TOL);

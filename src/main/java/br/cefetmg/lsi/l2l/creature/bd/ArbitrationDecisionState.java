@@ -122,14 +122,14 @@ public class ArbitrationDecisionState implements PersistenceState {
 
         state.chosenAction = decision.chosen().type.name();
         state.chosenObjectType = objectTypeName(decision.chosen());
-        state.chosenQ = decision.chosenEstimate().q();
+        state.chosenQ = decision.chosenEstimate().qValue();
         state.chosenSe = decision.chosenEstimate().se();
         state.chosenSigma = decision.chosenEstimate().sigma();
-        state.bestQ = decision.bestEstimate().q();
+        state.bestQ = decision.bestEstimate().qValue();
         state.bestSe = decision.bestEstimate().se();
         state.bestSigma = decision.bestEstimate().sigma();
         if (decision.runnerUpEstimate() != null) {
-            state.runnerUpQ = decision.runnerUpEstimate().q();
+            state.runnerUpQ = decision.runnerUpEstimate().qValue();
             state.runnerUpSe = decision.runnerUpEstimate().se();
             state.runnerUpSigma = decision.runnerUpEstimate().sigma();
         }
@@ -137,7 +137,7 @@ public class ArbitrationDecisionState implements PersistenceState {
         state.executedAction = executed.action().type.name();
         state.executedObjectType = objectTypeName(executed.action());
         state.executedSource = executed.source().name();
-        state.executedQ = executed.deciding().q();
+        state.executedQ = executed.deciding().qValue();
         state.executedSe = executed.deciding().se();
         state.executedSigma = executed.deciding().sigma();
         Perception executedPerception = executed.action().perception;
@@ -151,7 +151,7 @@ public class ArbitrationDecisionState implements PersistenceState {
             state.conf[c.controller().ordinal()] = c.conf();
         }
         executed.byController().forEach((type, estimate) -> {
-            state.controllerQ[type.ordinal()] = estimate.q();
+            state.controllerQ[type.ordinal()] = estimate.qValue();
             state.controllerSe[type.ordinal()] = estimate.se();
             state.controllerSigma[type.ordinal()] = estimate.sigma();
             state.controllerBasis[type.ordinal()] = estimate.basis().name();

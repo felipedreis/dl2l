@@ -25,7 +25,7 @@ package br.cefetmg.lsi.l2l.creature.arbiter;
  * @throws IllegalArgumentException if {@code q} is not finite, or {@code se} or {@code sigma}
  *                                  is not finite and non-negative, or {@code nEff} is negative or infinite
  */
-public record Estimate(double q, double se, double sigma, double nEff, Basis basis) {
+public record Estimate(double qValue, double se, double sigma, double nEff, Basis basis) {
 
     /**
      * Where an estimate comes from (docs/plans/operant-kalman-and-stop-rule.md, section 1). {@code OBSERVED}: the cell's own
@@ -44,13 +44,13 @@ public record Estimate(double q, double se, double sigma, double nEff, Basis bas
     }
 
     /** An estimate without an effective neighbour count. */
-    public Estimate(double q, double se, double sigma) {
-        this(q, se, sigma, Double.NaN, Basis.OBSERVED);
+    public Estimate(double qValue, double se, double sigma) {
+        this(qValue, se, sigma, Double.NaN, Basis.OBSERVED);
     }
 
     /** An observed estimate with an effective neighbour count. */
-    public Estimate(double q, double se, double sigma, double nEff) {
-        this(q, se, sigma, nEff, Basis.OBSERVED);
+    public Estimate(double qValue, double se, double sigma, double nEff) {
+        this(qValue, se, sigma, nEff, Basis.OBSERVED);
     }
 
     public Estimate {
@@ -58,15 +58,15 @@ public record Estimate(double q, double se, double sigma, double nEff, Basis bas
             throw new IllegalArgumentException("basis must not be null");
         }
         if (basis == Basis.ABSTAIN) {
-            if (!Double.isNaN(q) || se != Double.POSITIVE_INFINITY || !Double.isNaN(sigma) || !Double.isNaN(nEff)) {
+            if (!Double.isNaN(qValue) || se != Double.POSITIVE_INFINITY || !Double.isNaN(sigma) || !Double.isNaN(nEff)) {
                 throw new IllegalArgumentException("an abstaining estimate has q NaN, se +Infinity, sigma NaN and no nEff; use Estimate.abstain()");
             }
         } else {
             if (Double.isInfinite(nEff) || nEff < 0) {
                 throw new IllegalArgumentException("nEff must be NaN or finite and non-negative: " + nEff);
             }
-            if (!Double.isFinite(q)) {
-                throw new IllegalArgumentException("q must be finite: " + q);
+            if (!Double.isFinite(qValue)) {
+                throw new IllegalArgumentException("q must be finite: " + qValue);
             }
             if (!Double.isFinite(se) || se < 0) {
                 throw new IllegalArgumentException("se must be finite and non-negative: " + se);
@@ -98,6 +98,6 @@ public record Estimate(double q, double se, double sigma, double nEff, Basis bas
         if (abstains()) {
             return this;
         }
-        return new Estimate(q, se * factor, sigma, nEff, basis);
+        return new Estimate(qValue, se * factor, sigma, nEff, basis);
     }
 }

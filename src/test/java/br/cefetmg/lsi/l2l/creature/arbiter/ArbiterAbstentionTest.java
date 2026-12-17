@@ -86,7 +86,7 @@ class ArbiterAbstentionTest {
             assertEquals(ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM, d.source());
             assertTrue(d.chosenIndex() == 0 || d.chosenIndex() == 2 || d.chosenIndex() == 3, "never the known-bad one");
             assertTrue(d.chosenEstimate().abstains());
-            assertEquals(-0.5, d.bestEstimate().q(), 0.0, "the best estimate is the best opinion, not the pseudo-candidate");
+            assertEquals(-0.5, d.bestEstimate().qValue(), 0.0, "the best estimate is the best opinion, not the pseudo-candidate");
             assertEquals(null, d.runnerUpEstimate(), "one opinion only");
         }
     }
@@ -169,7 +169,7 @@ class ArbiterAbstentionTest {
             int w = 0;
             double best = Double.NEGATIVE_INFINITY;
             for (int j = 0; j < 3; j++) {
-                double draw = est[j].q() + 1.0 * est[j].se() * reference.nextGaussian();
+                double draw = est[j].qValue() + 1.0 * est[j].se() * reference.nextGaussian();
                 if (draw > best) {
                     best = draw;
                     w = j;

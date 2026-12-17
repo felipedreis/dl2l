@@ -93,8 +93,8 @@ public final class OperantEstimator implements OperantStore {
         }
         Key key = keyOf(target, action);
         table.observe(key, value);
-        WelfordTable.Stats s = table.stats(key);
-        return new OperantUpdate(s.n(), estimateOf(s));
+        WelfordTable.Stats stats = table.stats(key);
+        return new OperantUpdate(stats.count(), estimateOf(stats));
     }
 
     /** Convenience for the cell an {@link Action} falls in: its target and type. */
@@ -109,13 +109,13 @@ public final class OperantEstimator implements OperantStore {
      * Read-only.
      *
      * @param candidates candidate actions; may be empty
-     * @param h          unused (see the class javadoc)
+     * @param driveLevels unused (see the class javadoc)
      * @param focalDrive unused (see the class javadoc)
      * @return one estimate per candidate, in order; unmodifiable
      * @throws IllegalArgumentException if {@code candidates} is null or holds a null action
      */
     @Override
-    public List<Estimate> estimate(List<Action> candidates, double[] h, String focalDrive) {
+    public List<Estimate> estimate(List<Action> candidates, double[] driveLevels, String focalDrive) {
         if (candidates == null) {
             throw new IllegalArgumentException("candidates must not be null");
         }
@@ -137,16 +137,16 @@ public final class OperantEstimator implements OperantStore {
         return new Key(target == null ? null : target.name(), action);
     }
 
-    private static double blendedSigma(double n, double sampleSd) {
-        double variance = (NU0 * SIGMA0 * SIGMA0 + (n - 1) * sampleSd * sampleSd) / (NU0 + n - 1);
+    private static double blendedSigma(double count, double sampleSd) {
+        double variance = (NU0 * SIGMA0 * SIGMA0 + (count - 1) * sampleSd * sampleSd) / (NU0 + count - 1);
         return Math.sqrt(variance);
     }
 
-    private static Estimate estimateOf(WelfordTable.Stats s) {
-        double n = s.n();
-        double q = (n * s.mean() + KAPPA * Q0) / (n + KAPPA);
-        double sigma = n > 1 ? blendedSigma(n, s.sd()) : SIGMA0;
-        double se = sigma / Math.sqrt(n + KAPPA);
-        return new Estimate(q, se, sigma);
+    private static Estimate estimateOf(WelfordTable.Stats stats) {
+        double count = stats.count();
+        double qValue = (count * stats.mean() + KAPPA * Q0) / (count + KAPPA);
+        double sigma = count > 1 ? blendedSigma(count, stats.sd()) : SIGMA0;
+        double se = sigma / Math.sqrt(count + KAPPA);
+        return new Estimate(qValue, se, sigma);
     }
 }

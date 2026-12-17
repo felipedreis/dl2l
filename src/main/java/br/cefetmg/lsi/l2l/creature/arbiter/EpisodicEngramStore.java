@@ -45,7 +45,7 @@ public final class EpisodicEngramStore {
         if (engram == null) {
             throw new IllegalArgumentException("engram must not be null");
         }
-        ArrayDeque<EpisodicEngram> bucket = byAction.computeIfAbsent(engram.action(), a -> new ArrayDeque<>());
+        ArrayDeque<EpisodicEngram> bucket = byAction.computeIfAbsent(engram.action(), actionType -> new ArrayDeque<>());
         bucket.addLast(engram);
         size++;
         if (bucket.size() > capPerAction) {

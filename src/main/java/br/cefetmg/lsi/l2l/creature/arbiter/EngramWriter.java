@@ -41,12 +41,12 @@ public final class EngramWriter implements ReturnSink {
     public void onClosed(List<ClosedStep> steps) {
         List<EpisodicEngram> engrams = new ArrayList<>(steps.size());
         for (ClosedStep s : steps) {
-            double[] h = s.h();
-            double[] g = s.g();
-            double bootstrapTerm = s.closeType() == ClosedStep.CloseType.PREEMPTED ? s.value() - value.value(g, h) : 0;
+            double[] driveLevels = s.driveLevels();
+            double[] driveReturns = s.driveReturns();
+            double bootstrapTerm = s.closeType() == ClosedStep.CloseType.PREEMPTED ? s.value() - value.value(driveReturns, driveLevels) : 0;
             WorldObjectType target = s.action().perception.objectType.getOrElse(null);
             engrams.add(new EpisodicEngram(s.action().type, target == null ? null : target.name(),
-                    encoder.encode(s.action().perception, h), h, g, bootstrapTerm, s.episodeId(), s.drive(),
+                    encoder.encode(s.action().perception, driveLevels), driveLevels, driveReturns, bootstrapTerm, s.episodeId(), s.drive(),
                     s.closeType(), s.cycle(), s.closeCycle() - s.cycle()));
         }
         if (!engrams.isEmpty()) {

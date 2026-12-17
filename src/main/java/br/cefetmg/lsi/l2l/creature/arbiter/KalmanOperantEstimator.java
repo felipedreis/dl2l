@@ -59,9 +59,9 @@ public final class KalmanOperantEstimator implements OperantStore {
     }
 
     private static final class Cell {
-        double m;
-        double p;
-        double n;      // observations of this cell, undecayed
+        double posteriorMean;
+        double posteriorVariance;
+        double observations;      // observations of this cell, undecayed
         double mean;   // Welford over the samples, for the spread
         double m2;
     }
@@ -115,36 +115,36 @@ public final class KalmanOperantEstimator implements OperantStore {
         // The clock: one outcome on this object, by any action, ages every other cell of the object.
         for (Map.Entry<Key, Cell> e : cells.entrySet()) {
             if (!e.getKey().equals(key) && java.util.Objects.equals(e.getKey().objectType(), key.objectType())) {
-                e.getValue().p += tau2;
+                e.getValue().posteriorVariance += tau2;
             }
         }
-        Cell c = cells.get(key);
-        if (c == null) {
-            c = new Cell();
-            cells.put(key, c);
+        Cell cell = cells.get(key);
+        if (cell == null) {
+            cell = new Cell();
+            cells.put(key, cell);
             Pool pool = pool(key.actionType(), key);
             if (pool == null) {
                 // First outcome of an action never tried on anything: the limit of the update with infinite variance.
-                c.m = value;
-                c.p = Math.max(s2Prior, s2Min);
-                observeSpread(c, value);
-                return new OperantUpdate(c.n, estimateOf(key), prior);
+                cell.posteriorMean = value;
+                cell.posteriorVariance = Math.max(s2Prior, s2Min);
+                observeSpread(cell, value);
+                return new OperantUpdate(cell.observations, estimateOf(key), prior);
             }
-            c.m = pool.mean;
-            c.p = pool.variance;                     // already includes tau2
+            cell.posteriorMean = pool.mean;
+            cell.posteriorVariance = pool.variance;                     // already includes tau2
         } else {
-            c.p += tau2;
+            cell.posteriorVariance += tau2;
         }
-        double s2 = spreadVariance(c);
-        double k = c.p / (c.p + s2);
-        c.m += k * (value - c.m);
-        c.p *= (1 - k);
-        observeSpread(c, value);
-        return new OperantUpdate(c.n, estimateOf(key), prior);
+        double s2 = spreadVariance(cell);
+        double gain = cell.posteriorVariance / (cell.posteriorVariance + s2);
+        cell.posteriorMean += gain * (value - cell.posteriorMean);
+        cell.posteriorVariance *= (1 - gain);
+        observeSpread(cell, value);
+        return new OperantUpdate(cell.observations, estimateOf(key), prior);
     }
 
     @Override
-    public List<Estimate> estimate(List<Action> candidates, double[] h, String focalDrive) {
+    public List<Estimate> estimate(List<Action> candidates, double[] driveLevels, String focalDrive) {
         if (candidates == null) {
             throw new IllegalArgumentException("candidates must not be null");
         }
@@ -160,9 +160,9 @@ public final class KalmanOperantEstimator implements OperantStore {
 
     /** The estimate of one cell, without changing anything: its own, a pooled prior, or an abstention. */
     private Estimate estimateOf(Key key) {
-        Cell c = cells.get(key);
-        if (c != null) {
-            return new Estimate(c.m, Math.sqrt(c.p), Math.sqrt(spreadVariance(c)));
+        Cell cell = cells.get(key);
+        if (cell != null) {
+            return new Estimate(cell.posteriorMean, Math.sqrt(cell.posteriorVariance), Math.sqrt(spreadVariance(cell)));
         }
         Pool pool = pool(key.actionType(), key);
         if (pool == null) {
@@ -177,39 +177,39 @@ public final class KalmanOperantEstimator implements OperantStore {
     /** What the action did on the other objects; {@code null} when it was never tried on anything. */
     private Pool pool(ActionType action, Key except) {
         double sum = 0;
-        int n = 0;
+        int others = 0;
         for (Map.Entry<Key, Cell> e : cells.entrySet()) {
             if (e.getKey().actionType() == action && !e.getKey().equals(except)) {
-                sum += e.getValue().m;
-                n++;
+                sum += e.getValue().posteriorMean;
+                others++;
             }
         }
-        if (n == 0) {
+        if (others == 0) {
             return null;
         }
-        double mean = sum / n;
+        double mean = sum / others;
         double ss = 0;
         for (Map.Entry<Key, Cell> e : cells.entrySet()) {
             if (e.getKey().actionType() == action && !e.getKey().equals(except)) {
-                double d = e.getValue().m - mean;
-                ss += d * d;
+                double deviation = e.getValue().posteriorMean - mean;
+                ss += deviation * deviation;
             }
         }
-        double between = n > 1 ? ss / (n - 1) : 0.0;
+        double between = others > 1 ? ss / (others - 1) : 0.0;
         return new Pool(mean, Math.max(between, poolFloor) + tau2);
     }
 
-    private void observeSpread(Cell c, double v) {
-        c.n = c.n * decay + 1;
-        double d = v - c.mean;
-        c.mean += d / c.n;
-        c.m2 = decay * c.m2 + d * (v - c.mean);
+    private void observeSpread(Cell cell, double sample) {
+        cell.observations = cell.observations * decay + 1;
+        double delta = sample - cell.mean;
+        cell.mean += delta / cell.observations;
+        cell.m2 = decay * cell.m2 + delta * (sample - cell.mean);
     }
 
     /** The outcome variance of a cell: its sample variance blended with the prior as worth {@code NU0} observations, floored. */
-    private double spreadVariance(Cell c) {
-        double s2 = c.n > 1 ? Math.max(0.0, c.m2) / (c.n - 1) : 0.0;
-        double blended = c.n > 1 ? (NU0 * s2Prior + (c.n - 1) * s2) / (NU0 + c.n - 1) : s2Prior;
+    private double spreadVariance(Cell cell) {
+        double s2 = cell.observations > 1 ? Math.max(0.0, cell.m2) / (cell.observations - 1) : 0.0;
+        double blended = cell.observations > 1 ? (NU0 * s2Prior + (cell.observations - 1) * s2) / (NU0 + cell.observations - 1) : s2Prior;
         return Math.max(blended, s2Min);
     }
 

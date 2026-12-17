@@ -26,20 +26,20 @@ import br.cefetmg.lsi.l2l.creature.common.ActionType;
  * @param stepCycle       decision cycle of the step
  * @param stepsToOutcome  cycles from the step to the close of its segment
  */
-public record EpisodicEngram(ActionType action, String objectType, double[] key, double[] h, double[] g,
+public record EpisodicEngram(ActionType action, String objectType, double[] key, double[] driveLevels, double[] driveReturns,
                              double bootstrapTerm, long episodeId, String drive,
                              ClosedStep.CloseType closeType, int stepCycle, int stepsToOutcome) {
 
     public EpisodicEngram {
-        if (action == null || key == null || h == null || g == null || drive == null || closeType == null) {
+        if (action == null || key == null || driveLevels == null || driveReturns == null || drive == null || closeType == null) {
             throw new IllegalArgumentException("action, key, h, g, drive and closeType must not be null");
         }
         if (!Double.isFinite(bootstrapTerm)) {
             throw new IllegalArgumentException("bootstrapTerm must be finite: " + bootstrapTerm);
         }
         key = key.clone();
-        h = h.clone();
-        g = g.clone();
+        driveLevels = driveLevels.clone();
+        driveReturns = driveReturns.clone();
     }
 
     @Override
@@ -48,13 +48,13 @@ public record EpisodicEngram(ActionType action, String objectType, double[] key,
     }
 
     @Override
-    public double[] h() {
-        return h.clone();
+    public double[] driveLevels() {
+        return driveLevels.clone();
     }
 
     @Override
-    public double[] g() {
-        return g.clone();
+    public double[] driveReturns() {
+        return driveReturns.clone();
     }
 
     /** Distance-free read access for the estimator's inner loop: no copy, do not mutate. */
@@ -63,6 +63,6 @@ public record EpisodicEngram(ActionType action, String objectType, double[] key,
     }
 
     double[] gUnsafe() {
-        return g;
+        return driveReturns;
     }
 }

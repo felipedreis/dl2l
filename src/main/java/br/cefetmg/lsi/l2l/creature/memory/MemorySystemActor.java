@@ -169,7 +169,7 @@ public class MemorySystemActor implements MemorySystem {
 
     @Override
     public void recordDecision(DecisionRecord d) {
-        episodeCall(() -> episodes.onDecision(d.cycle(), d.action(), d.h(), d.focalDrive(), d.chosenQ()));
+        episodeCall(() -> episodes.onDecision(d.cycle(), d.action(), d.driveLevels(), d.focalDrive(), d.chosenQ()));
     }
 
     @Override

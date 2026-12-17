@@ -218,7 +218,7 @@ class ArbiterTest {
         int expected = 0;
         double best = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < est.size(); i++) {
-            double draw = est.get(i).q() + 1.0 * est.get(i).se() * replay.nextGaussian();
+            double draw = est.get(i).qValue() + 1.0 * est.get(i).se() * replay.nextGaussian();
             if (draw > best) {
                 best = draw;
                 expected = i;
@@ -372,7 +372,7 @@ class ArbiterTest {
         int greedy = 0;
         for (int i = 0; i < 200; i++) {
             ArbitrationDecision d = arbiter.decide(TWO_CANDIDATES, H, HUNGER);
-            boolean below = d.chosenEstimate().q() < d.bestEstimate().q();
+            boolean below = d.chosenEstimate().qValue() < d.bestEstimate().qValue();
             assertEquals(below ? ExplorationSource.THOMPSON : ExplorationSource.GREEDY, d.source());
             assertEquals(1, d.nTiedAtMax());
             if (below) {
@@ -400,7 +400,7 @@ class ArbiterTest {
             int pick = 0;
             double bestDraw = Double.NEGATIVE_INFINITY;
             for (int j = 0; j < est.size(); j++) {
-                double draw = est.get(j).q() + est.get(j).se() * replay.nextGaussian();
+                double draw = est.get(j).qValue() + est.get(j).se() * replay.nextGaussian();
                 if (draw > bestDraw) {
                     bestDraw = draw;
                     pick = j;
@@ -419,7 +419,7 @@ class ArbiterTest {
                 ActionType.APPROACH, new double[] {1.0})); // Q = 0.5
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID), on(ActionType.APPROACH));
         List<Estimate> est = e.estimate(cands, H, HUNGER);
-        assertEquals(0.2, est.get(0).q(), TOL);
+        assertEquals(0.2, est.get(0).qValue(), TOL);
         // Seed 7 was found once (a scan outside the test) to draw the lowest-Q candidate: chosen, best and runner-up
         // all differ. The assertions check that outcome, so a change of the draw order fails here, not silently.
         ArbitrationDecision d = new Arbiter(List.of(operant(e)), new Params(0.8, 0.0, 1.0), new Random(7L))

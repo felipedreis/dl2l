@@ -92,9 +92,9 @@ class EpisodeBufferTest {
         ClosedStep s3 = at(steps, 3);
         ClosedStep s4 = at(steps, 4);
         ClosedStep s5 = at(steps, 5);
-        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, s3.g(), TOL);
-        assertArrayEquals(new double[] {-1, 0, 0, 0}, s4.g(), TOL);
-        assertArrayEquals(new double[] {0, 0, 0, 0}, s5.g(), TOL);
+        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, s3.driveReturns(), TOL);
+        assertArrayEquals(new double[] {-1, 0, 0, 0}, s4.driveReturns(), TOL);
+        assertArrayEquals(new double[] {0, 0, 0, 0}, s5.driveReturns(), TOL);
         assertEquals(2 - 1.5, s3.value(), TOL);
         assertEquals(2 - 1, s4.value(), TOL);
         assertEquals(0, s5.value(), TOL);
@@ -138,7 +138,7 @@ class EpisodeBufferTest {
         assertEquals((2 - 1) + 0.5 * 0.8, s4.value(), TOL);
         assertEquals(0.8, s3.bootstrap(), TOL);
         assertEquals(0.8, s4.bootstrap(), TOL);
-        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, s3.g(), TOL);
+        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, s3.driveReturns(), TOL);
         for (ClosedStep s : steps) {
             assertEquals(CloseType.PREEMPTED, s.closeType());
             assertEquals(5, s.closeCycle());
@@ -188,8 +188,8 @@ class EpisodeBufferTest {
         // G_7 = 0.5 * -1 = -0.5; G_6 = 0.5 * -0.5 = -0.25. Steps 3 and 4 are not in it.
         assertEquals(List.of(6, 7), secondHunger.stream().map(ClosedStep::cycle).toList());
         assertTrue(secondHunger.stream().allMatch(s -> s.episodeId() == 0 && s.closeCycle() == 8));
-        assertArrayEquals(new double[] {-0.25, 0, 0, 0}, at(secondHunger, 6).g(), TOL);
-        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, at(secondHunger, 7).g(), TOL);
+        assertArrayEquals(new double[] {-0.25, 0, 0, 0}, at(secondHunger, 6).driveReturns(), TOL);
+        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, at(secondHunger, 7).driveReturns(), TOL);
         assertEquals(2 - 1.75, at(secondHunger, 6).value(), TOL);
     }
 
@@ -240,9 +240,9 @@ class EpisodeBufferTest {
         ClosedStep eat = at(steps, 4);
         ClosedStep lateApproach = at(steps, 5);
         // Without zeroing, the approach at 3 would be worth 0.5 (G_3 = -0.5).
-        assertArrayEquals(new double[4], approach.g(), TOL);
+        assertArrayEquals(new double[4], approach.driveReturns(), TOL);
         assertEquals(0, approach.value(), TOL);
-        assertArrayEquals(new double[] {-1, 0, 0, 0}, eat.g(), TOL);
+        assertArrayEquals(new double[] {-1, 0, 0, 0}, eat.driveReturns(), TOL);
         assertEquals(2 - 1, eat.value(), TOL);
         assertEquals(0, lateApproach.value(), TOL);
         for (ClosedStep s : steps) {
@@ -272,9 +272,9 @@ class EpisodeBufferTest {
         ClosedStep eat = at(steps, 4);
         ClosedStep lateApproach = at(steps, 5);
         // The approach at 3 precedes the relief at 4 by one cycle: G_3 = gamma * G_4 = gamma * (-1, 0, 0, 0). The one at 5 follows it: 0.
-        assertArrayEquals(new double[] {-GAMMA, 0, 0, 0}, approach.g(), TOL);
+        assertArrayEquals(new double[] {-GAMMA, 0, 0, 0}, approach.driveReturns(), TOL);
         assertEquals(GAMMA, approach.value(), TOL);
-        assertArrayEquals(new double[] {-1, 0, 0, 0}, eat.g(), TOL);
+        assertArrayEquals(new double[] {-1, 0, 0, 0}, eat.driveReturns(), TOL);
         assertEquals(0, lateApproach.value(), TOL);
     }
 
@@ -296,8 +296,8 @@ class EpisodeBufferTest {
         // G_5 = lethal; G_4 = 0.5 * lethal = (0,0,5,0); G_3 = 0.5 * (0,0,5,0) = (0,0,2.5,0).
         ClosedStep s4 = at(steps, 4);
         ClosedStep s3 = at(steps, 3);
-        assertArrayEquals(new double[] {0, 0, 5, 0}, s4.g(), TOL);
-        assertArrayEquals(new double[] {0, 0, 2.5, 0}, s3.g(), TOL);
+        assertArrayEquals(new double[] {0, 0, 5, 0}, s4.driveReturns(), TOL);
+        assertArrayEquals(new double[] {0, 0, 2.5, 0}, s3.driveReturns(), TOL);
         assertEquals(2 - Math.sqrt(29), s4.value(), TOL);
         assertEquals(2 - Math.sqrt(10.25), s3.value(), TOL);
         assertTrue(s4.value() < 0 && s3.value() < 0, "every buffered step is strongly negative");
@@ -325,12 +325,12 @@ class EpisodeBufferTest {
         ClosedStep hunger = c.calls.get(0).get(0);
         assertEquals(CloseType.PREEMPTED, hunger.closeType());
         assertEquals(4, hunger.closeCycle());
-        assertArrayEquals(new double[4], hunger.g(), TOL);
+        assertArrayEquals(new double[4], hunger.driveReturns(), TOL);
         // The open pain segment carries the lethal outcome: G_4 = 0.5 * (0,0,10,0) = (0,0,5,0).
         ClosedStep pain = c.calls.get(1).get(0);
         assertEquals(CloseType.DEATH, pain.closeType());
         assertEquals(1L, pain.episodeId());
-        assertArrayEquals(new double[] {0, 0, 5, 0}, pain.g(), TOL);
+        assertArrayEquals(new double[] {0, 0, 5, 0}, pain.driveReturns(), TOL);
         assertEquals(3 - 8, pain.value(), TOL);
     }
 
@@ -371,8 +371,8 @@ class EpisodeBufferTest {
         // G_6 = -1 (not a step); G_5 = -0.5; G_4 = -0.25; G_3 = -0.125. The -10 at cycle 7 is absent.
         ClosedStep s5 = at(c.calls.get(0), 5);
         ClosedStep s3 = at(c.calls.get(0), 3);
-        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, s5.g(), TOL);
-        assertArrayEquals(new double[] {-0.125, 0, 0, 0}, s3.g(), TOL);
+        assertArrayEquals(new double[] {-0.5, 0, 0, 0}, s5.driveReturns(), TOL);
+        assertArrayEquals(new double[] {-0.125, 0, 0, 0}, s3.driveReturns(), TOL);
         assertEquals(2 - 1.5, s5.value(), TOL);
         assertEquals(2 - 1.875, s3.value(), TOL);
     }

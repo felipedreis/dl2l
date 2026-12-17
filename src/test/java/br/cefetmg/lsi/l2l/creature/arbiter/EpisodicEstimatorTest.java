@@ -59,7 +59,7 @@ class EpisodicEstimatorTest {
     @Test
     void noEngramsGiveTheUnseenPrior() {
         Estimate est = eat(new EpisodicEstimator(ENCODER, VALUE));
-        assertEquals(0, est.q(), TOL);
+        assertEquals(0, est.qValue(), TOL);
         assertEquals(EpisodicEstimator.PRIOR_SIGMA, est.se(), TOL);
         assertEquals(EpisodicEstimator.PRIOR_SIGMA, est.sigma(), TOL);
         assertEquals(0, est.nEff(), TOL);
@@ -68,7 +68,7 @@ class EpisodicEstimatorTest {
     @Test
     void tenCloseAgreeingNeighboursGiveTheirValueAndANarrowSe() {
         Estimate est = eat(with(tenAt(0, 1.0)));
-        assertEquals(1.0, est.q(), TOL);
+        assertEquals(1.0, est.qValue(), TOL);
         assertEquals(10.0, est.nEff(), TOL);
         // sigma^2 = (0.1^2 + 9 * 0) / 10; D = 0 so beta = 0; SE = sqrt(sigma^2 / 10)
         assertEquals(Math.sqrt(0.01 / 10 / 10), est.se(), TOL);
@@ -87,7 +87,7 @@ class EpisodicEstimatorTest {
     void distantNeighboursAreWideHoweverManyAndHoweverTheyAgree() {
         Estimate close = eat(with(tenAt(0.05, 1.0)));
         Estimate far = eat(with(tenAt(3.0, 1.0)));
-        assertEquals(1.0, far.q(), TOL);
+        assertEquals(1.0, far.qValue(), TOL);
         // beta = L * Dbar = 0.5 * 3
         assertTrue(far.se() >= 1.5, "SE " + far.se());
         assertTrue(far.se() > 10 * close.se(), "close " + close.se() + " far " + far.se());
@@ -102,8 +102,8 @@ class EpisodicEstimatorTest {
         }
         Estimate disagree = eat(with(split));
         Estimate agree = eat(with(tenAt(0, 1.0)));
-        assertEquals(1.0, disagree.q(), TOL);
-        assertEquals(1.0, agree.q(), TOL);
+        assertEquals(1.0, disagree.qValue(), TOL);
+        assertEquals(1.0, agree.qValue(), TOL);
         assertTrue(disagree.sigma() > agree.sigma());
         assertTrue(disagree.se() > 2 * agree.se(), "disagree " + disagree.se() + " agree " + agree.se());
     }
@@ -131,8 +131,8 @@ class EpisodicEstimatorTest {
         double w1 = Math.exp(-0.1 * 0.1 / (2 * b * b));
         double w2 = Math.exp(-0.5 * 0.5 / (2 * b * b));
         double w3 = Math.exp(-0.9 * 0.9 / (2 * b * b));
-        assertEquals(w1 / (w1 + w2 + w3), est.q(), 1e-6);
-        assertTrue(est.q() > 1.0 / 3);
+        assertEquals(w1 / (w1 + w2 + w3), est.qValue(), 1e-6);
+        assertTrue(est.qValue() > 1.0 / 3);
     }
 
     @Test
@@ -142,19 +142,19 @@ class EpisodicEstimatorTest {
             list.add(at(4.0, -1.0));
         }
         Estimate est = eat(with(list));
-        assertEquals(1.0, est.q(), TOL);
+        assertEquals(1.0, est.qValue(), TOL);
         assertEquals(10.0, est.nEff(), TOL);
     }
 
     @Test
     void valuesAreReadAgainstTheDrivesNowNotThoseAtWriteTime() {
         EpisodicEstimator e = with(tenAt(0, 1.0)); // G = -1 on hunger, written when hunger was 3.0
-        assertEquals(1.0, eat(e).q(), TOL);
+        assertEquals(1.0, eat(e).qValue(), TOL);
         // Now hunger is at its set point: nothing left to reduce, the same memory is worth 0.
         double[] sated = {0.18, 0.18, 0.18, 0.18};
         Estimate satedEstimate = e.estimate(List.of(EAT), sated, "hunger").get(0);
         // (the key moves with h as well, but every memory is equally far, so Q is the value alone)
-        assertEquals(0.0, satedEstimate.q(), TOL);
+        assertEquals(0.0, satedEstimate.qValue(), TOL);
     }
 
     @Test
@@ -163,12 +163,12 @@ class EpisodicEstimatorTest {
         for (int i = 0; i < 4; i++) {
             list.add(at(ActionType.EAT, 0, 1.0, 0.25));
         }
-        assertEquals(1.25, eat(with(list)).q(), TOL);
+        assertEquals(1.25, eat(with(list)).qValue(), TOL);
         List<EpisodicEngram> zero = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             zero.add(at(ActionType.EAT, 0, 0.0, 0));
         }
-        assertEquals(0.0, eat(with(zero)).q(), TOL);
+        assertEquals(0.0, eat(with(zero)).qValue(), TOL);
     }
 
     @Test
@@ -180,8 +180,8 @@ class EpisodicEstimatorTest {
         EpisodicEstimator e = with(list);
         Action approach = new Action(ActionType.APPROACH, EAT.perception);
         List<Estimate> est = e.estimate(List.of(EAT, approach), H, null);
-        assertEquals(1.0, est.get(0).q(), TOL);
-        assertEquals(-1.0, est.get(1).q(), TOL);
+        assertEquals(1.0, est.get(0).qValue(), TOL);
+        assertEquals(-1.0, est.get(1).qValue(), TOL);
         Action avoid = new Action(ActionType.AVOID, EAT.perception);
         assertEquals(0.0, e.estimate(List.of(avoid), H, null).get(0).nEff(), TOL);
     }
@@ -201,7 +201,7 @@ class EpisodicEstimatorTest {
     @Test
     void identicalKeysDoNotDivideByZero() {
         Estimate est = eat(with(List.of(at(0, 1.0), at(0, 0.5))));
-        assertEquals(0.75, est.q(), TOL);
+        assertEquals(0.75, est.qValue(), TOL);
         assertTrue(Double.isFinite(est.se()));
     }
 

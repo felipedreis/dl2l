@@ -58,9 +58,9 @@ class EngramWriterTest {
         EpisodicEngram e = new EpisodicEngram(ActionType.EAT, null, new double[EngramKeyEncoder.KEY_DIM], H, g, 0, 1,
                 "hunger", ClosedStep.CloseType.REGULATED, 1, 1);
         g[0] = 99;
-        assertEquals(-1, e.g()[0]);
-        e.g()[1] = 5;
-        assertEquals(0, e.g()[1]);
+        assertEquals(-1, e.driveReturns()[0]);
+        e.driveReturns()[1] = 5;
+        assertEquals(0, e.driveReturns()[1]);
     }
 
     @Test
@@ -83,8 +83,8 @@ class EngramWriterTest {
         assertEquals(3, e.stepsToOutcome());
         assertEquals(ClosedStep.CloseType.REGULATED, e.closeType());
         assertArrayEquals(enc.encode(eat.perception, H), e.key(), 0.0);
-        assertArrayEquals(H, e.h(), 0.0);
-        assertArrayEquals(g, e.g(), 0.0);
+        assertArrayEquals(H, e.driveLevels(), 0.0);
+        assertArrayEquals(g, e.driveReturns(), 0.0);
         assertEquals(0.0, e.bootstrapTerm(), 0.0);
     }
 
@@ -106,7 +106,7 @@ class EngramWriterTest {
         EngramWriter writer = new EngramWriter(new EngramKeyEncoder(), VALUE, got::addAll);
         writer.onClosed(List.of(new ClosedStep(1, "hunger", ClosedStep.CloseType.TIMED_OUT, 4, 204,
                 act(ActionType.APPROACH, FruitType.GRAY_APPLE, 30), H, new double[4], Double.NaN, 0)));
-        assertArrayEquals(new double[4], got.get(0).g(), 0.0);
+        assertArrayEquals(new double[4], got.get(0).driveReturns(), 0.0);
         assertEquals(0.0, got.get(0).bootstrapTerm(), 0.0);
         assertEquals(200, got.get(0).stepsToOutcome());
     }
@@ -139,7 +139,7 @@ class EngramWriterTest {
         assertEquals(ActionType.APPROACH, got.get(0).action());
         assertEquals(ActionType.EAT, got.get(1).action());
         // the approach step is credited with what followed it: gamma * K
-        assertEquals(-EpisodeBuffer.DEFAULT_GAMMA, got.get(0).g()[0], 1e-12);
-        assertEquals(-1.0, got.get(1).g()[0], 1e-12);
+        assertEquals(-EpisodeBuffer.DEFAULT_GAMMA, got.get(0).driveReturns()[0], 1e-12);
+        assertEquals(-1.0, got.get(1).driveReturns()[0], 1e-12);
     }
 }

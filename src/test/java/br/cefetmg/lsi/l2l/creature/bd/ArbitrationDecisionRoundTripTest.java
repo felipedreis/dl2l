@@ -119,20 +119,20 @@ class ArbitrationDecisionRoundTripTest {
         assertEquals(gated.type.name(), cols.get("executed_action").get(2));
         assertEquals(thompson.chosen().type.name(), cols.get("chosen_action").get(0));
 
-        assertEquals(thompson.runnerUpEstimate().q(), (Double) cols.get("runnerup_q").get(0), 0.0);
+        assertEquals(thompson.runnerUpEstimate().qValue(), (Double) cols.get("runnerup_q").get(0), 0.0);
         assertNull(cols.get("runnerup_q").get(1), "one candidate has no runner-up");
         assertNull(cols.get("runnerup_se").get(1));
         assertNull(cols.get("runnerup_sigma").get(1));
 
-        assertEquals(greedy.chosenEstimate().q(), (Double) cols.get("chosen_q").get(2), 0.0);
-        assertEquals(greedy.bestEstimate().q(), (Double) cols.get("best_q").get(2), 0.0);
-        assertEquals(thompson.chosenEstimate().q(), (Double) cols.get("executed_q").get(0), 0.0);
-        assertEquals(greedy.estimates().get(1).q(), (Double) cols.get("executed_q").get(2), 0.0);
+        assertEquals(greedy.chosenEstimate().qValue(), (Double) cols.get("chosen_q").get(2), 0.0);
+        assertEquals(greedy.bestEstimate().qValue(), (Double) cols.get("best_q").get(2), 0.0);
+        assertEquals(thompson.chosenEstimate().qValue(), (Double) cols.get("executed_q").get(0), 0.0);
+        assertEquals(greedy.estimates().get(1).qValue(), (Double) cols.get("executed_q").get(2), 0.0);
 
         assertTrue(cols.get("operant_conf").stream().allMatch(v -> v != null), "the one controller was consulted");
         // The operant block of the first row is the controller's estimate of the executed (= chosen) action.
         assertEquals(thompson.consultations().get(0).conf(), (Double) cols.get("operant_conf").get(0), 0.0);
-        assertEquals(thompson.chosenEstimate().q(), (Double) cols.get("operant_q").get(0), 0.0);
+        assertEquals(thompson.chosenEstimate().qValue(), (Double) cols.get("operant_q").get(0), 0.0);
         assertEquals(thompson.chosenEstimate().se(), (Double) cols.get("operant_se").get(0), 0.0);
         assertEquals(thompson.chosenEstimate().sigma(), (Double) cols.get("operant_sigma").get(0), 0.0);
         assertNull(cols.get("episodic_conf").get(0), "not consulted");

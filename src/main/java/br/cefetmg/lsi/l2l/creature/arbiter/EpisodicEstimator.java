@@ -105,14 +105,14 @@ public final class EpisodicEstimator implements EpisodicStore {
 
     /**
      * @param candidates candidate actions; may be empty
-     * @param h          the drive levels now, in {@link FocusTracker#DRIVES} order; not mutated
+     * @param driveLevels the drive levels now, in {@link FocusTracker#DRIVES} order; not mutated
      * @param focalDrive unused: values are read against all drives
      * @return one estimate per candidate, in order; unmodifiable
      * @throws IllegalArgumentException if {@code candidates} is null or holds an action without a perception, or
      *                                  {@code h} is wrong
      */
     @Override
-    public List<Estimate> estimate(List<Action> candidates, double[] h, String focalDrive) {
+    public List<Estimate> estimate(List<Action> candidates, double[] driveLevels, String focalDrive) {
         if (candidates == null) {
             throw new IllegalArgumentException("candidates must not be null");
         }
@@ -121,54 +121,54 @@ public final class EpisodicEstimator implements EpisodicStore {
             if (action == null || action.perception == null) {
                 throw new IllegalArgumentException("action and its perception must not be null");
             }
-            out.add(estimateOne(action, h));
+            out.add(estimateOne(action, driveLevels));
         }
         return Collections.unmodifiableList(out);
     }
 
-    private Estimate estimateOne(Action action, double[] h) {
-        double[] query = encoder.encode(action.perception, h);
+    private Estimate estimateOne(Action action, double[] driveLevels) {
+        double[] query = encoder.encode(action.perception, driveLevels);
 
         // The m nearest of this action's engrams, by insertion into small parallel arrays.
         double[] dist = new double[neighbours];
         EpisodicEngram[] near = new EpisodicEngram[neighbours];
-        int n = 0;
+        int found = 0;
         for (EpisodicEngram e : store.of(action.type)) {
-            double d = distance(query, e.keyUnsafe());
-            if (n == neighbours && d >= dist[n - 1]) {
+            double distance = distance(query, e.keyUnsafe());
+            if (found == neighbours && distance >= dist[found - 1]) {
                 continue;
             }
-            int at = n < neighbours ? n++ : n - 1;
-            while (at > 0 && dist[at - 1] > d) {
+            int at = found < neighbours ? found++ : found - 1;
+            while (at > 0 && dist[at - 1] > distance) {
                 dist[at] = dist[at - 1];
                 near[at] = near[at - 1];
                 at--;
             }
-            dist[at] = d;
+            dist[at] = distance;
             near[at] = e;
         }
-        if (n == 0) {
+        if (found == 0) {
             return new Estimate(0, SIGMA0, SIGMA0, 0);
         }
 
-        double b = n % 2 == 1 ? dist[n / 2] : 0.5 * (dist[n / 2 - 1] + dist[n / 2]);
-        double[] omega = new double[n];
-        double[] v = new double[n];
+        double bandwidth = found % 2 == 1 ? dist[found / 2] : 0.5 * (dist[found / 2 - 1] + dist[found / 2]);
+        double[] omega = new double[found];
+        double[] neighbourValues = new double[found];
         double sumW = 0, sumW2 = 0, sumWv = 0, sumWd = 0;
-        for (int j = 0; j < n; j++) {
-            omega[j] = b > 1e-12 ? Math.exp(-dist[j] * dist[j] / (2 * b * b)) : 1.0;
-            v[j] = value.value(near[j].gUnsafe(), h) + near[j].bootstrapTerm();
+        for (int j = 0; j < found; j++) {
+            omega[j] = bandwidth > 1e-12 ? Math.exp(-dist[j] * dist[j] / (2 * bandwidth * bandwidth)) : 1.0;
+            neighbourValues[j] = value.value(near[j].gUnsafe(), driveLevels) + near[j].bootstrapTerm();
             sumW += omega[j];
             sumW2 += omega[j] * omega[j];
-            sumWv += omega[j] * v[j];
+            sumWv += omega[j] * neighbourValues[j];
             sumWd += omega[j] * dist[j];
         }
-        double q = sumWv / sumW;
+        double qValue = sumWv / sumW;
         double nEff = sumW * sumW / sumW2;
         double meanDistance = sumWd / sumW;
         double weightedVariance = 0;
-        for (int j = 0; j < n; j++) {
-            weightedVariance += omega[j] * (v[j] - q) * (v[j] - q);
+        for (int j = 0; j < found; j++) {
+            weightedVariance += omega[j] * (neighbourValues[j] - qValue) * (neighbourValues[j] - qValue);
         }
         weightedVariance /= sumW;
         double sampleVariance = nEff > 1 ? weightedVariance * nEff / (nEff - 1) : 0;
@@ -176,15 +176,15 @@ public final class EpisodicEstimator implements EpisodicStore {
         double sigma = Math.sqrt(sigmaSquared);
         double beta = bias * meanDistance;
         double se = Math.sqrt(sigmaSquared / nEff + beta * beta);
-        return new Estimate(q, se, sigma, nEff);
+        return new Estimate(qValue, se, sigma, nEff);
     }
 
-    private static double distance(double[] a, double[] b) {
-        double s = 0;
-        for (int i = 0; i < a.length; i++) {
-            double d = a[i] - b[i];
-            s += d * d;
+    private static double distance(double[] first, double[] second) {
+        double sumSquares = 0;
+        for (int i = 0; i < first.length; i++) {
+            double difference = first[i] - second[i];
+            sumSquares += difference * difference;
         }
-        return Math.sqrt(s);
+        return Math.sqrt(sumSquares);
     }
 }

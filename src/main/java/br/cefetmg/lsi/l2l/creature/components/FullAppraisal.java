@@ -418,7 +418,7 @@ public class FullAppraisal extends CreatureComponent {
             memorySystem.recordFocusEvents(List.copyOf(cycleFocusEvents));
         }
         memorySystem.recordDecision(new DecisionRecord(cycle, action, cycleLevels, focalDrive,
-                cycleExecuted != null ? cycleExecuted.deciding().q() : Double.NaN));
+                cycleExecuted != null ? cycleExecuted.deciding().qValue() : Double.NaN));
     }
 
     /**

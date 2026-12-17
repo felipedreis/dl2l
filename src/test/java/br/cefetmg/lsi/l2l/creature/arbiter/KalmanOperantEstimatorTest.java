@@ -50,7 +50,7 @@ class KalmanOperantEstimatorTest {
         KalmanOperantEstimator e = estimator();
         OperantUpdate u = e.record(FruitType.RED_APPLE, ActionType.EAT, 0.3);
         assertTrue(u.prior().abstains(), "it predicted nothing before");
-        assertEquals(0.3, u.estimate().q(), TOL);
+        assertEquals(0.3, u.estimate().qValue(), TOL);
         assertEquals(Math.sqrt(S2_0), u.estimate().se(), TOL);
         assertEquals(Estimate.Basis.OBSERVED, u.estimate().basis());
     }
@@ -62,9 +62,9 @@ class KalmanOperantEstimatorTest {
         OperantUpdate u = e.record(FruitType.RED_APPLE, ActionType.EAT, 0.1);
         // P += tau2 -> 0.011; s2 = prior 0.01 (one observation); k = 0.011 / 0.021; m = 0.3 + k (0.1 - 0.3); P = 0.011 (1 - k)
         double k = 0.011 / 0.021;
-        assertEquals(0.3 + k * (0.1 - 0.3), u.estimate().q(), TOL);
+        assertEquals(0.3 + k * (0.1 - 0.3), u.estimate().qValue(), TOL);
         assertEquals(Math.sqrt(0.011 * (1 - k)), u.estimate().se(), TOL);
-        assertEquals(0.3, u.prior().q(), TOL, "the prior is what the cell predicted for this outcome");
+        assertEquals(0.3, u.prior().qValue(), TOL, "the prior is what the cell predicted for this outcome");
     }
 
     @Test
@@ -73,7 +73,7 @@ class KalmanOperantEstimatorTest {
         e.record(FruitType.RED_APPLE, ActionType.EAT, 0.3);
         Estimate pooled = of(e, ActionType.EAT, FruitType.GREEN_APPLE);
         assertEquals(Estimate.Basis.POOLED_PRIOR, pooled.basis());
-        assertEquals(0.3, pooled.q(), TOL);
+        assertEquals(0.3, pooled.qValue(), TOL);
         // One other cell: no between-object spread, so the variance is the pooled floor plus one drift step.
         assertEquals(Math.sqrt(POOL_FLOOR + TAU2), pooled.se(), TOL);
         assertEquals(Math.sqrt(S2_0), pooled.sigma(), TOL);
@@ -89,7 +89,7 @@ class KalmanOperantEstimatorTest {
         double mean = (0.5 + green) / 2;
         double between = (Math.pow(0.5 - mean, 2) + Math.pow(green - mean, 2)) / 1;
         Estimate pooled = of(e, ActionType.EAT, br.cefetmg.lsi.l2l.world.PlantType.CACTUS);
-        assertEquals(mean, pooled.q(), TOL);
+        assertEquals(mean, pooled.qValue(), TOL);
         assertEquals(Math.sqrt(Math.max(between, POOL_FLOOR) + TAU2), pooled.se(), TOL);
     }
 
@@ -125,13 +125,13 @@ class KalmanOperantEstimatorTest {
         double previous = 0.0;
         double gain = 0.0;
         for (int i = 0; i < 400; i++) {
-            double before = of(e, ActionType.EAT, FruitType.RED_APPLE).abstains() ? 0.0 : of(e, ActionType.EAT, FruitType.RED_APPLE).q();
+            double before = of(e, ActionType.EAT, FruitType.RED_APPLE).abstains() ? 0.0 : of(e, ActionType.EAT, FruitType.RED_APPLE).qValue();
             double v = (i % 2 == 0) ? 0.2 : 0.4;   // spread 0.01 once the Welford estimate settles
             OperantUpdate u = e.record(FruitType.RED_APPLE, ActionType.EAT, v);
             if (i > 300) {
-                gain = (u.estimate().q() - before) / (v - before);
+                gain = (u.estimate().qValue() - before) / (v - before);
             }
-            previous = u.estimate().q();
+            previous = u.estimate().qValue();
         }
         assertTrue(gain > 0.15 && gain < 0.35, "steady-state gain should be near 0.25, was " + gain);
         assertTrue(previous > 0.2 && previous < 0.4);
@@ -141,8 +141,8 @@ class KalmanOperantEstimatorTest {
     void aWorseOutcomeLowersTheValueAndAGoodOneRaisesIt() {
         KalmanOperantEstimator e = estimator();
         e.record(FruitType.RED_APPLE, ActionType.EAT, 0.2);
-        double up = e.record(FruitType.RED_APPLE, ActionType.EAT, 0.4).estimate().q();
-        double down = e.record(FruitType.RED_APPLE, ActionType.EAT, -0.4).estimate().q();
+        double up = e.record(FruitType.RED_APPLE, ActionType.EAT, 0.4).estimate().qValue();
+        double down = e.record(FruitType.RED_APPLE, ActionType.EAT, -0.4).estimate().qValue();
         assertTrue(up > 0.2 && down < up);
     }
 
