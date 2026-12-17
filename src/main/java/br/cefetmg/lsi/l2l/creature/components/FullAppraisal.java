@@ -24,9 +24,12 @@ import br.cefetmg.lsi.l2l.creature.actionSelector.WorldModelFilter;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
 import br.cefetmg.lsi.l2l.creature.ml.ModelContract;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
-import br.cefetmg.lsi.l2l.creature.planner.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.ml.SceneShadow;
 import br.cefetmg.lsi.l2l.creature.ml.WorldModelEngine;
+import br.cefetmg.lsi.l2l.creature.planner.CandidateValue;
+import br.cefetmg.lsi.l2l.creature.planner.PlannerDecision;
+import br.cefetmg.lsi.l2l.creature.planner.ScenePlan;
+import br.cefetmg.lsi.l2l.creature.planner.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.ArbitrationDecisionState;
 import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusState;
@@ -96,7 +99,7 @@ public class FullAppraisal extends CreatureComponent {
     private SceneModelExtension.Impl sceneExt;
     /** The scene-model planner (docs/plans/a6-planner-in-creature.md); null when the arbiter chooses. */
     private ScenePlanner planner;
-    private ScenePlanner.Decision lastDecision;
+    private PlannerDecision lastDecision;
     private WorldModelFilter worldModelFilter;
     private MemoryFilter memoryFilter;
     private ModelContract contract;
@@ -467,7 +470,7 @@ public class FullAppraisal extends CreatureComponent {
             return action;
         }
         List<Perception> perceptions = emotional.getPerceptions();
-        ScenePlanner.Decision decision = planner.decide(memorySystem.currentDecisionCycle(), perceptions, cycleLevels, cycleCandidates);
+        PlannerDecision decision = planner.decide(memorySystem.currentDecisionCycle(), perceptions, cycleLevels, cycleCandidates);
         if (decision == null) {
             return action;
         }
@@ -588,15 +591,17 @@ public class FullAppraisal extends CreatureComponent {
             transitionRows(emotional, action, batch);
         }
         if (lastDecision != null) {
-            ScenePlanner.Plan plan = lastDecision.plan();
+            ScenePlan plan = lastDecision.plan();
+            String reason = lastDecision.reason().code();
             if (plan != null) {
-                for (ScenePlanner.Value v : plan.values()) {
-                    batch.add(new PlannerValueState(id.key, cycleDecisionCycle, v.action().name(), v.rank(), v.q(),
-                            v == plan.best(), plan.millis(), false, lastDecision.reason(), lastDecision.corr(), lastDecision.ePlan(), lastDecision.eStill()));
+                for (CandidateValue value : plan.values()) {
+                    batch.add(new PlannerValueState(id.key, cycleDecisionCycle, value.action().name(), value.rank(), value.value(),
+                            value == plan.best(), plan.millis(), false, reason, lastDecision.correlation(), lastDecision.planError(),
+                            lastDecision.stillError()));
                 }
             } else {
                 batch.add(new PlannerValueState(id.key, cycleDecisionCycle, lastDecision.action().name(), lastDecision.rank(),
-                        Double.NaN, true, 0.0, true, lastDecision.reason(), lastDecision.corr(), lastDecision.ePlan(), lastDecision.eStill()));
+                        Double.NaN, true, 0.0, true, reason, lastDecision.correlation(), lastDecision.planError(), lastDecision.stillError()));
             }
             planner.record(cycleDecisionCycle, action.type, action.perception.id, cycleLevels);
             lastDecision = null;

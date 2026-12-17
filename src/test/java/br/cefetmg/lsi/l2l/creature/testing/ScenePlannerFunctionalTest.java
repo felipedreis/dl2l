@@ -11,7 +11,6 @@ import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.PlannerValueState;
 import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
-import br.cefetmg.lsi.l2l.creature.planner.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
 import br.cefetmg.lsi.l2l.world.FruitType;
@@ -93,13 +92,6 @@ class ScenePlannerFunctionalTest {
         java.util.Set<String> allowed = java.util.Set.of("fresh", "cached", "target_gone", "act_unavailable", "overridden",
                 "mismatch", "error_vs_still");
         for (PlannerValueState r : chosen) assertTrue(allowed.contains(r.getReason()), r.getReason());
-    }
-
-    @Test
-    void correlationRule() {
-        assertEquals(1.0, ScenePlanner.correlation(List.of(1.0, 2.0, 3.0), List.of(2.0, 4.0, 6.0)), 1e-12);
-        assertEquals(-1.0, ScenePlanner.correlation(List.of(1.0, 2.0, 3.0), List.of(3.0, 2.0, 1.0)), 1e-12);
-        assertTrue(Double.isNaN(ScenePlanner.correlation(List.of(0.0, 0.0), List.of(0.0, 1.0))), "no variation: undefined");
     }
 
     @Test

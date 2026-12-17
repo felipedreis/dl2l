@@ -96,7 +96,7 @@ class ScenePlannerCharacterisationTest {
                 double[] levels = levelsAt(cycle);
                 List<Action> possible = new ArrayList<>();
                 for (Perception perception : scene) possible.addAll(FullAppraisal.actionsForPerception(perception));
-                ScenePlanner.Decision decision = planner.decide(cycle, scene, levels, possible);
+                PlannerDecision decision = planner.decide(cycle, scene, levels, possible);
                 out.append(label).append(" | cycle ").append(cycle).append(" | ").append(describe(decision)).append('\n');
                 ActionType executed = decision == null ? ActionType.WANDER : decision.action();
                 SequentialId target = decision == null || scene.isEmpty() ? null : scene.get(decision.rank()).id;
@@ -109,18 +109,18 @@ class ScenePlannerCharacterisationTest {
         }
     }
 
-    private static String describe(ScenePlanner.Decision decision) {
+    private static String describe(PlannerDecision decision) {
         if (decision == null) return "no decision";
         StringBuilder text = new StringBuilder();
-        text.append("rank ").append(decision.rank()).append(' ').append(decision.action()).append(' ').append(decision.reason())
-                .append(" | corr ").append(number(decision.corr())).append(" ePlan ").append(number(decision.ePlan()))
-                .append(" eStill ").append(number(decision.eStill()));
-        ScenePlanner.Plan plan = decision.plan();
+        text.append("rank ").append(decision.rank()).append(' ').append(decision.action()).append(' ').append(decision.reason().code())
+                .append(" | corr ").append(number(decision.correlation())).append(" ePlan ").append(number(decision.planError()))
+                .append(" eStill ").append(number(decision.stillError()));
+        ScenePlan plan = decision.plan();
         if (plan != null) {
-            text.append(" | best ").append(plan.best().rank()).append(' ').append(plan.best().action()).append(' ').append(number(plan.best().q()))
-                    .append(" | values");
-            for (ScenePlanner.Value value : plan.values()) {
-                text.append(' ').append(value.rank()).append(':').append(value.action()).append('=').append(number(value.q()));
+            text.append(" | best ").append(plan.best().rank()).append(' ').append(plan.best().action()).append(' ')
+                    .append(number(plan.best().value())).append(" | values");
+            for (CandidateValue value : plan.values()) {
+                text.append(' ').append(value.rank()).append(':').append(value.action()).append('=').append(number(value.value()));
             }
         }
         return text.toString();
