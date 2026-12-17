@@ -1,0 +1,1684 @@
+{
+ "constant_step": 3.709046193936548,
+ "constant_step_rows": 119177,
+ "creatures_total": 120,
+ "long_runs": 49435,
+ "long_creatures": 120,
+ "contact_creatures": 120,
+ "long_ends": {
+  "contact": 45112,
+  "maximum": 2228,
+  "other": 9,
+  "target left": 2086
+ },
+ "long_lengths": {
+  "median": 15.0,
+  "max": 47
+ },
+ "long_rows_per_step": {
+  "1": 49435,
+  "2": 49435,
+  "3": 49435,
+  "5": 49435,
+  "8": 49435,
+  "10": 43996,
+  "12": 34000,
+  "15": 21842
+ },
+ "mid_runs": 44953,
+ "mid_creatures": 120,
+ "rows": {
+  "copy": {
+   "dist_1": {
+    "mean": 3.2461435417540576,
+    "seed_min": 3.2461435417540576,
+    "seed_max": 3.2461435417540576,
+    "per_seed": [
+     3.2461435417540576
+    ],
+    "creatures": 120
+   },
+   "dist_2": {
+    "mean": 6.561335554718372,
+    "seed_min": 6.561335554718372,
+    "seed_max": 6.561335554718372,
+    "per_seed": [
+     6.561335554718372
+    ],
+    "creatures": 120
+   },
+   "dist_3": {
+    "mean": 9.79795077650801,
+    "seed_min": 9.79795077650801,
+    "seed_max": 9.79795077650801,
+    "per_seed": [
+     9.79795077650801
+    ],
+    "creatures": 120
+   },
+   "dist_5": {
+    "mean": 16.217762061227532,
+    "seed_min": 16.217762061227532,
+    "seed_max": 16.217762061227532,
+    "per_seed": [
+     16.217762061227532
+    ],
+    "creatures": 120
+   },
+   "dist_8": {
+    "mean": 25.843262248751305,
+    "seed_min": 25.843262248751305,
+    "seed_max": 25.843262248751305,
+    "per_seed": [
+     25.843262248751305
+    ],
+    "creatures": 120
+   },
+   "dist_10": {
+    "mean": 32.27059428049363,
+    "seed_min": 32.27059428049363,
+    "seed_max": 32.27059428049363,
+    "per_seed": [
+     32.27059428049363
+    ],
+    "creatures": 120
+   },
+   "dist_12": {
+    "mean": 38.42166577455777,
+    "seed_min": 38.42166577455777,
+    "seed_max": 38.42166577455777,
+    "per_seed": [
+     38.42166577455777
+    ],
+    "creatures": 120
+   },
+   "dist_15": {
+    "mean": 47.06329296012224,
+    "seed_min": 47.06329296012224,
+    "seed_max": 47.06329296012224,
+    "per_seed": [
+     47.06329296012224
+    ],
+    "creatures": 120
+   }
+  },
+  "constant_step": {
+   "dist_1": {
+    "mean": 1.0901424983603396,
+    "seed_min": 1.0901424983603396,
+    "seed_max": 1.0901424983603396,
+    "per_seed": [
+     1.0901424983603396
+    ],
+    "creatures": 120
+   },
+   "dist_2": {
+    "mean": 1.9524259929673287,
+    "seed_min": 1.9524259929673287,
+    "seed_max": 1.9524259929673287,
+    "per_seed": [
+     1.9524259929673287
+    ],
+    "creatures": 120
+   },
+   "dist_3": {
+    "mean": 2.767894941715432,
+    "seed_min": 2.767894941715432,
+    "seed_max": 2.767894941715432,
+    "per_seed": [
+     2.767894941715432
+    ],
+    "creatures": 120
+   },
+   "dist_5": {
+    "mean": 4.39017355530622,
+    "seed_min": 4.39017355530622,
+    "seed_max": 4.39017355530622,
+    "per_seed": [
+     4.39017355530622
+    ],
+    "creatures": 120
+   },
+   "dist_8": {
+    "mean": 6.803297425549671,
+    "seed_min": 6.803297425549671,
+    "seed_max": 6.803297425549671,
+    "per_seed": [
+     6.803297425549671
+    ],
+    "creatures": 120
+   },
+   "dist_10": {
+    "mean": 8.434859696041592,
+    "seed_min": 8.434859696041592,
+    "seed_max": 8.434859696041592,
+    "per_seed": [
+     8.434859696041592
+    ],
+    "creatures": 120
+   },
+   "dist_12": {
+    "mean": 9.78954587285522,
+    "seed_min": 9.78954587285522,
+    "seed_max": 9.78954587285522,
+    "per_seed": [
+     9.78954587285522
+    ],
+    "creatures": 120
+   },
+   "dist_15": {
+    "mean": 11.271955843165893,
+    "seed_min": 11.271955843165893,
+    "seed_max": 11.271955843165893,
+    "per_seed": [
+     11.271955843165893
+    ],
+    "creatures": 120
+   }
+  },
+  "v5": {
+   "dist_1": {
+    "mean": 0.8120830813777468,
+    "seed_min": 0.732722430282441,
+    "seed_max": 0.927034097714316,
+    "per_seed": [
+     0.7764927161364835,
+     0.927034097714316,
+     0.732722430282441
+    ],
+    "creatures": 120
+   },
+   "dist_2": {
+    "mean": 1.4748684120901203,
+    "seed_min": 1.3473663771783402,
+    "seed_max": 1.6463819503196229,
+    "per_seed": [
+     1.4308569087723986,
+     1.6463819503196229,
+     1.3473663771783402
+    ],
+    "creatures": 120
+   },
+   "dist_3": {
+    "mean": 2.4002152175692633,
+    "seed_min": 2.222690448867661,
+    "seed_max": 2.624114908184322,
+    "per_seed": [
+     2.353840295655807,
+     2.624114908184322,
+     2.222690448867661
+    ],
+    "creatures": 120
+   },
+   "dist_5": {
+    "mean": 4.5956164996008795,
+    "seed_min": 4.387878556963041,
+    "seed_max": 4.8659744914866865,
+    "per_seed": [
+     4.53299645035291,
+     4.8659744914866865,
+     4.387878556963041
+    ],
+    "creatures": 120
+   },
+   "dist_8": {
+    "mean": 8.073976423044458,
+    "seed_min": 7.91887372661698,
+    "seed_max": 8.34468987931868,
+    "per_seed": [
+     7.9583656631977115,
+     8.34468987931868,
+     7.91887372661698
+    ],
+    "creatures": 120
+   },
+   "dist_10": {
+    "mean": 10.813448782920208,
+    "seed_min": 10.680552369131322,
+    "seed_max": 11.004600065195474,
+    "per_seed": [
+     10.680552369131322,
+     11.004600065195474,
+     10.755193914433827
+    ],
+    "creatures": 120
+   },
+   "dist_12": {
+    "mean": 14.407108621295487,
+    "seed_min": 14.160075642979729,
+    "seed_max": 14.646870226001722,
+    "per_seed": [
+     14.414379994905008,
+     14.160075642979729,
+     14.646870226001722
+    ],
+    "creatures": 120
+   },
+   "dist_15": {
+    "mean": 21.55388268060223,
+    "seed_min": 19.82708522563971,
+    "seed_max": 22.754222475083644,
+    "per_seed": [
+     22.080340341083343,
+     19.82708522563971,
+     22.754222475083644
+    ],
+    "creatures": 120
+   },
+   "contact_predicted": {
+    "mean": 0.9529605340780595,
+    "seed_min": 0.8614265057959751,
+    "seed_max": 0.9999534942162678,
+    "per_seed": [
+     0.8614265057959751,
+     0.9999534942162678,
+     0.9975016022219357
+    ],
+    "creatures": 120
+   },
+   "contact_within_3": {
+    "mean": 0.6424568379475666,
+    "seed_min": 0.5543074794666291,
+    "seed_max": 0.7014495101231505,
+    "per_seed": [
+     0.7014495101231505,
+     0.5543074794666291,
+     0.6716135242529204
+    ],
+    "creatures": 120
+   },
+   "contact_early_before_5": {
+    "mean": 0.08373733882132625,
+    "seed_min": 8.94490717865462e-05,
+    "seed_max": 0.13103383599606191,
+    "per_seed": [
+     8.94490717865462e-05,
+     0.12008873139613027,
+     0.13103383599606191
+    ],
+    "creatures": 120
+   },
+   "contact_signed_error": {
+    "mean": -1.4600501227544915,
+    "seed_min": -3.4271762701786983,
+    "seed_max": 2.2590117724245196,
+    "per_seed": [
+     2.2590117724245196,
+     -3.211985870509295,
+     -3.4271762701786983
+    ],
+    "creatures": 120
+   },
+   "target_gone_at_end": {
+    "mean": 0.1403487376355703,
+    "seed_min": 0.13404464407639394,
+    "seed_max": 0.14731702987558443,
+    "per_seed": [
+     0.13968453895473243,
+     0.13404464407639394,
+     0.14731702987558443
+    ],
+    "creatures": 120
+   },
+   "mid_agree": {
+    "mean": 0.9590256672032886,
+    "seed_min": 0.9589216978573123,
+    "seed_max": 0.9592304380841274,
+    "per_seed": [
+     0.9589248656684266,
+     0.9589216978573123,
+     0.9592304380841274
+    ],
+    "creatures": 120
+   },
+   "mid_pred_present": {
+    "mean": 0.9916143738604419,
+    "seed_min": 0.991509028469112,
+    "seed_max": 0.9917388752714998,
+    "per_seed": [
+     0.9915952178407141,
+     0.9917388752714998,
+     0.991509028469112
+    ],
+    "creatures": 120
+   },
+   "mid_real_present": {
+    "mean": 0.9560110918734883,
+    "seed_min": 0.9560110918734883,
+    "seed_max": 0.9560110918734883,
+    "per_seed": [
+     0.9560110918734883,
+     0.9560110918734883,
+     0.9560110918734883
+    ],
+    "creatures": 120
+   }
+  },
+  "v6": {
+   "dist_1": {
+    "mean": 0.8002146383506437,
+    "seed_min": 0.723313586264167,
+    "seed_max": 0.8784253405059179,
+    "per_seed": [
+     0.8784253405059179,
+     0.723313586264167,
+     0.7989049882818463
+    ],
+    "creatures": 120
+   },
+   "dist_2": {
+    "mean": 1.430232836464321,
+    "seed_min": 1.2756789813822962,
+    "seed_max": 1.5936767456676946,
+    "per_seed": [
+     1.5936767456676946,
+     1.2756789813822962,
+     1.4213427823429723
+    ],
+    "creatures": 120
+   },
+   "dist_3": {
+    "mean": 2.301742250473725,
+    "seed_min": 2.1327726572329095,
+    "seed_max": 2.5557368814877965,
+    "per_seed": [
+     2.5557368814877965,
+     2.1327726572329095,
+     2.2167172127004684
+    ],
+    "creatures": 120
+   },
+   "dist_5": {
+    "mean": 4.396641646570357,
+    "seed_min": 4.07086827759517,
+    "seed_max": 4.851749338980435,
+    "per_seed": [
+     4.851749338980435,
+     4.267307323135466,
+     4.07086827759517
+    ],
+    "creatures": 120
+   },
+   "dist_8": {
+    "mean": 7.65324899632697,
+    "seed_min": 7.073665182209935,
+    "seed_max": 8.299124337923312,
+    "per_seed": [
+     8.299124337923312,
+     7.5869574688476655,
+     7.073665182209935
+    ],
+    "creatures": 120
+   },
+   "dist_10": {
+    "mean": 10.19619057600108,
+    "seed_min": 9.328626355728124,
+    "seed_max": 10.891002031904078,
+    "per_seed": [
+     10.891002031904078,
+     10.368943340371034,
+     9.328626355728124
+    ],
+    "creatures": 120
+   },
+   "dist_12": {
+    "mean": 13.580494999777079,
+    "seed_min": 12.002334404361187,
+    "seed_max": 14.483990311256273,
+    "per_seed": [
+     14.255160283713773,
+     14.483990311256273,
+     12.002334404361187
+    ],
+    "creatures": 120
+   },
+   "dist_15": {
+    "mean": 20.641993465354243,
+    "seed_min": 16.992677346652403,
+    "seed_max": 23.918858929327243,
+    "per_seed": [
+     21.014444120083088,
+     23.918858929327243,
+     16.992677346652403
+    ],
+    "creatures": 120
+   },
+   "contact_predicted": {
+    "mean": 0.9038361678614399,
+    "seed_min": 0.854129535360404,
+    "seed_max": 0.9863614492584447,
+    "per_seed": [
+     0.9863614492584447,
+     0.8710175189654705,
+     0.854129535360404
+    ],
+    "creatures": 120
+   },
+   "contact_within_3": {
+    "mean": 0.7002781585938122,
+    "seed_min": 0.6417743273187545,
+    "seed_max": 0.7693540560063762,
+    "per_seed": [
+     0.6417743273187545,
+     0.7693540560063762,
+     0.6897060924563055
+    ],
+    "creatures": 120
+   },
+   "contact_early_before_5": {
+    "mean": 0.03723008847496289,
+    "seed_min": 0.0005662383896137777,
+    "seed_max": 0.10833120284418127,
+    "per_seed": [
+     0.10833120284418127,
+     0.002792824191093601,
+     0.0005662383896137777
+    ],
+    "creatures": 120
+   },
+   "contact_signed_error": {
+    "mean": 0.016015586245779034,
+    "seed_min": -2.9593306563240076,
+    "seed_max": 1.6181174413198216,
+    "per_seed": [
+     -2.9593306563240076,
+     1.3892599737415228,
+     1.6181174413198216
+    ],
+    "creatures": 120
+   },
+   "target_gone_at_end": {
+    "mean": 0.13532225308678125,
+    "seed_min": 0.12986283304662036,
+    "seed_max": 0.14600126954656598,
+    "per_seed": [
+     0.13010265666715745,
+     0.12986283304662036,
+     0.14600126954656598
+    ],
+    "creatures": 120
+   },
+   "mid_agree": {
+    "mean": 0.9582146532234759,
+    "seed_min": 0.957961710954023,
+    "seed_max": 0.9585510980246175,
+    "per_seed": [
+     0.957961710954023,
+     0.9581311506917877,
+     0.9585510980246175
+    ],
+    "creatures": 120
+   },
+   "mid_pred_present": {
+    "mean": 0.9918796391704154,
+    "seed_min": 0.9916101703769836,
+    "seed_max": 0.9923167646492367,
+    "per_seed": [
+     0.9916101703769836,
+     0.9923167646492367,
+     0.991711982485026
+    ],
+    "creatures": 120
+   },
+   "mid_real_present": {
+    "mean": 0.9560110918734883,
+    "seed_min": 0.9560110918734883,
+    "seed_max": 0.9560110918734883,
+    "per_seed": [
+     0.9560110918734883,
+     0.9560110918734883,
+     0.9560110918734883
+    ],
+    "creatures": 120
+   }
+  },
+  "v3": {
+   "dist_1": {
+    "mean": 1.4617085378843655,
+    "seed_min": 1.2333544376795644,
+    "seed_max": 1.871297054399871,
+    "per_seed": [
+     1.280474121573661,
+     1.871297054399871,
+     1.2333544376795644
+    ],
+    "creatures": 120
+   },
+   "dist_2": {
+    "mean": 3.0709271430948166,
+    "seed_min": 2.767118500307151,
+    "seed_max": 3.5585558062036267,
+    "per_seed": [
+     2.8871071227736738,
+     3.5585558062036267,
+     2.767118500307151
+    ],
+    "creatures": 120
+   },
+   "dist_3": {
+    "mean": 4.936572357742288,
+    "seed_min": 4.7679026793433925,
+    "seed_max": 5.202717637047258,
+    "per_seed": [
+     4.839096756836212,
+     5.202717637047258,
+     4.7679026793433925
+    ],
+    "creatures": 120
+   },
+   "dist_5": {
+    "mean": 8.823058543634106,
+    "seed_min": 8.072691043850517,
+    "seed_max": 9.289465262771364,
+    "per_seed": [
+     9.289465262771364,
+     8.072691043850517,
+     9.107019324280433
+    ],
+    "creatures": 120
+   },
+   "dist_8": {
+    "mean": 15.751312556544725,
+    "seed_min": 13.764855132433128,
+    "seed_max": 17.126683231230164,
+    "per_seed": [
+     17.126683231230164,
+     13.764855132433128,
+     16.362399305970882
+    ],
+    "creatures": 120
+   },
+   "dist_10": {
+    "mean": 20.44848363942081,
+    "seed_min": 17.772023720933355,
+    "seed_max": 22.386755340900887,
+    "per_seed": [
+     22.386755340900887,
+     17.772023720933355,
+     21.18667185642819
+    ],
+    "creatures": 120
+   },
+   "dist_12": {
+    "mean": 24.808798841165494,
+    "seed_min": 21.488586689484293,
+    "seed_max": 27.25206310307308,
+    "per_seed": [
+     27.25206310307308,
+     21.488586689484293,
+     25.685746730939105
+    ],
+    "creatures": 120
+   },
+   "dist_15": {
+    "mean": 32.9693259454675,
+    "seed_min": 28.620632569324123,
+    "seed_max": 36.41906145893712,
+    "per_seed": [
+     36.41906145893712,
+     28.620632569324123,
+     33.868283808141264
+    ],
+    "creatures": 120
+   },
+   "contact_predicted": {
+    "mean": 0.7374211600942119,
+    "seed_min": 0.21341442031158722,
+    "seed_max": 0.9999539252068925,
+    "per_seed": [
+     0.21341442031158722,
+     0.9988951347641558,
+     0.9999539252068925
+    ],
+    "creatures": 120
+   },
+   "contact_within_3": {
+    "mean": 0.09855102511408528,
+    "seed_min": 0.0718242162834712,
+    "seed_max": 0.1295310696546759,
+    "per_seed": [
+     0.09429778940410874,
+     0.0718242162834712,
+     0.1295310696546759
+    ],
+    "creatures": 120
+   },
+   "contact_early_before_5": {
+    "mean": 0.4420245414290976,
+    "seed_min": 0.00042047783263560976,
+    "seed_max": 0.6879333912165642,
+    "per_seed": [
+     0.00042047783263560976,
+     0.6879333912165642,
+     0.6377197552380929
+    ],
+    "creatures": 120
+   },
+   "contact_signed_error": {
+    "mean": 0.2106349741820525,
+    "seed_min": -11.976738774314303,
+    "seed_max": 23.69332087357929,
+    "per_seed": [
+     23.69332087357929,
+     -11.976738774314303,
+     -11.084677176718825
+    ],
+    "creatures": 120
+   },
+   "target_gone_at_end": {
+    "mean": 0.790134383713138,
+    "seed_min": 0.7864742714074332,
+    "seed_max": 0.7959495870453303,
+    "per_seed": [
+     0.7864742714074332,
+     0.7959495870453303,
+     0.7879792926866505
+    ],
+    "creatures": 120
+   },
+   "mid_agree": {
+    "mean": 0.2114651414006986,
+    "seed_min": 0.21060371553089027,
+    "seed_max": 0.21273525578030494,
+    "per_seed": [
+     0.21273525578030494,
+     0.2110564528909006,
+     0.21060371553089027
+    ],
+    "creatures": 120
+   },
+   "mid_pred_present": {
+    "mean": 0.19312538964299672,
+    "seed_min": 0.19165469332651425,
+    "seed_max": 0.1951940588164384,
+    "per_seed": [
+     0.1951940588164384,
+     0.19165469332651425,
+     0.1925274167860376
+    ],
+    "creatures": 120
+   },
+   "mid_real_present": {
+    "mean": 0.9560110918734883,
+    "seed_min": 0.9560110918734883,
+    "seed_max": 0.9560110918734883,
+    "per_seed": [
+     0.9560110918734883,
+     0.9560110918734883,
+     0.9560110918734883
+    ],
+    "creatures": 120
+   }
+  },
+  "v4": {
+   "dist_1": {
+    "mean": 2.1604697539306765,
+    "seed_min": 1.4259913682280645,
+    "seed_max": 3.303233739962837,
+    "per_seed": [
+     3.303233739962837,
+     1.4259913682280645,
+     1.7521841536011271
+    ],
+    "creatures": 120
+   },
+   "dist_2": {
+    "mean": 4.030896511693516,
+    "seed_min": 2.8818020124020114,
+    "seed_max": 6.085108334849234,
+    "per_seed": [
+     6.085108334849234,
+     2.8818020124020114,
+     3.125779187829306
+    ],
+    "creatures": 120
+   },
+   "dist_3": {
+    "mean": 5.829037978302538,
+    "seed_min": 4.652067433125846,
+    "seed_max": 7.74173692716167,
+    "per_seed": [
+     7.74173692716167,
+     5.093309574620099,
+     4.652067433125846
+    ],
+    "creatures": 120
+   },
+   "dist_5": {
+    "mean": 9.91122319509841,
+    "seed_min": 8.210134459947396,
+    "seed_max": 10.906174972783681,
+    "per_seed": [
+     10.906174972783681,
+     10.61736015256415,
+     8.210134459947396
+    ],
+    "creatures": 120
+   },
+   "dist_8": {
+    "mean": 17.135721876148605,
+    "seed_min": 14.39744938817707,
+    "seed_max": 20.10254059431075,
+    "per_seed": [
+     16.907175645958,
+     20.10254059431075,
+     14.39744938817707
+    ],
+    "creatures": 120
+   },
+   "dist_10": {
+    "mean": 21.66677979293562,
+    "seed_min": 18.149585899064405,
+    "seed_max": 26.321361383034407,
+    "per_seed": [
+     20.529392096708044,
+     26.321361383034407,
+     18.149585899064405
+    ],
+    "creatures": 120
+   },
+   "dist_12": {
+    "mean": 25.928346098579606,
+    "seed_min": 21.37619916556742,
+    "seed_max": 31.891975872313097,
+    "per_seed": [
+     24.516863257858297,
+     31.891975872313097,
+     21.37619916556742
+    ],
+    "creatures": 120
+   },
+   "dist_15": {
+    "mean": 33.398928545765585,
+    "seed_min": 26.299195965626076,
+    "seed_max": 41.53642194309036,
+    "per_seed": [
+     32.36116772858033,
+     41.53642194309036,
+     26.299195965626076
+    ],
+    "creatures": 120
+   },
+   "contact_predicted": {
+    "mean": 0.4723852398328798,
+    "seed_min": 0.20081597565817397,
+    "seed_max": 0.9999906261717285,
+    "per_seed": [
+     0.9999906261717285,
+     0.21634911766873685,
+     0.20081597565817397
+    ],
+    "creatures": 120
+   },
+   "contact_within_3": {
+    "mean": 0.041211433992274046,
+    "seed_min": 0.009464211951564097,
+    "seed_max": 0.07711625062052223,
+    "per_seed": [
+     0.009464211951564097,
+     0.07711625062052223,
+     0.03705383940473584
+    ],
+    "creatures": 120
+   },
+   "contact_early_before_5": {
+    "mean": 0.26174500190122324,
+    "seed_min": 9.523809523809525e-06,
+    "seed_max": 0.7734967108092913,
+    "per_seed": [
+     0.7734967108092913,
+     9.523809523809525e-06,
+     0.011728771084854749
+    ],
+    "creatures": 120
+   },
+   "contact_signed_error": {
+    "mean": 11.398940583182473,
+    "seed_min": -12.875197523110554,
+    "seed_max": 23.65003262813561,
+    "per_seed": [
+     -12.875197523110554,
+     23.42198664452236,
+     23.65003262813561
+    ],
+    "creatures": 120
+   },
+   "target_gone_at_end": {
+    "mean": 0.7849618942678842,
+    "seed_min": 0.7735559683807501,
+    "seed_max": 0.7915871830225757,
+    "per_seed": [
+     0.7915871830225757,
+     0.7735559683807501,
+     0.7897425314003268
+    ],
+    "creatures": 120
+   },
+   "mid_agree": {
+    "mean": 0.21136705371067385,
+    "seed_min": 0.21076405189407285,
+    "seed_max": 0.21250382471385,
+    "per_seed": [
+     0.21083328452409864,
+     0.21076405189407285,
+     0.21250382471385
+    ],
+    "creatures": 120
+   },
+   "mid_pred_present": {
+    "mean": 0.19260662308252757,
+    "seed_min": 0.19048293971435573,
+    "seed_max": 0.19393363562469285,
+    "per_seed": [
+     0.19048293971435573,
+     0.1934032939085342,
+     0.19393363562469285
+    ],
+    "creatures": 120
+   },
+   "mid_real_present": {
+    "mean": 0.9560110918734883,
+    "seed_min": 0.9560110918734883,
+    "seed_max": 0.9560110918734883,
+    "per_seed": [
+     0.9560110918734883,
+     0.9560110918734883,
+     0.9560110918734883
+    ],
+    "creatures": 120
+   }
+  }
+ },
+ "contrasts": {
+  "v6-v5:dist_1": {
+   "diff": -0.011868443027103126,
+   "ci_lo": -0.020272344552385205,
+   "ci_hi": -0.0034884875165757203,
+   "creatures": 120,
+   "seed_range": 0.194311667431875,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:dist_2": {
+   "diff": -0.04463557562579941,
+   "ci_lo": -0.0635582006162599,
+   "ci_hi": -0.026881211365330726,
+   "creatures": 120,
+   "seed_range": 0.3179977642853984,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:dist_3": {
+   "diff": -0.09847296709553853,
+   "ci_lo": -0.12992932512503225,
+   "ci_hi": -0.0671029426103515,
+   "creatures": 120,
+   "seed_range": 0.422964224254887,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:dist_5": {
+   "diff": -0.1989748530305226,
+   "ci_lo": -0.27048176016901526,
+   "ci_hi": -0.1320093303373195,
+   "creatures": 120,
+   "seed_range": 0.7808810613852648,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:dist_8": {
+   "diff": -0.4207274267174869,
+   "ci_lo": -0.5448209445512842,
+   "ci_hi": -0.3026237430087587,
+   "creatures": 120,
+   "seed_range": 1.2254591557133763,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:dist_10": {
+   "diff": -0.6172582069191279,
+   "ci_lo": -0.7803644194273273,
+   "ci_hi": -0.46443067221198975,
+   "creatures": 120,
+   "seed_range": 1.5623756761759537,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:dist_12": {
+   "diff": -0.8266136215184081,
+   "ci_lo": -1.0692105787378385,
+   "ci_hi": -0.5967767858894335,
+   "creatures": 120,
+   "seed_range": 2.481655906895085,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:dist_15": {
+   "diff": -0.9118892152479888,
+   "ci_lo": -1.3387001209373441,
+   "ci_hi": -0.5612708641904128,
+   "creatures": 120,
+   "seed_range": 6.92618158267484,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:contact_predicted": {
+   "diff": -0.04912436621661974,
+   "ci_lo": -0.05322116287627272,
+   "ci_hi": -0.04522207558864491,
+   "creatures": 120,
+   "seed_range": 0.13852698842029265,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:contact_within_3": {
+   "diff": 0.05782132064624547,
+   "ci_lo": 0.04790757089954449,
+   "ci_hi": 0.0684461762695588,
+   "creatures": 120,
+   "seed_range": 0.14714203065652143,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:contact_early_before_5": {
+   "diff": -0.04650725034636336,
+   "ci_lo": -0.049778423365860434,
+   "ci_hi": -0.04320412702692627,
+   "creatures": 120,
+   "seed_range": 0.13094438692427537,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:contact_signed_error": {
+   "diff": 1.4760657090002705,
+   "ci_lo": 1.2417751894717226,
+   "ci_hi": 1.7054468940291727,
+   "creatures": 120,
+   "seed_range": 5.686188042603218,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:target_gone_at_end": {
+   "diff": -0.005026484548789004,
+   "ci_lo": -0.007620657940549853,
+   "ci_hi": -0.0025452839443757106,
+   "creatures": 120,
+   "seed_range": 0.01613843649994562,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:mid_agree": {
+   "diff": -0.0008110139798127386,
+   "ci_lo": -0.001698896156015377,
+   "ci_hi": -1.5505855830084608e-05,
+   "creatures": 120,
+   "seed_range": 0.000589387070594416,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-v5:mid_pred_present": {
+   "diff": 0.000265265309973479,
+   "ci_lo": -0.0005425656239377776,
+   "ci_hi": 0.0011535470612210024,
+   "creatures": 120,
+   "seed_range": 0.0007065942722530583,
+   "interval_excludes_0": false,
+   "larger_than_seed_range": false
+  },
+  "v6-v5:mid_real_present": {
+   "diff": 0.0,
+   "ci_lo": 0.0,
+   "ci_hi": 0.0,
+   "creatures": 120,
+   "seed_range": 0.0,
+   "interval_excludes_0": false,
+   "larger_than_seed_range": false
+  },
+  "v5-constant_step:dist_1": {
+   "diff": -0.27805941698259307,
+   "ci_lo": -0.29563929739100464,
+   "ci_hi": -0.262510470367113,
+   "creatures": 120,
+   "seed_range": 0.194311667431875,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-constant_step:dist_2": {
+   "diff": -0.47755758087720795,
+   "ci_lo": -0.5161008327285989,
+   "ci_hi": -0.4422064769313021,
+   "creatures": 120,
+   "seed_range": 0.2990155731412827,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-constant_step:dist_3": {
+   "diff": -0.36767972414616856,
+   "ci_lo": -0.42695014448437274,
+   "ci_hi": -0.30906278755450106,
+   "creatures": 120,
+   "seed_range": 0.40142445931666115,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v5-constant_step:dist_5": {
+   "diff": 0.20544294429465862,
+   "ci_lo": 0.09200732901995996,
+   "ci_hi": 0.31649762607547066,
+   "creatures": 120,
+   "seed_range": 0.47809593452364574,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v5-constant_step:dist_8": {
+   "diff": 1.2706789974947863,
+   "ci_lo": 1.0727284652839708,
+   "ci_hi": 1.468223888773575,
+   "creatures": 120,
+   "seed_range": 0.42581615270170037,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-constant_step:dist_10": {
+   "diff": 2.378589086878618,
+   "ci_lo": 2.1142662761201945,
+   "ci_hi": 2.6408166443753043,
+   "creatures": 120,
+   "seed_range": 0.3240476960641523,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-constant_step:dist_12": {
+   "diff": 4.6175627484402675,
+   "ci_lo": 4.218332095327149,
+   "ci_hi": 5.035204993896804,
+   "creatures": 120,
+   "seed_range": 0.4867945830219931,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-constant_step:dist_15": {
+   "diff": 10.281926837436341,
+   "ci_lo": 9.428154414321728,
+   "ci_hi": 11.214696849748341,
+   "creatures": 120,
+   "seed_range": 2.927137249443934,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-constant_step:dist_1": {
+   "diff": -0.2899278600096961,
+   "ci_lo": -0.31125586741177114,
+   "ci_hi": -0.2712644668605581,
+   "creatures": 120,
+   "seed_range": 0.15511175424175094,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-constant_step:dist_2": {
+   "diff": -0.5221931565030073,
+   "ci_lo": -0.567776665408241,
+   "ci_hi": -0.47839808586935856,
+   "creatures": 120,
+   "seed_range": 0.3179977642853984,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-constant_step:dist_3": {
+   "diff": -0.46615269124170705,
+   "ci_lo": -0.5384899502244616,
+   "ci_hi": -0.40010093964224197,
+   "creatures": 120,
+   "seed_range": 0.422964224254887,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-constant_step:dist_5": {
+   "diff": 0.006468091264135989,
+   "ci_lo": -0.14323807859392063,
+   "ci_hi": 0.15032603655782625,
+   "creatures": 120,
+   "seed_range": 0.7808810613852648,
+   "interval_excludes_0": false,
+   "larger_than_seed_range": false
+  },
+  "v6-constant_step:dist_8": {
+   "diff": 0.8499515707772995,
+   "ci_lo": 0.5945817904083606,
+   "ci_hi": 1.1183618193711926,
+   "creatures": 120,
+   "seed_range": 1.2254591557133763,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v6-constant_step:dist_10": {
+   "diff": 1.7613308799594896,
+   "ci_lo": 1.4285004570030038,
+   "ci_hi": 2.0996035292326396,
+   "creatures": 120,
+   "seed_range": 1.5623756761759537,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-constant_step:dist_12": {
+   "diff": 3.790949126921859,
+   "ci_lo": 3.28537275367328,
+   "ci_hi": 4.270073129685384,
+   "creatures": 120,
+   "seed_range": 2.481655906895085,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-constant_step:dist_15": {
+   "diff": 9.37003762218835,
+   "ci_lo": 8.613367599955629,
+   "ci_hi": 10.186234801238532,
+   "creatures": 120,
+   "seed_range": 6.92618158267484,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_1": {
+   "diff": -2.4340604603763105,
+   "ci_lo": -2.48147542130867,
+   "ci_hi": -2.3916201054178945,
+   "creatures": 120,
+   "seed_range": 0.194311667431875,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_2": {
+   "diff": -5.086467142628251,
+   "ci_lo": -5.152990681079276,
+   "ci_hi": -5.02693952117522,
+   "creatures": 120,
+   "seed_range": 0.2990155731412827,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_3": {
+   "diff": -7.397735558938748,
+   "ci_lo": -7.487936841221701,
+   "ci_hi": -7.318849632885863,
+   "creatures": 120,
+   "seed_range": 0.40142445931666115,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_5": {
+   "diff": -11.62214556162665,
+   "ci_lo": -11.758400727357,
+   "ci_hi": -11.490896139344771,
+   "creatures": 120,
+   "seed_range": 0.47809593452364574,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_8": {
+   "diff": -17.76928582570685,
+   "ci_lo": -17.990799871592323,
+   "ci_hi": -17.563055601559793,
+   "creatures": 120,
+   "seed_range": 0.42581615270170037,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_10": {
+   "diff": -21.45714549757343,
+   "ci_lo": -21.749947642908403,
+   "ci_hi": -21.179246962860766,
+   "creatures": 120,
+   "seed_range": 0.3240476960641523,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_12": {
+   "diff": -24.014557153262277,
+   "ci_lo": -24.411184450645337,
+   "ci_hi": -23.655451767409446,
+   "creatures": 120,
+   "seed_range": 0.4867945830219931,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v5-copy:dist_15": {
+   "diff": -25.509410279519997,
+   "ci_lo": -26.14386975008359,
+   "ci_hi": -24.82329628041939,
+   "creatures": 120,
+   "seed_range": 2.927137249443934,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_1": {
+   "diff": -2.4459289034034137,
+   "ci_lo": -2.4949932932014476,
+   "ci_hi": -2.400278269107041,
+   "creatures": 120,
+   "seed_range": 0.15511175424175094,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_2": {
+   "diff": -5.13110271825405,
+   "ci_lo": -5.201566336973636,
+   "ci_hi": -5.065819400886137,
+   "creatures": 120,
+   "seed_range": 0.3179977642853984,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_3": {
+   "diff": -7.496208526034286,
+   "ci_lo": -7.588269790991309,
+   "ci_hi": -7.410171753059099,
+   "creatures": 120,
+   "seed_range": 0.422964224254887,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_5": {
+   "diff": -11.821120414657173,
+   "ci_lo": -11.983893379435498,
+   "ci_hi": -11.662052250890937,
+   "creatures": 120,
+   "seed_range": 0.7808810613852648,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_8": {
+   "diff": -18.19001325242433,
+   "ci_lo": -18.469761887568392,
+   "ci_hi": -17.916140957742357,
+   "creatures": 120,
+   "seed_range": 1.2254591557133763,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_10": {
+   "diff": -22.074403704492557,
+   "ci_lo": -22.433565926897952,
+   "ci_hi": -21.730685501573525,
+   "creatures": 120,
+   "seed_range": 1.5623756761759537,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_12": {
+   "diff": -24.841170774780686,
+   "ci_lo": -25.33773863405826,
+   "ci_hi": -24.387183665888234,
+   "creatures": 120,
+   "seed_range": 2.481655906895085,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v6-copy:dist_15": {
+   "diff": -26.42129949476799,
+   "ci_lo": -27.109585890919032,
+   "ci_hi": -25.756814883879038,
+   "creatures": 120,
+   "seed_range": 6.92618158267484,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_1": {
+   "diff": 0.6496254565066185,
+   "ci_lo": 0.6202471155654284,
+   "ci_hi": 0.6813862036026629,
+   "creatures": 120,
+   "seed_range": 0.6379426167203066,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_2": {
+   "diff": 1.5960587310046965,
+   "ci_lo": 1.5157618024263508,
+   "ci_hi": 1.6859589474824501,
+   "creatures": 120,
+   "seed_range": 0.7914373058964759,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_3": {
+   "diff": 2.536357140173024,
+   "ci_lo": 2.433493248195265,
+   "ci_hi": 2.6566612080011764,
+   "creatures": 120,
+   "seed_range": 0.4348149577038658,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_5": {
+   "diff": 4.227442044033226,
+   "ci_lo": 4.077071998004666,
+   "ci_hi": 4.395071845129112,
+   "creatures": 120,
+   "seed_range": 1.2167742189208468,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_8": {
+   "diff": 7.677336133500266,
+   "ci_lo": 7.407463667445132,
+   "ci_hi": 7.973236460458757,
+   "creatures": 120,
+   "seed_range": 3.3618280987970355,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_10": {
+   "diff": 9.635034856500601,
+   "ci_lo": 9.277735661679731,
+   "ci_hi": 10.018380356161092,
+   "creatures": 120,
+   "seed_range": 4.614731619967532,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_12": {
+   "diff": 10.401690219870007,
+   "ci_lo": 10.038604353220563,
+   "ci_hi": 10.794320130815883,
+   "creatures": 120,
+   "seed_range": 5.763476413588787,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:dist_15": {
+   "diff": 11.415443264865273,
+   "ci_lo": 10.896206278072695,
+   "ci_hi": 11.902472987639202,
+   "creatures": 120,
+   "seed_range": 7.798428889613,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:contact_predicted": {
+   "diff": -0.21553937398384768,
+   "ci_lo": -0.2246892805540077,
+   "ci_hi": -0.20679392520957027,
+   "creatures": 120,
+   "seed_range": 0.7865395048953053,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v3-v5:contact_within_3": {
+   "diff": -0.5439058128334813,
+   "ci_lo": -0.5602195934802976,
+   "ci_hi": -0.5283323188885404,
+   "creatures": 120,
+   "seed_range": 0.14714203065652143,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:contact_early_before_5": {
+   "diff": 0.35828720260777136,
+   "ci_lo": 0.34142588630437337,
+   "ci_hi": 0.375782952914331,
+   "creatures": 120,
+   "seed_range": 0.6875129133839285,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v3-v5:contact_signed_error": {
+   "diff": 1.670685096936544,
+   "ci_lo": 1.4584252911894304,
+   "ci_hi": 1.8948684464377197,
+   "creatures": 120,
+   "seed_range": 35.670059647893595,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v3-v5:target_gone_at_end": {
+   "diff": 0.6497856460775677,
+   "ci_lo": 0.6238706844125814,
+   "ci_hi": 0.6764890709609479,
+   "creatures": 120,
+   "seed_range": 0.01327238579919049,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:mid_agree": {
+   "diff": -0.7475605258025901,
+   "ci_lo": -0.7750585640339303,
+   "ci_hi": -0.7189529892547145,
+   "creatures": 120,
+   "seed_range": 0.0021315402494146707,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:mid_pred_present": {
+   "diff": -0.7984889842174453,
+   "ci_lo": -0.822123610069523,
+   "ci_hi": -0.773433399901352,
+   "creatures": 120,
+   "seed_range": 0.0035393654899241456,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v3-v5:mid_real_present": {
+   "diff": 0.0,
+   "ci_lo": 0.0,
+   "ci_hi": 0.0,
+   "creatures": 120,
+   "seed_range": 0.0,
+   "interval_excludes_0": false,
+   "larger_than_seed_range": false
+  },
+  "v4-v6:dist_1": {
+   "diff": 1.3602551155800324,
+   "ci_lo": 1.3316564359612395,
+   "ci_hi": 1.389184551081068,
+   "creatures": 120,
+   "seed_range": 1.8772423717347724,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v4-v6:dist_2": {
+   "diff": 2.6006636752291956,
+   "ci_lo": 2.5293328962332526,
+   "ci_hi": 2.6734731547811608,
+   "creatures": 120,
+   "seed_range": 3.2033063224472222,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v4-v6:dist_3": {
+   "diff": 3.5272957278288137,
+   "ci_lo": 3.4400176165745586,
+   "ci_hi": 3.61280918160091,
+   "creatures": 120,
+   "seed_range": 3.0896694940358236,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:dist_5": {
+   "diff": 5.514581548528052,
+   "ci_lo": 5.382128046388304,
+   "ci_hi": 5.6579747340714075,
+   "creatures": 120,
+   "seed_range": 2.6960405128362854,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:dist_8": {
+   "diff": 9.482472879821636,
+   "ci_lo": 9.246739275801533,
+   "ci_hi": 9.732667930620627,
+   "creatures": 120,
+   "seed_range": 5.7050912061336785,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:dist_10": {
+   "diff": 11.47058921693454,
+   "ci_lo": 11.132404070128555,
+   "ci_hi": 11.834474233641442,
+   "creatures": 120,
+   "seed_range": 8.171775483970002,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:dist_12": {
+   "diff": 12.34785109880253,
+   "ci_lo": 11.887667863391405,
+   "ci_hi": 12.83838808349546,
+   "creatures": 120,
+   "seed_range": 10.515776706745676,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:dist_15": {
+   "diff": 12.756935080411347,
+   "ci_lo": 12.176623733976134,
+   "ci_hi": 13.404694079371613,
+   "creatures": 120,
+   "seed_range": 15.237225977464284,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v4-v6:contact_predicted": {
+   "diff": -0.43145092802855994,
+   "ci_lo": -0.449730587052336,
+   "ci_hi": -0.41379924056371814,
+   "creatures": 120,
+   "seed_range": 0.7991746505135545,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v4-v6:contact_within_3": {
+   "diff": -0.6590667246015381,
+   "ci_lo": -0.6760150228417842,
+   "ci_hi": -0.6433277144590812,
+   "creatures": 120,
+   "seed_range": 0.12757972868762169,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:contact_early_before_5": {
+   "diff": 0.22451491342626037,
+   "ci_lo": 0.21739940705667313,
+   "ci_hi": 0.23174094717177224,
+   "creatures": 120,
+   "seed_range": 0.7734871869997675,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v4-v6:contact_signed_error": {
+   "diff": 11.382924996936692,
+   "ci_lo": 10.664601281039488,
+   "ci_hi": 12.129063458691906,
+   "creatures": 120,
+   "seed_range": 36.52523015124616,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": false
+  },
+  "v4-v6:target_gone_at_end": {
+   "diff": 0.649639641181103,
+   "ci_lo": 0.6238348522804648,
+   "ci_hi": 0.6769104363813845,
+   "creatures": 120,
+   "seed_range": 0.018031214641825555,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:mid_agree": {
+   "diff": -0.7468475995128022,
+   "ci_lo": -0.7744044390654392,
+   "ci_hi": -0.7180792658030043,
+   "creatures": 120,
+   "seed_range": 0.0017397728197771356,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:mid_pred_present": {
+   "diff": -0.7992730160878878,
+   "ci_lo": -0.8240349428146496,
+   "ci_hi": -0.7751087661497563,
+   "creatures": 120,
+   "seed_range": 0.003450695910337115,
+   "interval_excludes_0": true,
+   "larger_than_seed_range": true
+  },
+  "v4-v6:mid_real_present": {
+   "diff": 0.0,
+   "ci_lo": 0.0,
+   "ci_hi": 0.0,
+   "creatures": 120,
+   "seed_range": 0.0,
+   "interval_excludes_0": false,
+   "larger_than_seed_range": false
+  }
+ },
+ "pooled": {
+  "v5": {
+   "0": {
+    "median_first_contact": 13.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "1": {
+    "median_first_contact": 13.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "2": {
+    "median_first_contact": 12.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   }
+  },
+  "v6": {
+   "0": {
+    "median_first_contact": 12.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "1": {
+    "median_first_contact": 14.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "2": {
+    "median_first_contact": 13.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   }
+  },
+  "v3": {
+   "0": {
+    "median_first_contact": 48.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "1": {
+    "median_first_contact": 4.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "2": {
+    "median_first_contact": 4.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   }
+  },
+  "v4": {
+   "0": {
+    "median_first_contact": 3.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "1": {
+    "median_first_contact": 48.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   },
+   "2": {
+    "median_first_contact": 48.0,
+    "median_real_contact": 14.0,
+    "rows_contact": 45112
+   }
+  }
+ }
+}
