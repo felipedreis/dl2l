@@ -49,17 +49,17 @@ class ArbiterTest {
 
     /** An estimator whose cells hold the given values; the decay is 1, so nothing is forgotten. */
     private static OperantEstimator trained(Map<ActionType, double[]> values) {
-        OperantEstimator e = new OperantEstimator(1.0);
+        OperantEstimator estimator = new OperantEstimator(1.0);
         values.forEach((type, vs) -> {
             for (double v : vs) {
-                e.record(on(type), v);
+                estimator.record(on(type), v);
             }
         });
-        return e;
+        return estimator;
     }
 
-    private static Controller operant(OperantEstimator e) {
-        return new Controller(ControllerType.OPERANT, e);
+    private static Controller operant(OperantEstimator estimator) {
+        return new Controller(ControllerType.OPERANT, estimator);
     }
 
     // ---- 1. Decisiveness, hand-computed ---------------------------------------------------
@@ -108,61 +108,61 @@ class ArbiterTest {
 
     @Test
     void aClearWinnerStopsTheConsultationAtTheFirstController() {
-        OperantEstimator a = trained(Map.of(ActionType.EAT, repeat(2.0, 20), ActionType.AVOID, repeat(0.0, 20)));
-        OperantEstimator b = new OperantEstimator(1.0);
+        OperantEstimator firstEstimator = trained(Map.of(ActionType.EAT, repeat(2.0, 20), ActionType.AVOID, repeat(0.0, 20)));
+        OperantEstimator secondEstimator = new OperantEstimator(1.0);
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID));
 
-        ArbitrationDecision d = new Arbiter(List.of(operant(a), new Controller(ControllerType.EPISODIC, b)),
+        ArbitrationDecision decision = new Arbiter(List.of(operant(firstEstimator), new Controller(ControllerType.EPISODIC, secondEstimator)),
                 Params.defaults(), new Random(1)).decide(cands, H, HUNGER);
 
-        assertEquals(List.of(ControllerType.OPERANT), consulted(d));
-        assertEquals(ControllerType.OPERANT, d.decidingController());
-        assertTrue(d.consultations().get(0).conf() > 0.999, "a clear winner is near-certain");
+        assertEquals(List.of(ControllerType.OPERANT), consulted(decision));
+        assertEquals(ControllerType.OPERANT, decision.decidingController());
+        assertTrue(decision.consultations().get(0).conf() > 0.999, "a clear winner is near-certain");
     }
 
     @Test
     void anUntrainedFirstControllerDoesNotStopTheConsultation() {
-        OperantEstimator a = new OperantEstimator(1.0);
-        OperantEstimator b = trained(Map.of(ActionType.EAT, repeat(2.0, 20), ActionType.AVOID, repeat(0.0, 20)));
+        OperantEstimator firstEstimator = new OperantEstimator(1.0);
+        OperantEstimator secondEstimator = trained(Map.of(ActionType.EAT, repeat(2.0, 20), ActionType.AVOID, repeat(0.0, 20)));
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID));
 
-        ArbitrationDecision d = new Arbiter(List.of(new Controller(ControllerType.EPISODIC, a), operant(b)),
+        ArbitrationDecision decision = new Arbiter(List.of(new Controller(ControllerType.EPISODIC, firstEstimator), operant(secondEstimator)),
                 Params.defaults(), new Random(1)).decide(cands, H, HUNGER);
 
-        assertEquals(List.of(ControllerType.EPISODIC, ControllerType.OPERANT), consulted(d));
-        assertEquals(ControllerType.OPERANT, d.decidingController());
+        assertEquals(List.of(ControllerType.EPISODIC, ControllerType.OPERANT), consulted(decision));
+        assertEquals(ControllerType.OPERANT, decision.decidingController());
     }
 
     @Test
     void twoUntrainedControllersTieAndTheCheaperOneDecides() {
-        OperantEstimator a = new OperantEstimator(1.0);
-        OperantEstimator b = new OperantEstimator(1.0);
+        OperantEstimator firstEstimator = new OperantEstimator(1.0);
+        OperantEstimator secondEstimator = new OperantEstimator(1.0);
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID));
 
-        ArbitrationDecision d = new Arbiter(List.of(new Controller(ControllerType.EPISODIC, a), operant(b)),
+        ArbitrationDecision decision = new Arbiter(List.of(new Controller(ControllerType.EPISODIC, firstEstimator), operant(secondEstimator)),
                 Params.defaults(), new Random(1)).decide(cands, H, HUNGER);
 
-        assertEquals(List.of(ControllerType.EPISODIC, ControllerType.OPERANT), consulted(d));
-        assertEquals(ControllerType.EPISODIC, d.decidingController(), "conf tie: strict > keeps the cheaper");
+        assertEquals(List.of(ControllerType.EPISODIC, ControllerType.OPERANT), consulted(decision));
+        assertEquals(ControllerType.EPISODIC, decision.decidingController(), "conf tie: strict > keeps the cheaper");
     }
 
     @Test
     void theThresholdIsInclusive() {
         // EAT observed once at 2.0: Q = 1, SE = 1/sqrt(2). AVOID is unseen: Q = 0, SE = 1.
         // conf = Phi(1 / sqrt(1/2 + 1)) = Phi(0.8165) = 0.7929, just below the default 0.8.
-        OperantEstimator a = trained(Map.of(ActionType.EAT, new double[] {2.0}));
-        OperantEstimator b = trained(Map.of(ActionType.EAT, new double[] {0.0}));
+        OperantEstimator firstEstimator = trained(Map.of(ActionType.EAT, new double[] {2.0}));
+        OperantEstimator secondEstimator = trained(Map.of(ActionType.EAT, new double[] {0.0}));
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID));
-        double conf = Arbiter.decisiveness(a.estimate(cands, H, HUNGER));
+        double conf = Arbiter.decisiveness(firstEstimator.estimate(cands, H, HUNGER));
         assertTrue(conf < 0.8, "the fixture sits just under the default threshold: " + conf);
 
         ArbitrationDecision atTheThreshold = new Arbiter(
-                List.of(operant(a), new Controller(ControllerType.EPISODIC, b)),
+                List.of(operant(firstEstimator), new Controller(ControllerType.EPISODIC, secondEstimator)),
                 new Params(conf, 0.03, 1.0), new Random(1)).decide(cands, H, HUNGER);
         assertEquals(List.of(ControllerType.OPERANT), consulted(atTheThreshold), "conf == theta stops (>=)");
 
         ArbitrationDecision belowIt = new Arbiter(
-                List.of(operant(a), new Controller(ControllerType.EPISODIC, b)),
+                List.of(operant(firstEstimator), new Controller(ControllerType.EPISODIC, secondEstimator)),
                 Params.defaults(), new Random(1)).decide(cands, H, HUNGER);
         assertEquals(List.of(ControllerType.OPERANT, ControllerType.EPISODIC), consulted(belowIt),
                 "conf below 0.8 keeps consulting");
@@ -173,22 +173,22 @@ class ArbiterTest {
     @Test
     void theMostDecisiveConsultedControllerDecidesWhenNoneReachesTheta() {
         // A: EAT Q = 0.25, AVOID Q = 0, SE = 1/sqrt(2): conf = Phi(0.25) = 0.5987.
-        OperantEstimator a = trained(Map.of(ActionType.EAT, new double[] {0.5}, ActionType.AVOID, new double[] {0.0}));
+        OperantEstimator firstEstimator = trained(Map.of(ActionType.EAT, new double[] {0.5}, ActionType.AVOID, new double[] {0.0}));
         // B: EAT Q = 0.525, AVOID Q = 0: conf = Phi(0.525) = 0.7002.
-        OperantEstimator b = trained(Map.of(ActionType.EAT, new double[] {1.05}, ActionType.AVOID, new double[] {0.0}));
+        OperantEstimator secondEstimator = trained(Map.of(ActionType.EAT, new double[] {1.05}, ActionType.AVOID, new double[] {0.0}));
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID));
 
-        ArbitrationDecision d = new Arbiter(List.of(operant(a), new Controller(ControllerType.EPISODIC, b)),
+        ArbitrationDecision decision = new Arbiter(List.of(operant(firstEstimator), new Controller(ControllerType.EPISODIC, secondEstimator)),
                 Params.defaults(), new Random(1)).decide(cands, H, HUNGER);
 
-        assertEquals(List.of(ControllerType.OPERANT, ControllerType.EPISODIC), consulted(d));
-        assertEquals(0.5987, d.consultations().get(0).conf(), 1e-4);
-        assertEquals(0.7002, d.consultations().get(1).conf(), 1e-4);
-        assertEquals(ControllerType.EPISODIC, d.decidingController());
+        assertEquals(List.of(ControllerType.OPERANT, ControllerType.EPISODIC), consulted(decision));
+        assertEquals(0.5987, decision.consultations().get(0).conf(), 1e-4);
+        assertEquals(0.7002, decision.consultations().get(1).conf(), 1e-4);
+        assertEquals(ControllerType.EPISODIC, decision.decidingController());
 
-        List<Estimate> bEstimates = b.estimate(cands, H, HUNGER);
-        assertEquals(bEstimates.get(d.chosenIndex()), d.chosenEstimate(), "the drawn estimates are B's");
-        assertEquals(bEstimates.get(1), d.runnerUpEstimate(), "the runner-up is AVOID, the second-highest Q of B");
+        List<Estimate> bEstimates = secondEstimator.estimate(cands, H, HUNGER);
+        assertEquals(bEstimates.get(decision.chosenIndex()), decision.chosenEstimate(), "the drawn estimates are B's");
+        assertEquals(bEstimates.get(1), decision.runnerUpEstimate(), "the runner-up is AVOID, the second-highest Q of B");
     }
 
     // ---- 4. Thompson draw, seeded and exact ------------------------------------------------
@@ -225,10 +225,10 @@ class ArbiterTest {
             }
         }
 
-        ArbitrationDecision d = new Arbiter(List.of(operant(THREE)), Params.defaults(), new Random(seed))
+        ArbitrationDecision decision = new Arbiter(List.of(operant(THREE)), Params.defaults(), new Random(seed))
                 .decide(THREE_CANDIDATES, H, HUNGER);
-        assertEquals(expected, d.chosenIndex());
-        assertEquals(expected == 0 ? ExplorationSource.GREEDY : ExplorationSource.THOMPSON, d.source());
+        assertEquals(expected, decision.chosenIndex());
+        assertEquals(expected == 0 ? ExplorationSource.GREEDY : ExplorationSource.THOMPSON, decision.source());
     }
 
     @Test
@@ -238,10 +238,10 @@ class ArbiterTest {
         replay.nextDouble();
         int expected = replay.nextInt(THREE_CANDIDATES.size());
 
-        ArbitrationDecision d = new Arbiter(List.of(operant(THREE)), Params.defaults(), new Random(seed))
+        ArbitrationDecision decision = new Arbiter(List.of(operant(THREE)), Params.defaults(), new Random(seed))
                 .decide(THREE_CANDIDATES, H, HUNGER);
-        assertEquals(ExplorationSource.EPSILON, d.source());
-        assertEquals(expected, d.chosenIndex());
+        assertEquals(ExplorationSource.EPSILON, decision.source());
+        assertEquals(expected, decision.chosenIndex());
     }
 
     // ---- 5. Same seed, same sequence -------------------------------------------------------
@@ -254,10 +254,10 @@ class ArbiterTest {
         assertTrue(first.stream().distinct().count() > 1, "the sequence is not degenerate");
     }
 
-    private static List<Integer> choices(long seed, int n) {
+    private static List<Integer> choices(long seed, int count) {
         Arbiter arbiter = new Arbiter(List.of(operant(THREE)), Params.defaults(), new Random(seed));
-        List<Integer> out = new java.util.ArrayList<>(n);
-        for (int i = 0; i < n; i++) {
+        List<Integer> out = new java.util.ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
             out.add(arbiter.decide(THREE_CANDIDATES, H, HUNGER).chosenIndex());
         }
         return out;
@@ -274,7 +274,7 @@ class ArbiterTest {
     @Test
     void firstCandidateShareMatchesPhiOfTheGapOverSeTimesRootTwo() {
         // Q = (0.5, 0), SE = (1/sqrt(2), 1/sqrt(2)): P(first) = Phi(0.5 / (1/sqrt(2) * sqrt(2))) = Phi(0.5).
-        double p = 0.691462;
+        double expectedShare = 0.691462;
         int first = 0;
         Arbiter arbiter = new Arbiter(List.of(operant(TWO)), new Params(0.8, 0.0, 1.0), new Random(7));
         for (int i = 0; i < DRAWS; i++) {
@@ -282,17 +282,17 @@ class ArbiterTest {
                 first++;
             }
         }
-        double bound = 4 * Math.sqrt(p * (1 - p) / DRAWS);
-        assertEquals(p, (double) first / DRAWS, bound);
+        double bound = 4 * Math.sqrt(expectedShare * (1 - expectedShare) / DRAWS);
+        assertEquals(expectedShare, (double) first / DRAWS, bound);
     }
 
     @Test
     void tauZeroIsPureGreedy() {
         Arbiter arbiter = new Arbiter(List.of(operant(TWO)), new Params(0.8, 0.0, 0.0), new Random(7));
         for (int i = 0; i < 20; i++) {
-            ArbitrationDecision d = arbiter.decide(TWO_CANDIDATES, H, HUNGER);
-            assertEquals(0, d.chosenIndex());
-            assertEquals(ExplorationSource.GREEDY, d.source());
+            ArbitrationDecision decision = arbiter.decide(TWO_CANDIDATES, H, HUNGER);
+            assertEquals(0, decision.chosenIndex());
+            assertEquals(ExplorationSource.GREEDY, decision.source());
         }
     }
 
@@ -304,14 +304,14 @@ class ArbiterTest {
                 new Params(0.8, 1.0, 1.0), new Random(7));
         int[] counts = new int[4];
         for (int i = 0; i < DRAWS; i++) {
-            ArbitrationDecision d = arbiter.decide(four, H, HUNGER);
-            assertEquals(ExplorationSource.EPSILON, d.source());
-            counts[d.chosenIndex()]++;
+            ArbitrationDecision decision = arbiter.decide(four, H, HUNGER);
+            assertEquals(ExplorationSource.EPSILON, decision.source());
+            counts[decision.chosenIndex()]++;
         }
-        double p = 0.25;
-        double bound = 4 * Math.sqrt(p * (1 - p) / DRAWS);
+        double expectedShare = 0.25;
+        double bound = 4 * Math.sqrt(expectedShare * (1 - expectedShare) / DRAWS);
         for (int c : counts) {
-            assertEquals(p, (double) c / DRAWS, bound);
+            assertEquals(expectedShare, (double) c / DRAWS, bound);
         }
     }
 
@@ -324,8 +324,8 @@ class ArbiterTest {
                 floor++;
             }
         }
-        double p = 0.03;
-        assertEquals(p, (double) floor / DRAWS, 4 * Math.sqrt(p * (1 - p) / DRAWS));
+        double expectedShare = 0.03;
+        assertEquals(expectedShare, (double) floor / DRAWS, 4 * Math.sqrt(expectedShare * (1 - expectedShare) / DRAWS));
     }
 
     // ---- 7. Single candidate ---------------------------------------------------------------
@@ -336,12 +336,12 @@ class ArbiterTest {
         Arbiter arbiter = new Arbiter(List.of(operant(TWO)), Params.defaults(), random);
         List<Action> one = List.of(on(ActionType.EAT));
 
-        ArbitrationDecision d = arbiter.decide(one, H, HUNGER);
+        ArbitrationDecision decision = arbiter.decide(one, H, HUNGER);
 
-        assertEquals(ExplorationSource.SINGLE, d.source());
-        assertEquals(0, d.chosenIndex());
-        assertNull(d.runnerUpEstimate());
-        assertEquals(TWO.estimate(one, H, HUNGER).get(0), d.chosenEstimate(), "its Q is still known");
+        assertEquals(ExplorationSource.SINGLE, decision.source());
+        assertEquals(0, decision.chosenIndex());
+        assertNull(decision.runnerUpEstimate());
+        assertEquals(TWO.estimate(one, H, HUNGER).get(0), decision.chosenEstimate(), "its Q is still known");
         assertEquals(new Random(9).nextDouble(), random.nextDouble(), 0.0, "the stream was not advanced");
     }
 
@@ -356,9 +356,9 @@ class ArbiterTest {
         Arbiter arbiter = new Arbiter(List.of(operant(new OperantEstimator(1.0))),
                 new Params(0.8, 0.0, 1.0), new Random(3));
         for (int i = 0; i < 200; i++) {
-            ArbitrationDecision d = arbiter.decide(four, H, HUNGER);
-            assertEquals(ExplorationSource.GREEDY, d.source());
-            assertEquals(4, d.nTiedAtMax());
+            ArbitrationDecision decision = arbiter.decide(four, H, HUNGER);
+            assertEquals(ExplorationSource.GREEDY, decision.source());
+            assertEquals(4, decision.nTiedAtMax());
         }
     }
 
@@ -371,10 +371,10 @@ class ArbiterTest {
         int thompson = 0;
         int greedy = 0;
         for (int i = 0; i < 200; i++) {
-            ArbitrationDecision d = arbiter.decide(TWO_CANDIDATES, H, HUNGER);
-            boolean below = d.chosenEstimate().qValue() < d.bestEstimate().qValue();
-            assertEquals(below ? ExplorationSource.THOMPSON : ExplorationSource.GREEDY, d.source());
-            assertEquals(1, d.nTiedAtMax());
+            ArbitrationDecision decision = arbiter.decide(TWO_CANDIDATES, H, HUNGER);
+            boolean below = decision.chosenEstimate().qValue() < decision.bestEstimate().qValue();
+            assertEquals(below ? ExplorationSource.THOMPSON : ExplorationSource.GREEDY, decision.source());
+            assertEquals(1, decision.nTiedAtMax());
             if (below) {
                 thompson++;
             } else {
@@ -413,31 +413,31 @@ class ArbiterTest {
 
     @Test
     void bestAndRunnerUpAreTheTwoHighestQAndAreDistinctFromTheChosenWhenTheDrawMissesTheBest() {
-        OperantEstimator e = trained(Map.of(
+        OperantEstimator estimator = trained(Map.of(
                 ActionType.EAT, new double[] {0.4},        // Q = 0.2
                 ActionType.AVOID, new double[] {2.0},      // Q = 1.0
                 ActionType.APPROACH, new double[] {1.0})); // Q = 0.5
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID), on(ActionType.APPROACH));
-        List<Estimate> est = e.estimate(cands, H, HUNGER);
+        List<Estimate> est = estimator.estimate(cands, H, HUNGER);
         assertEquals(0.2, est.get(0).qValue(), TOL);
         // Seed 7 was found once (a scan outside the test) to draw the lowest-Q candidate: chosen, best and runner-up
         // all differ. The assertions check that outcome, so a change of the draw order fails here, not silently.
-        ArbitrationDecision d = new Arbiter(List.of(operant(e)), new Params(0.8, 0.0, 1.0), new Random(7L))
+        ArbitrationDecision decision = new Arbiter(List.of(operant(estimator)), new Params(0.8, 0.0, 1.0), new Random(7L))
                 .decide(cands, H, HUNGER);
-        assertEquals(0, d.chosenIndex(), "seed 7 draws the lowest-Q candidate");
-        assertEquals(est.get(0), d.chosenEstimate());
-        assertEquals(est.get(1), d.bestEstimate());
-        assertEquals(est.get(2), d.runnerUpEstimate());
-        assertEquals(ExplorationSource.THOMPSON, d.source());
+        assertEquals(0, decision.chosenIndex(), "seed 7 draws the lowest-Q candidate");
+        assertEquals(est.get(0), decision.chosenEstimate());
+        assertEquals(est.get(1), decision.bestEstimate());
+        assertEquals(est.get(2), decision.runnerUpEstimate());
+        assertEquals(ExplorationSource.THOMPSON, decision.source());
     }
 
     @Test
     void aSingleCandidateIsItsOwnBestWithNoRunnerUpAndNoTie() {
-        ArbitrationDecision d = new Arbiter(List.of(operant(TWO)), Params.defaults(), new Random(9))
+        ArbitrationDecision decision = new Arbiter(List.of(operant(TWO)), Params.defaults(), new Random(9))
                 .decide(List.of(on(ActionType.EAT)), H, HUNGER);
-        assertEquals(d.chosenEstimate(), d.bestEstimate());
-        assertNull(d.runnerUpEstimate());
-        assertEquals(1, d.nTiedAtMax());
+        assertEquals(decision.chosenEstimate(), decision.bestEstimate());
+        assertNull(decision.runnerUpEstimate());
+        assertEquals(1, decision.nTiedAtMax());
     }
 
     @Test
@@ -446,14 +446,14 @@ class ArbiterTest {
         OperantEstimator untrained = new OperantEstimator(1.0);
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID));
 
-        ArbitrationDecision d = new Arbiter(
+        ArbitrationDecision decision = new Arbiter(
                 List.of(new Controller(ControllerType.EPISODIC, untrained), operant(decisive)),
                 Params.defaults(), new Random(1)).decide(cands, H, HUNGER);
 
-        assertEquals(List.of(ControllerType.EPISODIC, ControllerType.OPERANT), consulted(d));
-        assertEquals(untrained.estimate(cands, H, HUNGER), d.consultations().get(0).estimates());
-        assertEquals(decisive.estimate(cands, H, HUNGER), d.consultations().get(1).estimates());
-        assertEquals(ControllerType.OPERANT, d.decidingController());
+        assertEquals(List.of(ControllerType.EPISODIC, ControllerType.OPERANT), consulted(decision));
+        assertEquals(untrained.estimate(cands, H, HUNGER), decision.consultations().get(0).estimates());
+        assertEquals(decisive.estimate(cands, H, HUNGER), decision.consultations().get(1).estimates());
+        assertEquals(ControllerType.OPERANT, decision.decidingController());
     }
 
     @Test
@@ -462,10 +462,10 @@ class ArbiterTest {
         OperantEstimator other = new OperantEstimator(1.0);
         List<Action> cands = List.of(on(ActionType.EAT), on(ActionType.AVOID));
 
-        ArbitrationDecision d = new Arbiter(List.of(operant(decisive), new Controller(ControllerType.EPISODIC, other)),
+        ArbitrationDecision decision = new Arbiter(List.of(operant(decisive), new Controller(ControllerType.EPISODIC, other)),
                 Params.defaults(), new Random(1)).decide(cands, H, HUNGER);
-        assertEquals(List.of(ControllerType.OPERANT), consulted(d));
-        assertEquals(ControllerType.EPISODIC, d.mostExpensiveAffordable());
+        assertEquals(List.of(ControllerType.OPERANT), consulted(decision));
+        assertEquals(ControllerType.EPISODIC, decision.mostExpensiveAffordable());
 
         ArbitrationDecision single = new Arbiter(List.of(operant(decisive)), Params.defaults(), new Random(1))
                 .decide(cands, H, HUNGER);
@@ -501,7 +501,7 @@ class ArbiterTest {
         assertThrows(IllegalArgumentException.class, () -> new Arbiter(null, Params.defaults(), new Random(1)));
     }
 
-    private static List<ControllerType> consulted(ArbitrationDecision d) {
-        return d.consultations().stream().map(ArbitrationDecision.Consultation::controller).toList();
+    private static List<ControllerType> consulted(ArbitrationDecision decision) {
+        return decision.consultations().stream().map(ArbitrationDecision.Consultation::controller).toList();
     }
 }
