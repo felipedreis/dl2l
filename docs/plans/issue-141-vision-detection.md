@@ -1,6 +1,7 @@
 # Issue #141: vision and smell detection test the cone edge only; query box flipped
 
-Plan written before any code change. Evidence: `docs/investigations/a6_perception_vanishing.md`.
+Plan written before any code change, revised the same day when the researcher dropped the legacy
+switch (see "No legacy switch"). Evidence: `docs/investigations/a6_perception_vanishing.md`.
 
 ## What the code does today (re-checked on this branch)
 
@@ -36,86 +37,83 @@ radius 150, centred on the gaze bearing, with the current opening. It is in the 
 any part of its body overlaps the smell disk. Reasons:
 1. The old test already counts body overlap at the edges (an object straddling the edge is
    reported); the old fruit-smell test is already circle-circle overlap. "Any overlap" is the one
-   definition that contains the old reports as a subset and keeps smell for fruits unchanged.
+   definition that contains the old reports and keeps smell for fruits unchanged.
 2. The issue asks for objects that only cross the edge to remain reported; a centre-in-sector rule
    would drop them.
 3. The 10-segment arc polygon of the old test lies inside the true arc, so every object the old test
-   reports (given the box let it through) also overlaps the true sector: corrected is a superset of
-   legacy. A unit test checks this.
+   reports also overlaps the true sector: the fixed test reports a superset. A unit test checks this.
 
 ## The fix
 
 New code in `physics/`:
-- `PerceptionSector` (record: centre, radius, gaze bearing in degrees in world coordinates,
-  opening in degrees; opening >= 360 means a full disk). Methods: `containsPoint`,
-  `overlapsCircle(cx, cy, r)` (distance from the centre to the sector <= r; distance = 0 inside,
-  otherwise the minimum of the distances to the two radii and to the arc), `overlapsPolygon(xy[])`
-  (a vertex inside the sector, the apex inside the polygon, or a polygon edge crossing a radius or
-  the arc), `overlaps(Shape)` and `boundingBox()` (exact axis-aligned box of the sector: apex, both
-  arc ends and every axis direction inside the angular span). Built from an `Arc` with
-  `PerceptionSector.of(Arc)` (gaze bearing = -(startAngle + opening/2)) and from the smell `Circle`
-  with `PerceptionSector.disk(Circle)`.
-- `PerceptionGeometry` enum, the setting:
-  - `SECTOR` (default): candidates = centres inside the union of the vision-sector box, the smell
-    disk box and the old 65-px square, grown by the largest object radius (`WorldObjects` max of
-    `FruitType`/`PlantType` radii, 15), so every object whose body overlaps a field is a candidate
-    whatever the gaze; vision and smell use `PerceptionSector.overlaps`.
-  - `LEGACY_EDGE_CROSSING`: today's `getBoundingBox()` and `intersects` calls, unchanged.
-  - Body and mouth tests are the same call in both modes.
-- `CollisionDetectorActor` calls `settings.getPerceptionGeometry()` for the candidate area and for
-  the vision/smell tests.
+- `PerceptionSector` (record: centre, radius, gaze bearing in degrees in world coordinates, opening in
+  degrees; opening >= 360 means a full disk). Methods: `containsPoint`, `overlapsCircle(cx, cy, r)`
+  (distance from the centre to the sector <= r; the distance is 0 inside, otherwise the minimum of the
+  distances to the two radii and to the arc), `overlapsPolygon(xy[])` (a vertex inside the sector, the apex
+  inside the polygon, or a polygon edge crossing a radius or the arc), `overlaps(Shape)` and
+  `boundingBox()` (exact axis-aligned box: apex, both arc ends and every axis direction inside the angular
+  span). Built from an `Arc` with `PerceptionSector.of(Arc)` (gaze bearing = -(startAngle + opening/2)) and
+  from the smell `Circle` with `PerceptionSector.disk(Circle)`.
+- `CreatureGeometry.getBoundingBox()` is replaced: the union of the vision-sector box, the smell-disk box
+  and the body/mouth reach, grown by the largest object radius (15, GREEN_APPLE; a named constant computed
+  from `FruitType`/`PlantType`), so every object whose body overlaps a field has its centre in the box,
+  whatever the gaze. New `CreatureGeometry.sees(object)` / `smells(object)` use `PerceptionSector`.
+- The detector's per-candidate loop moves into `ObjectDetection.detect(creature, tree)` (one record per
+  candidate: touched / seen / mouthed / smelt), so the tests run the detector's exact path. Body and mouth
+  keep slick's `intersects` (touch unchanged).
+- The old quadrant rectangles and the edge-crossing calls for vision and smell are deleted.
 
-## Setting (reproducibility)
+## No legacy switch (researcher's decision, 2026-12-17)
 
-`simulation.perceptionGeometry = "sector"` (default, also written into `src/main/resources/simulation.conf`)
-or `"legacyEdgeCrossing"`, parsed in `Simulation.java` into the `PerceptionGeometry` enum
-(`getPerceptionGeometry()`), unknown values rejected. It is a world/physics setting, not a learning
-one, so it sits at `simulation.*` like `reposition`, not under `learningSettings`. The detector already
-receives the `Simulation` object, so nothing else has to carry it.
+The old behaviour is a bug and is not kept: no setting, no legacy code path. Old results are reproducible
+only from git history. **Every experiment run before this fix used the faulty perception**: the
+edge-crossing vision test is in the original code (imported in `3dc1cec`, 2022) and the quadrant box since
+`9922ac2` (2025-01). That is every spec in `experiments/` (p79, p84, p97, p100-p117 including the arbiter
+ladder and Kalman, rotten_fruit, memory_vs_wm, a6_collect/approach/planner/shadow, the perception-log
+pilot, smoke and the CI benchmark). `docs/research-diary.md` names the last commit with the faulty detection
+(the parent of the fix commit on this branch; `ca89ec0` is the last faulty commit on `feature/a6-planner`).
+Tests that encoded the old rectangles (`CreatureGeometryTest`) are replaced by correct ones.
 
-**Effect of the default change:** every existing `simulations/*.conf` and every `experiments/*.yml` that
-does not set the key runs with the corrected detection from this commit on: all arbiter A0-A5 arms,
-p84/p97/p117 (Kalman), the a6 collection and planner confs, everything. To reproduce an earlier result
-add `simulation.perceptionGeometry = "legacyEdgeCrossing"` to a copy of its conf (existing confs are
-not edited here). Old images (tags before this change) keep the old behaviour anyway.
+## Commit order
+
+1. plan; 2. logging (adds `PerceptionSector`, used only to log the analytic in-cone set; detection
+unchanged); 3. the detector loop moved unchanged into `ObjectDetection` + the new tests (red); 4. the fix
+(deletes the old code, replaces the old tests); 5. docs and diary. The before/after runs use commit 3 (old
+detection, with the log) checked out in a scratch worktree, and commit 4.
 
 ## Tests (written first, run red on the old code)
 
-- `PerceptionSectorTest`: an analytic point-in-sector check written in the test (angle within half
-  the opening of the gaze, distance within the radius), compared against the detector's vision and
-  smell decisions through `PerceptionGeometry.SECTOR`, for creature positions, the 8 gaze directions
-  (axes and diagonals) plus off-axis ones, openings 50/100/150 and the smell radius; thousands of
-  sampled points: every point-like object analytically inside must be reported; objects whose body is
-  clearly outside (distance to the sector > radius + 1) must not; objects whose body only crosses the
-  edge must be reported; triangles (plants) and circles (fruits); y-flip cases (gaze up/down).
-- Candidate-area test: every object overlapping a field has its centre in the candidate box, every gaze.
-- A test that runs the same sampled scenes through the detector actor path (`CollisionDetectorActor`
-  logic factored into a static `detect(...)` helper that returns which stimuli would be sent),
-  fails on the old path.
-- Legacy: `CreatureGeometryTest`'s rectangle tests move under `LEGACY_EDGE_CROSSING` (they call the
-  legacy candidate area), plus a test that the legacy mode still misses an object at the centre of
-  the cone (the old behaviour, pinned) and a superset test (legacy reports imply sector reports).
-- Settings: parsing default/explicit/invalid value.
+- `ObjectDetectionTest`: an analytic point-in-sector check and an analytic distance-to-sector written in the
+  test, compared with `ObjectDetection.detect` on a real `QuadTree` (candidate query + per-object test), for
+  2 creature positions, 10 gazes (4 axes, 4 diagonals, 2 off-axis) and openings 50/100/150, plus the smell
+  radius; thousands of placements: every object whose centre is analytically inside is reported; objects
+  whose body is clearly outside (more than body radius + 1 px from the field) are not; fruits whose body only
+  crosses the edge are reported; plants (triangles) and fruits; far objects straight up/down (the y-flip);
+  everything slick's edge-crossing test reports is still reported (superset); touch and mouth unchanged.
+- `PerceptionSectorTest`: the analytic class alone (containment, distances, bounding box for every gaze).
+- `CreatureGeometryTest`: the quadrant-rectangle tests are replaced by "the box contains the whole cone and
+  smell disk, grown by the largest object radius", for every gaze.
 
 ## Logging (off by default; under `transitionLoggingEnabled`)
 
-Per tick, a `perception_queries` row: creature, query tick (a counter in `CreatureActor`), decision
-cycle at send (`memory.currentDecisionCycle()`), position, gaze bearing, start angle, opening, eye open
-(opening >= 50), smell radius, geometry mode, and the ids the detector reported for vision and smell,
-and, computed over all objects in the world, the ids whose body overlaps the cone / smell disk.
-Path: `CreaturePositioningAttr` carries the query tick and the cycle (additive fields); the detector,
-only when the simulation's `transitionLoggingEnabled` is on, sends one `DetectorReport` stimulus to the
-Eye after the per-object stimuli of that query (same sender, same receiver: ordered); the Eye persists
-it (the Eye ignores unknown stimuli today, and the report changes no perception). Follows the
-`decision_percepts` pattern: state class, `TableSchemas`, `tables.py`, golden/round-trip tests.
+Per tick, a `perception_queries` row: creature, query tick (a counter in `CreatureActor`), decision cycle at
+send (`memory.currentDecisionCycle()`), position, gaze bearing, start angle, opening, eye open (opening >= 50),
+smell radius, the ids the detector reported for vision and for smell, and, computed over all objects in the
+world, the ids whose body overlaps the cone / the smell disk (the analytic truth, via `PerceptionSector`).
+Path: `CreaturePositioningAttr` carries the query tick and the cycle (additive fields); the detector, only
+when the simulation's `transitionLoggingEnabled` is on, sends one `DetectorReport` stimulus to the Eye after
+the per-object stimuli of that query (same sender and receiver: ordered); the Eye persists it (it ignores
+unknown stimuli today, and the report changes no perception). Follows the `decision_percepts` pattern:
+state class, `TableSchemas`, `tables.py`, golden/round-trip tests.
 
 ## Debugging runs (not experiments; one at a time, <= 10 min, 1 creature, no upload)
 
-Conf `simulations/issue141_<mode>.conf` = `a6_collect_mid.conf` (standard creature, transition log on)
-with one creature, a 6-minute cap and `perceptionGeometry` set; specs `experiments/issue141_legacy.yml`
-and `experiments/issue141_sector.yml`, same seed, `upload: {enabled: false}`, data in
-`ml/data_issue141_<mode>`. Measures, with a script `analysis/diagnostics/issue141_perception_checks.py`:
+Conf `simulations/issue141_perception.conf` = `a6_collect_mid.conf` (standard creature, transition log on)
+with one creature and a 6-minute cap; specs `experiments/issue141_before.yml` (run from a scratch worktree at
+commit 3, old detection) and `experiments/issue141_after.yml` (this branch, fixed), same seed,
+`upload: {enabled: false}`, data in `ml/data_issue141_before` / `ml/data_issue141_after`. Measures, with
+`analysis/diagnostics/issue141_perception_checks.py`:
 1. share of in-cone objects (body overlap, eye open) that the detector reported, per query;
 2. share of SEEING entries of cycle t seen again at t+1 (`decision_percepts`; investigation: 28%);
-3. lag: for which k the ids reported for the query sent at decision cycle c best match the SEEING
-   entries of cycle c+k (expected k = 2 in this numbering, reported, not changed).
+3. lag: for which k the ids reported for the query sent at decision cycle c best match the SEEING entries of
+   cycle c+k (expected 2 in the investigation's numbering; reported, not changed).
