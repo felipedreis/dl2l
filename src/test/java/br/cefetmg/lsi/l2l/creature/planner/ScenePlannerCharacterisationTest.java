@@ -149,9 +149,9 @@ class ScenePlannerCharacterisationTest {
             return;
         }
         String golden;
-        try (InputStream in = getClass().getResourceAsStream(GOLDEN)) {
-            Assumptions.assumeTrue(in != null, "no golden output recorded");
-            golden = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        try (InputStream goldenStream = getClass().getResourceAsStream(GOLDEN)) {
+            Assumptions.assumeTrue(goldenStream != null, "no golden output recorded");
+            golden = new String(goldenStream.readAllBytes(), StandardCharsets.UTF_8);
         }
         String recordedOn = golden.lines().findFirst().orElse("");
         Assumptions.assumeTrue(recordedOn.equals("# platform: " + platform()),

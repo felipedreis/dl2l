@@ -47,7 +47,7 @@ final class PredictionComparison {
     /** The first candidate that is the object in {@code slot}, null when it is no longer seen. */
     private static Perception observedNow(SceneState start, int slot, List<Perception> candidates) {
         for (Perception candidate : candidates) {
-            if (start.objects.id()[slot] != null && start.objects.id()[slot].equals(candidate.id)) return candidate;
+            if (start.objects.objectId()[slot] != null && start.objects.objectId()[slot].equals(candidate.id)) return candidate;
         }
         return null;
     }

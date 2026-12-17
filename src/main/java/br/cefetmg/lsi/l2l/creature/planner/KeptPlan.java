@@ -22,7 +22,7 @@ final class KeptPlan {
         List<PlanNode> path = PlanChoice.pathTo(leaf);
         for (int stepIndex = 1; stepIndex < path.size(); stepIndex++) {
             PlanNode step = path.get(stepIndex);
-            steps.addLast(new PlanStep(SceneEncoding.ACTIONS.get(step.actionIndex()), start.objects.id()[step.slot()],
+            steps.addLast(new PlanStep(SceneEncoding.ACTIONS.get(step.actionIndex()), start.objects.objectId()[step.slot()],
                     path.get(stepIndex - 1).scene()));
         }
     }

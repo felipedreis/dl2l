@@ -100,8 +100,8 @@ public final class ScenePlanner implements AutoCloseable {
                 if (keptStep != null) return keptStep;
             }
             return newPlan(cycle, candidates, levels);
-        } catch (RuntimeException e) {
-            switchOff(e);
+        } catch (RuntimeException failure) {
+            switchOff(failure);
             return null;
         }
     }
@@ -112,8 +112,8 @@ public final class ScenePlanner implements AutoCloseable {
         try {
             MadePlan made = makePlan(cycle, candidates, levels);
             return made == null ? null : made.plan();
-        } catch (RuntimeException e) {
-            switchOff(e);
+        } catch (RuntimeException failure) {
+            switchOff(failure);
             return null;
         }
     }

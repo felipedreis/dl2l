@@ -12,10 +12,10 @@ import br.cefetmg.lsi.l2l.world.WorldObjectType;
  * @param count         slots in use
  * @param typeIndex     the model's type index of each slot's object ({@link SceneEncoding#TYPE_NAMES})
  * @param objectType    each slot's object type, for the affordance rules
- * @param id            each slot's object id, to find it again in a later cycle's candidate set
+ * @param objectId      each slot's object id, to find it again in a later cycle's candidate set
  * @param candidateRank the rank in the cycle's candidate set each slot came from
  */
-record SceneObjects(int count, int[] typeIndex, WorldObjectType[] objectType, SequentialId[] id, int[] candidateRank) {
+record SceneObjects(int count, int[] typeIndex, WorldObjectType[] objectType, SequentialId[] objectId, int[] candidateRank) {
 
     /** True for the creature's own entry, which the models leave unchanged. */
     boolean isSelf(int slot) {

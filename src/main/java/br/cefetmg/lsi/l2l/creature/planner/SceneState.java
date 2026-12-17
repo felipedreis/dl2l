@@ -59,7 +59,7 @@ final class SceneState {
 
     /** The perception the creature would have of the object in {@code slot} in this scene, for its affordance rules. */
     Perception perceptionOf(int slot) {
-        return new Perception(objects.objectType()[slot], objects.id()[slot], distance[slot], Math.atan2(sine[slot], cosine[slot]));
+        return new Perception(objects.objectType()[slot], objects.objectId()[slot], distance[slot], Math.atan2(sine[slot], cosine[slot]));
     }
 
     /**
@@ -87,7 +87,7 @@ final class SceneState {
         Perception perception = candidates.get(candidateRank);
         objects.typeIndex()[slot] = encoded.typeIndex();
         objects.objectType()[slot] = perception.objectType.getOrElse(null);
-        objects.id()[slot] = perception.id;
+        objects.objectId()[slot] = perception.id;
         objects.candidateRank()[slot] = candidateRank;
         distance[slot] = encoded.distance();
         sine[slot] = encoded.sine();

@@ -56,8 +56,8 @@ final class SceneModelStep implements AutoCloseable {
     private ModelOutputs run(ModelBatch batch) {
         try (NDManager manager = NDManager.newBaseManager()) {
             return ModelOutputs.of(predictor.predict(batch.toTensors(manager, windowed)));
-        } catch (TranslateException e) {
-            throw new IllegalStateException(e);
+        } catch (TranslateException failure) {
+            throw new IllegalStateException(failure);
         }
     }
 
