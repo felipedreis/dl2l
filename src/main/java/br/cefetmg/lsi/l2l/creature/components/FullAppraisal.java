@@ -188,7 +188,7 @@ public class FullAppraisal extends CreatureComponent {
         if (!shadowModels.isBlank()) {
             if (sceneExt == null) throw new IllegalStateException("sceneShadowModels is set but no SceneModelExtension was given");
             sceneShadow = new SceneShadow(sceneExt, id.key,
-                    Arrays.stream(shadowModels.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList());
+                    Arrays.stream(shadowModels.split(",")).map(String::trim).filter(model -> !model.isEmpty()).toList());
         }
 
         if (learningSettings.getPlanner() != null) {
@@ -388,11 +388,11 @@ public class FullAppraisal extends CreatureComponent {
 
     /** Issue #110: drive levels in {@link FocusTracker#DRIVES} order; a drive missing from the map is at H*. */
     private static double[] levelVector(Map<String, Double> levels) {
-        double[] h = new double[FocusTracker.DRIVES.size()];
-        for (int i = 0; i < h.length; i++) {
-            h[i] = levels.getOrDefault(FocusTracker.DRIVES.get(i), Constants.MIN_AROUSAL_LEVEL);
+        double[] driveLevels = new double[FocusTracker.DRIVES.size()];
+        for (int i = 0; i < driveLevels.length; i++) {
+            driveLevels[i] = levels.getOrDefault(FocusTracker.DRIVES.get(i), Constants.MIN_AROUSAL_LEVEL);
         }
-        return h;
+        return driveLevels;
     }
 
     /**
@@ -409,7 +409,7 @@ public class FullAppraisal extends CreatureComponent {
         // persisted arbitration decision. Null outside the arbiter mode, which requires the focus tracker
         // (LearningSettings: ARBITER requires the operant estimator, which requires focalDriveEnabled).
         cycleExecuted = cycleDecision == null ? null
-                : ExecutedEstimate.of(cycleDecision, action, a -> arbiterSelection.valueOf(a, cycleContext));
+                : ExecutedEstimate.of(cycleDecision, action, candidate -> arbiterSelection.valueOf(candidate, cycleContext));
         // The decision cycle is read from the memory system, the value DecisionRecord and episode_return.step_cycle
         // carry, so the row's cycle is the join key by construction and not by two counters staying equal.
         int cycle = (int) memorySystem.currentDecisionCycle();
@@ -484,8 +484,8 @@ public class FullAppraisal extends CreatureComponent {
     }
 
     private Action enforceApproachCommitment(Action action) {
-        double p = learningSettings.getApproachCommitment();
-        if (p <= 0.0) {
+        double commitment = learningSettings.getApproachCommitment();
+        if (commitment <= 0.0) {
             return action;
         }
         if (committedTarget != null) {
@@ -503,7 +503,7 @@ public class FullAppraisal extends CreatureComponent {
             committedTarget = null;
             commitCyclesLeft = 0;
         }
-        if (action.type == ActionType.APPROACH && action.perception.id != null && commitRandom.nextDouble() < p) {
+        if (action.type == ActionType.APPROACH && action.perception.id != null && commitRandom.nextDouble() < commitment) {
             committedTarget = action.perception.id;
             commitCyclesLeft = learningSettings.getApproachCommitmentMaxCycles() - 1;
         }
@@ -608,7 +608,7 @@ public class FullAppraisal extends CreatureComponent {
         }
         if (sceneShadow != null && cycleLevels != null) {
             batch.addAll(sceneShadow.predict(cycleDecisionCycle, emotional.getPerceptions(), cycleLevels,
-                    p -> actionsForPerception(p).stream().map(a -> a.type).toList()));
+                    perception -> actionsForPerception(perception).stream().map(perceptionAction -> perceptionAction.type).toList()));
             sceneShadow.record(cycleDecisionCycle, action.type, cycleLevels);
         }
         persist(batch.toArray(new PersistenceState[0]));
@@ -633,14 +633,14 @@ public class FullAppraisal extends CreatureComponent {
                 action.getTarget() != null ? action.getTarget().name() : null,
                 action.perception.id, cycleLevels, focalDrive, executedRank));
         for (int rank = 0; rank < candidates.size(); rank++) {
-            Perception c = candidates.get(rank);
-            WorldObjectType type = c.objectType.getOrElse(null);
+            Perception candidate = candidates.get(rank);
+            WorldObjectType type = candidate.objectType.getOrElse(null);
             // Contact as EngramKeyEncoder derives it: not the creature itself, and within the object's contact distance.
-            boolean contact = type != null && !(type instanceof Self) && c.distance <= contactDistance(type);
+            boolean contact = type != null && !(type instanceof Self) && candidate.distance <= contactDistance(type);
             batch.add(new DecisionPerceptState(id.key, cycle, rank,
-                    c.id != null ? c.id.key : null, c.id != null ? c.id.sequential : null,
-                    type != null ? type.name() : null, c.distance, c.angle, contact,
-                    c.state != null ? c.state.name() : null));
+                    candidate.id != null ? candidate.id.key : null, candidate.id != null ? candidate.id.sequential : null,
+                    type != null ? type.name() : null, candidate.distance, candidate.angle, contact,
+                    candidate.state != null ? candidate.state.name() : null));
         }
     }
 
@@ -651,12 +651,12 @@ public class FullAppraisal extends CreatureComponent {
      */
     private void persistMemoryDecision() {
         if (memoryFilter == null) return;
-        memoryFilter.takeLastDecision().ifPresent(d -> persist(new MemoryDecisionState(
+        memoryFilter.takeLastDecision().ifPresent(decision -> persist(new MemoryDecisionState(
                 id.key, memoryDecisionSeq++, System.currentTimeMillis(),
                 memorySystem.currentDecisionCycle(),
-                d.engramWindow(), d.candidates(), d.objects(), d.scored(), d.returned(),
-                d.winningScore(), d.runnerUpScore(), d.decided(),
-                d.objectType(), d.target())));
+                decision.engramWindow(), decision.candidates(), decision.objects(), decision.scored(), decision.returned(),
+                decision.winningScore(), decision.runnerUpScore(), decision.decided(),
+                decision.objectType(), decision.target())));
     }
 
     private static final class SleepEpisode {
@@ -835,7 +835,7 @@ public class FullAppraisal extends CreatureComponent {
             actions.addAll(actionsForPerception(perception));
         }
         if (learningSettings.isOrexinEnabled() && orexinTonic >= Constants.OREXIN_SLEEP_GATE_THRESHOLD) {
-            actions.removeIf(a -> a.type == ActionType.SLEEP);
+            actions.removeIf(candidate -> candidate.type == ActionType.SLEEP);
         }
         return actions;
     }
@@ -903,7 +903,7 @@ public class FullAppraisal extends CreatureComponent {
     }
 
     /** The paper's arbiter parameters with the configured theta (default 0.8, so every existing configuration is unchanged). */
-    private static Arbiter.Params withThetaEpsilon(Arbiter.Params p, double theta, double epsilon) {
-        return new Arbiter.Params(theta, epsilon, p.tau(), p.noveltyScale());
+    private static Arbiter.Params withThetaEpsilon(Arbiter.Params params, double theta, double epsilon) {
+        return new Arbiter.Params(theta, epsilon, params.tau(), params.noveltyScale());
     }
 }

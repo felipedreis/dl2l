@@ -42,14 +42,14 @@ public class EmotionalSystemActor implements EmotionalSystem {
     @Override
     public void regulateAll(double delta) {
         simpleEmotions.stream()
-                .filter(e -> ACTIVE.contains(e.getName()))
-                .forEach(e -> e.setLevel(e.getLevel() + delta));
+                .filter(emotion -> ACTIVE.contains(emotion.getName()))
+                .forEach(emotion -> emotion.setLevel(emotion.getLevel() + delta));
     }
 
     @Override
     public Emotion regulate(String emotion, double delta) {
         Emotion regulated = simpleEmotions.stream()
-                .filter(e -> e.getName().equals(emotion))
+                .filter(existing -> existing.getName().equals(emotion))
                 .findFirst()
                 .get();
         regulated.setLevel(regulated.getLevel() + delta);
@@ -59,7 +59,7 @@ public class EmotionalSystemActor implements EmotionalSystem {
     @Override
     public double getLevel(String emotion) {
         return simpleEmotions.stream()
-                .filter(e -> e.getName().equals(emotion))
+                .filter(existing -> existing.getName().equals(emotion))
                 .findFirst()
                 .get().getLevel();
     }
@@ -67,7 +67,7 @@ public class EmotionalSystemActor implements EmotionalSystem {
     @Override
     public Emotion getMaxArousal() {
         return simpleEmotions.stream()
-                .filter(e -> ACTIVE.contains(e.getName()))
+                .filter(emotion -> ACTIVE.contains(emotion.getName()))
                 .max(Comparator.comparing(Emotion::getLevel))
                 .get();
     }
@@ -75,7 +75,7 @@ public class EmotionalSystemActor implements EmotionalSystem {
     @Override
     public Emotion getMaxDriveArousal() {
         return simpleEmotions.stream()
-                .filter(e -> DRIVES.contains(e.getName()))
+                .filter(emotion -> DRIVES.contains(emotion.getName()))
                 .max(Comparator.comparing(Emotion::getLevel))
                 .get();
     }

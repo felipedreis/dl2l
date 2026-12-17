@@ -42,11 +42,11 @@ public class Perception implements Serializable{
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Perception)) return false;
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof Perception)) return false;
 
-        Perception that = (Perception) o;
+        Perception that = (Perception) other;
 
         if (Double.compare(that.distance, distance) != 0) return false;
         if (Double.compare(that.angle, angle) != 0) return false;

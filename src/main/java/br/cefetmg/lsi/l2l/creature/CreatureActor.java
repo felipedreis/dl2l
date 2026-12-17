@@ -307,12 +307,12 @@ public class CreatureActor implements Creature {
      * ceiling, the others are unchanged.
      */
     private double[] lethalDeviation() {
-        double[] k = new double[FocusTracker.DRIVES.size()];
-        int i = FocusTracker.DRIVES.indexOf(emotionalSystem.getMaxDriveArousal().getName());
-        if (i >= 0) {
-            k[i] = Constants.MAX_AROUSAL_LEVEL;
+        double[] deviation = new double[FocusTracker.DRIVES.size()];
+        int dominant = FocusTracker.DRIVES.indexOf(emotionalSystem.getMaxDriveArousal().getName());
+        if (dominant >= 0) {
+            deviation[dominant] = Constants.MAX_AROUSAL_LEVEL;
         }
-        return k;
+        return deviation;
     }
 
     public void kill() {
@@ -330,8 +330,8 @@ public class CreatureActor implements Creature {
                 valuation.tell(
                         new CreatureDied((int) memory.currentDecisionCycle(), lethalDeviation()),
                         ActorRef.noSender());
-            } catch (RuntimeException e) {
-                logger.warning("Creature " + id + ": death close-out skipped: " + e);
+            } catch (RuntimeException exception) {
+                logger.warning("Creature " + id + ": death close-out skipped: " + exception);
             }
         }
 
@@ -492,23 +492,23 @@ public class CreatureActor implements Creature {
     // coalesce into the one positioning send the next tick makes - see
     // docs/plans/issue-79-decouple-biological-clock.md's Phase B section.
     public void  setPosition(Point point) {
-        double x, y;
+        double wrappedX, wrappedY;
 
         if (point.x > worldBoundaries.x)
-            x = 0;
+            wrappedX = 0;
         else if (point.x < 0)
-            x = worldBoundaries.x;
+            wrappedX = worldBoundaries.x;
         else
-            x = point.x;
+            wrappedX = point.x;
 
         if(point.y > worldBoundaries.y)
-            y = 0;
+            wrappedY = 0;
         else if (point.y < 0)
-            y = worldBoundaries.y;
+            wrappedY = worldBoundaries.y;
         else
-            y = point.y;
+            wrappedY = point.y;
 
-        this.position = new Point(x, y);
+        this.position = new Point(wrappedX, wrappedY);
     }
 
     public void setVisionFieldOpening(double opening) {

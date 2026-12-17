@@ -60,8 +60,8 @@ public abstract class CreatureComponent {
     private int persistBufferThreshold = persistBufferStatesFromEnv();
 
     private static int persistBufferStatesFromEnv() {
-        String v = System.getenv("DL2L_PERSIST_BUFFER_STATES");
-        return v != null ? Integer.parseInt(v) : 256;
+        String envValue = System.getenv("DL2L_PERSIST_BUFFER_STATES");
+        return envValue != null ? Integer.parseInt(envValue) : 256;
     }
 
     /**
@@ -111,8 +111,8 @@ public abstract class CreatureComponent {
         this.metricsExt = metricsExt;
         try {
             preStart();
-        } catch (Exception e) {
-            throw new RuntimeException("preStart failed for " + getClass().getSimpleName(), e);
+        } catch (Exception exception) {
+            throw new RuntimeException("preStart failed for " + getClass().getSimpleName(), exception);
         }
     }
 

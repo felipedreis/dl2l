@@ -29,11 +29,11 @@ public class Action {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Action)) return false;
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof Action)) return false;
 
-        Action action = (Action) o;
+        Action action = (Action) other;
 
         SequentialId objId = perception.id;
 
