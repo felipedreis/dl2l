@@ -22,6 +22,7 @@ public class DecisionStepState implements PersistenceState {
     private final Long targetSequential;
     private final double[] h;
     private final String focalDrive;
+    private final int targetRank;
 
     /**
      * @param target the executed action's target, {@code null} when the action has none
@@ -29,6 +30,12 @@ public class DecisionStepState implements PersistenceState {
      */
     public DecisionStepState(long creatureKey, long cycle, String action, String objectType, SequentialId target,
                              double[] h, String focalDrive) {
+        this(creatureKey, cycle, action, objectType, target, h, focalDrive, -1);
+    }
+
+    /** @param targetRank the rank, in this cycle's {@code decision_percepts}, of the entry the executed act used; -1 when unknown */
+    public DecisionStepState(long creatureKey, long cycle, String action, String objectType, SequentialId target,
+                             double[] h, String focalDrive, int targetRank) {
         if (h == null || h.length != 4) {
             throw new IllegalArgumentException("h must have four drive levels");
         }
@@ -40,6 +47,7 @@ public class DecisionStepState implements PersistenceState {
         this.targetSequential = target == null ? null : target.sequential;
         this.h = h.clone();
         this.focalDrive = focalDrive;
+        this.targetRank = targetRank;
     }
 
     public UUID getId() { return id; }
@@ -51,4 +59,5 @@ public class DecisionStepState implements PersistenceState {
     public Long getTargetSequential() { return targetSequential; }
     public double getH(int i) { return h[i]; }
     public String getFocalDrive() { return focalDrive; }
+    public int getTargetRank() { return targetRank; }
 }

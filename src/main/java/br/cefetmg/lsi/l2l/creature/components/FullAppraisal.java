@@ -619,10 +619,14 @@ public class FullAppraisal extends CreatureComponent {
      */
     private void transitionRows(EmotionalStimulus emotional, Action action, List<PersistenceState> batch) {
         long cycle = cycleDecisionCycle;
+        List<Perception> candidates = emotional.getPerceptions();
+        int executedRank = -1;   // the entry of the candidate set the executed act used (the same object, not an equal one)
+        for (int i = 0; i < candidates.size(); i++) {
+            if (candidates.get(i) == action.perception) { executedRank = i; break; }
+        }
         batch.add(new DecisionStepState(id.key, cycle, action.type.name(),
                 action.getTarget() != null ? action.getTarget().name() : null,
-                action.perception.id, cycleLevels, focalDrive));
-        List<Perception> candidates = emotional.getPerceptions();
+                action.perception.id, cycleLevels, focalDrive, executedRank));
         for (int rank = 0; rank < candidates.size(); rank++) {
             Perception c = candidates.get(rank);
             WorldObjectType type = c.objectType.getOrElse(null);
@@ -630,7 +634,8 @@ public class FullAppraisal extends CreatureComponent {
             boolean contact = type != null && !(type instanceof Self) && c.distance <= contactDistance(type);
             batch.add(new DecisionPerceptState(id.key, cycle, rank,
                     c.id != null ? c.id.key : null, c.id != null ? c.id.sequential : null,
-                    type != null ? type.name() : null, c.distance, c.angle, contact));
+                    type != null ? type.name() : null, c.distance, c.angle, contact,
+                    c.state != null ? c.state.name() : null));
         }
     }
 

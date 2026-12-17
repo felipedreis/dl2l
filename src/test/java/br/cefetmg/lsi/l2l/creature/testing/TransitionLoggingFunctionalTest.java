@@ -109,6 +109,24 @@ class TransitionLoggingFunctionalTest {
     }
 
     @Test
+    void theExecutedEntryAndTheSenseOfEveryEntryAreLogged() {
+        TestingHarness h = harness(true);
+        run(h);
+        List<DecisionStepState> steps = h.bdSink().ofType(DecisionStepState.class);
+        Map<Long, List<DecisionPerceptState>> byCycle = h.bdSink().ofType(DecisionPerceptState.class).stream()
+                .collect(Collectors.groupingBy(DecisionPerceptState::getCycle));
+        assertFalse(steps.isEmpty());
+        for (DecisionStepState s : steps) {
+            DecisionPerceptState entry = byCycle.get(s.getCycle()).stream().filter(p -> p.getRank() == s.getTargetRank()).findFirst().orElse(null);
+            assertNotNull(entry, "target_rank points at an entry of the candidate set, cycle " + s.getCycle());
+            assertEquals(s.getTargetKey(), entry.getObjectKey(), "the entry is the executed act's object");
+        }
+        for (List<DecisionPerceptState> rows : byCycle.values()) {
+            for (DecisionPerceptState p : rows) assertEquals("SEEING", p.getSense(), "stimuli injected as luminous are seen");
+        }
+    }
+
+    @Test
     void cycleOutcomesEqualTheNonBaselineDriveOutcomesOverTheRun() {
         TestingHarness h = harness(true);
         run(h);

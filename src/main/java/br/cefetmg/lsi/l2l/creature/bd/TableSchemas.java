@@ -484,7 +484,8 @@ public final class TableSchemas {
                 col("h_sleep", ColType.DOUBLE, (DecisionStepState s) -> s.getH(1)),
                 col("h_pain", ColType.DOUBLE, (DecisionStepState s) -> s.getH(2)),
                 col("h_tedium", ColType.DOUBLE, (DecisionStepState s) -> s.getH(3)),
-                col("focal_drive", ColType.STRING, DecisionStepState::getFocalDrive))));
+                col("focal_drive", ColType.STRING, DecisionStepState::getFocalDrive),
+                col("target_rank", ColType.INT32, DecisionStepState::getTargetRank))));
 
         all.add(table("cycle_outcomes", CycleOutcomeState.class, CycleOutcomeState::getId, List.of(
                 col("creature_key", ColType.INT64, CycleOutcomeState::getCreatureKey),
@@ -503,7 +504,8 @@ public final class TableSchemas {
                 col("object_type", ColType.STRING, DecisionPerceptState::getObjectType),
                 col("distance", ColType.DOUBLE, DecisionPerceptState::getDistance),
                 col("angle", ColType.DOUBLE, DecisionPerceptState::getAngle),
-                col("contact", ColType.BOOLEAN, DecisionPerceptState::isContact))));
+                col("contact", ColType.BOOLEAN, DecisionPerceptState::isContact),
+                col("sense", ColType.STRING, DecisionPerceptState::getSense))));
 
         all.add(table("scene_predictions", ScenePredictionState.class, ScenePredictionState::getId, List.of(
                 col("creature_key", ColType.INT64, ScenePredictionState::getCreatureKey),

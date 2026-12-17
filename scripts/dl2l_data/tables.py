@@ -429,11 +429,12 @@ TABLES["episodic_engrams"] = (
 )
 
 # Plan A.3 (JEPA transition log): one row per decision cycle, every decision: the executed action and target, the four
-# drive levels at decision time (h_*) and the focal drive. Empty/absent unless transitionLoggingEnabled.
+# drive levels at decision time (h_*), the focal drive and the rank of the candidate-set entry the executed act used (target_rank, -1 unknown;
+# docs/experiments/a6_perception_log_recipe.md). Empty/absent unless transitionLoggingEnabled.
 TABLES["decision_steps"] = (
     """
     SELECT creature_key, cycle, action, object_type, target_key, target_sequential,
-           h_hunger, h_sleep, h_pain, h_tedium, focal_drive
+           h_hunger, h_sleep, h_pain, h_tedium, focal_drive, target_rank
     FROM data.decision_steps
     ORDER BY creature_key, cycle
     """,
@@ -455,7 +456,7 @@ TABLES["cycle_outcomes"] = (
 # cycle's arbitration_decisions row. Empty/absent unless transitionLoggingEnabled.
 TABLES["decision_percepts"] = (
     """
-    SELECT creature_key, cycle, rank, object_key, object_sequential, object_type, distance, angle, contact
+    SELECT creature_key, cycle, rank, object_key, object_sequential, object_type, distance, angle, contact, sense
     FROM data.decision_percepts
     ORDER BY creature_key, cycle, rank
     """,

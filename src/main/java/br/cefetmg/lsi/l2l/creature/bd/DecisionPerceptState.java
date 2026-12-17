@@ -21,9 +21,16 @@ public class DecisionPerceptState implements PersistenceState {
     private final double distance;
     private final double angle;
     private final boolean contact;
+    private final String sense;
 
     public DecisionPerceptState(long creatureKey, long cycle, int rank, Long objectKey, Long objectSequential,
                                 String objectType, double distance, double angle, boolean contact) {
+        this(creatureKey, cycle, rank, objectKey, objectSequential, objectType, distance, angle, contact, null);
+    }
+
+    /** @param sense SEEING, TOUCHING or SMELLING (the stimulus that made this entry); null for the self entry */
+    public DecisionPerceptState(long creatureKey, long cycle, int rank, Long objectKey, Long objectSequential,
+                                String objectType, double distance, double angle, boolean contact, String sense) {
         this.creatureKey = creatureKey;
         this.cycle = cycle;
         this.rank = rank;
@@ -33,6 +40,7 @@ public class DecisionPerceptState implements PersistenceState {
         this.distance = distance;
         this.angle = angle;
         this.contact = contact;
+        this.sense = sense;
     }
 
     public UUID getId() { return id; }
@@ -45,4 +53,5 @@ public class DecisionPerceptState implements PersistenceState {
     public double getDistance() { return distance; }
     public double getAngle() { return angle; }
     public boolean isContact() { return contact; }
+    public String getSense() { return sense; }
 }

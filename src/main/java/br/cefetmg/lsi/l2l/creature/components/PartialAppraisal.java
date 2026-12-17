@@ -263,7 +263,7 @@ public class PartialAppraisal extends CreatureComponent {
         List<Perception> perceptions = new ArrayList<>();
         for (ProprioceptiveStimulus ps : propStimuli) {
             perceptions.add(new Perception(ps.getObjectType(), ps.getTargetId(),
-                    ps.getDistance(), ps.getAngle()));
+                    ps.getDistance(), ps.getAngle(), ps.getState()));
         }
 
         if (perceptions.isEmpty()) {

@@ -130,13 +130,13 @@ class TableSchemasTest {
         t.put("episodic_engram", engram);
         // Plan A.3: the per-cycle transition log (only with transitionLoggingEnabled).
         t.put("decision_steps", List.of("creature_key", "cycle", "action", "object_type", "target_key",
-                "target_sequential", "h_hunger", "h_sleep", "h_pain", "h_tedium", "focal_drive"));
+                "target_sequential", "h_hunger", "h_sleep", "h_pain", "h_tedium", "focal_drive", "target_rank"));
         t.put("scene_predictions", List.of("creature_key", "cycle", "model", "action", "target_rank", "p_present", "d_dist", "d_sin", "d_cos",
                 "p_contact", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
         t.put("planner_values", List.of("creature_key", "cycle", "action", "target_rank", "q", "chosen", "plan_ms", "cached", "reason", "corr", "e_plan", "e_still"));
         t.put("cycle_outcomes", List.of("creature_key", "cycle", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
         t.put("decision_percepts", List.of("creature_key", "cycle", "rank", "object_key", "object_sequential",
-                "object_type", "distance", "angle", "contact"));
+                "object_type", "distance", "angle", "contact", "sense"));
         return t;
     }
 

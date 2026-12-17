@@ -26,12 +26,12 @@ class TransitionStateRoundTripTest {
     void transitionRowsRoundTripWithTheirNullsAndCycles(@TempDir Path tmp) throws Exception {
         SequentialId target = new SequentialId(42L);
         DecisionStepState eat = new DecisionStepState(7L, 4L, "EAT", "RED_APPLE", target,
-                new double[] {3.0, 0.5, 0.0, 0.25}, "HUNGER");
+                new double[] {3.0, 0.5, 0.0, 0.25}, "HUNGER", 1);
         DecisionStepState wander = new DecisionStepState(7L, 5L, "WANDER", null, null,
                 new double[] {2.5, 0.0, 0.0, 0.0}, null);
         CycleOutcomeState outcome = new CycleOutcomeState(7L, 4L, new double[] {-1.5, 0.0, 0.25, 0.0});
-        DecisionPerceptState near = new DecisionPerceptState(7L, 4L, 0, 42L, 43L, "RED_APPLE", 10.0, 0.0, true);
-        DecisionPerceptState far = new DecisionPerceptState(7L, 4L, 1, null, null, null, 120.0, -0.5, false);
+        DecisionPerceptState near = new DecisionPerceptState(7L, 4L, 0, 42L, 43L, "RED_APPLE", 10.0, 0.0, true, "TOUCHING");
+        DecisionPerceptState far = new DecisionPerceptState(7L, 4L, 1, null, null, null, 120.0, -0.5, false, null);
 
         ArrowIpcBackend backend = new ArrowIpcBackend(tmp, null, DEFAULT_LIMIT_MB, ArrowIpcBackend.DEFAULT_BATCH_ROWS,
                 CompressionUtil.CodecType.NO_COMPRESSION);
@@ -56,6 +56,7 @@ class TransitionStateRoundTripTest {
         assertNull(steps.get("target_key").get(1), "no target");
         assertEquals(0.25, (Double) steps.get("h_tedium").get(0), 0.0);
         assertEquals(2.5, (Double) steps.get("h_hunger").get(1), 0.0);
+        assertEquals(List.of(1, -1), steps.get("target_rank"), "the executed entry, -1 when unknown");
         assertEquals("HUNGER", steps.get("focal_drive").get(0));
         assertNull(steps.get("focal_drive").get(1), "no open episode");
 
@@ -71,6 +72,8 @@ class TransitionStateRoundTripTest {
         assertEquals(42L, percepts.get("object_key").get(0));
         assertNull(percepts.get("object_key").get(1), "no object id");
         assertNull(percepts.get("object_type").get(1));
+        assertEquals("TOUCHING", percepts.get("sense").get(0));
+        assertNull(percepts.get("sense").get(1), "no sense for the self entry");
         assertEquals(-0.5, (Double) percepts.get("angle").get(1), 0.0);
     }
 }

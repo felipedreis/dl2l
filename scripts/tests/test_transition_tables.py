@@ -23,7 +23,7 @@ SCHEMAS = {
         ("creature_key", pa.int64()), ("cycle", pa.int64()), ("action", pa.string()),
         ("object_type", pa.string()), ("target_key", pa.int64()), ("target_sequential", pa.int64()),
         ("h_hunger", pa.float64()), ("h_sleep", pa.float64()), ("h_pain", pa.float64()), ("h_tedium", pa.float64()),
-        ("focal_drive", pa.string()), ("id", pa.string()),
+        ("focal_drive", pa.string()), ("target_rank", pa.int32()), ("id", pa.string()),
     ]),
     "cycle_outcomes": pa.schema([
         ("creature_key", pa.int64()), ("cycle", pa.int64()),
@@ -33,7 +33,7 @@ SCHEMAS = {
     "decision_percepts": pa.schema([
         ("creature_key", pa.int64()), ("cycle", pa.int64()), ("rank", pa.int32()),
         ("object_key", pa.int64()), ("object_sequential", pa.int64()), ("object_type", pa.string()),
-        ("distance", pa.float64()), ("angle", pa.float64()), ("contact", pa.bool_()), ("id", pa.string()),
+        ("distance", pa.float64()), ("angle", pa.float64()), ("contact", pa.bool_()), ("sense", pa.string()), ("id", pa.string()),
     ]),
 }
 
@@ -41,19 +41,19 @@ ROWS = {
     "decision_steps": [
         {"creature_key": 7, "cycle": 2, "action": "EAT", "object_type": "RED_APPLE", "target_key": 42,
          "target_sequential": 43, "h_hunger": 3.0, "h_sleep": 0.0, "h_pain": 0.0, "h_tedium": 0.0,
-         "focal_drive": "HUNGER", "id": "a"},
+         "focal_drive": "HUNGER", "target_rank": 0, "id": "a"},
         {"creature_key": 7, "cycle": 1, "action": "WANDER", "object_type": None, "target_key": None,
          "target_sequential": None, "h_hunger": 2.5, "h_sleep": 0.0, "h_pain": 0.0, "h_tedium": 0.0,
-         "focal_drive": None, "id": "b"},
+         "focal_drive": None, "target_rank": -1, "id": "b"},
     ],
     "cycle_outcomes": [
         {"creature_key": 7, "cycle": 2, "d_hunger": -1.5, "d_sleep": 0.0, "d_pain": 0.0, "d_tedium": 0.0, "id": "c"},
     ],
     "decision_percepts": [
         {"creature_key": 7, "cycle": 2, "rank": 0, "object_key": 42, "object_sequential": 43,
-         "object_type": "RED_APPLE", "distance": 10.0, "angle": 0.0, "contact": True, "id": "d"},
+         "object_type": "RED_APPLE", "distance": 10.0, "angle": 0.0, "contact": True, "sense": "TOUCHING", "id": "d"},
         {"creature_key": 7, "cycle": 2, "rank": 1, "object_key": 44, "object_sequential": 45,
-         "object_type": "RED_APPLE", "distance": 120.0, "angle": 0.5, "contact": False, "id": "e"},
+         "object_type": "RED_APPLE", "distance": 120.0, "angle": 0.5, "contact": False, "sense": "SEEING", "id": "e"},
     ],
 }
 
@@ -85,8 +85,9 @@ class TransitionTablesExtractTest(unittest.TestCase):
                 steps = conn.execute(TABLES["decision_steps"][0]).df()
                 self.assertEqual(list(steps.columns), ["creature_key", "cycle", "action", "object_type", "target_key",
                                                        "target_sequential", "h_hunger", "h_sleep", "h_pain", "h_tedium",
-                                                       "focal_drive"])
+                                                       "focal_drive", "target_rank"])
                 self.assertEqual(list(steps["cycle"]), [1, 2])
+                self.assertEqual(list(steps["target_rank"]), [-1, 0])
                 self.assertTrue(steps.loc[steps["cycle"] == 1, "target_key"].isna().iloc[0])
 
                 outcomes = conn.execute(TABLES["cycle_outcomes"][0]).df()
@@ -95,6 +96,7 @@ class TransitionTablesExtractTest(unittest.TestCase):
                 percepts = conn.execute(TABLES["decision_percepts"][0]).df()
                 self.assertEqual(list(percepts["rank"]), [0, 1])
                 self.assertEqual(list(percepts["contact"]), [True, False])
+                self.assertEqual(list(percepts["sense"]), ["TOUCHING", "SEEING"])
                 self.assertEqual(set(percepts["cycle"]), {2})
             finally:
                 conn.close()
