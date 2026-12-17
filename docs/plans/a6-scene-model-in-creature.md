@@ -12,7 +12,7 @@ The scene models v3 and v4 (`ml/scene/`) are loaded in the creature (TorchScript
 
 ## Parts
 1. `ml/scene/export.py`: traces a checkpoint to TorchScript (`src/main/resources/models/scene/<v3|v4>/scene_model.pt`) and writes a parity fixture (inputs and Python outputs) for the Java test.
-2. `SceneModelExtension` (per-JVM, loads each module once), `SceneShadow` (per creature: builds the slots exactly as `ml/scene/data.py` does — up to 12, target first, the rest in candidate order — keeps the creature's last 24 cycles for the history, runs the models on all candidates in one batch).
+2. `SceneModelExtension` (per-JVM, loads each module once), `SceneShadow` (per creature: builds the slots exactly as `ml/scene/data.py` does — up to 12, target first, the rest in candidate order — keeps the creature's last 24 cycles for the history, runs the models on all candidates in one batch). The slot building and `featurise` now live in `SceneEncoding`, shared with the planner.
 3. `scene_predictions` table (`ScenePredictionState`, `TableSchemas`, `tables.py`, `extract.py`): per cycle, model, act and target rank: probability the target stays, change of distance / sin / cos, probability of contact, change of the four drives. The target is the perception of that rank in `decision_percepts`.
 4. Setting `sceneShadowModels` (e.g. `"v3,v4"`; empty = off, default) in `LearningSettings`.
 
