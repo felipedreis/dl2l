@@ -296,6 +296,12 @@ Model variants (all trained on p9 data, best val L_pred):
 
 Exported artifacts live in `src/main/resources/models/{variant}/` and are bundled into the fat JAR. The Java runtime selects the variant from `model_contract.json`'s `model_variant` field.
 
+## Code conventions
+
+- Names say what the thing is: at least 2 characters, lower camelCase, for variables, parameters, lambda/catch/pattern parameters, fields, record components and statics. The only single-letter names allowed are for-loop indexes (`for (int i ...)`). The `creature.planner` package is stricter: at least 3 characters and methods of at most 30 lines.
+- Checkstyle enforces this in the `validate` phase, so `mvn test` fails on a violation. Execution `naming-rules` (`config/checkstyle/naming-rules.xml`) covers all main and test sources. Execution `planner-rules` (`config/checkstyle/planner-rules.xml`) covers the planner.
+- The vendored third-party `org.newdawn.slick` library is excluded permanently. The vision code being rewritten in #141 (`physics/`, `CollisionDetectorActor`, `QuadTree`, `Eye`, `SensoryCortex`, `PartialAppraisal`, their tests, and `common/Point`) is excluded only until that merge. See the comment in `pom.xml`.
+
 ## Akka Actor Anti-Patterns
 
 **Never share object instances directly between actors.** Actors must only communicate with the outside world through message passing. Holding a direct reference to a shared mutable object (e.g. a static singleton, a shared service instance) bypasses Akka's supervision hierarchy, breaks thread-safety guarantees, and is an anti-pattern.
