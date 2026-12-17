@@ -1,0 +1,16 @@
+# Re-collection of the scene-model training data after the vision fix (#141) and with the sense / executed-entry log
+# (docs/experiments/a6_collect2_recipe.md, epic #139). The same design as a6_collect (a3_kal, exploration 0.15, three food densities, 60-minute cap),
+# new seeds. Run on CCAD with the image of the preview branch:
+#   -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-<short>
+name: a6_collect2
+trials: 8
+seeds: [20500, 20501, 20502, 20503, 20504, 20505, 20506, 20507]
+conditions:
+- {key: dense,  simulation: simulations/a6_collect_dense.conf,  label: 'apples x1 (500)',   color: '#2a78d6'}
+- {key: mid,    simulation: simulations/a6_collect_mid.conf,    label: 'apples x0.5 (250)',  color: '#eda100'}
+- {key: sparse, simulation: simulations/a6_collect_sparse.conf, label: 'apples x0.25 (125)', color: '#eb6834'}
+image:
+  source: registry
+data_dir: ml/data_a6_collect2
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_collect2}
