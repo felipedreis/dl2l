@@ -258,6 +258,37 @@
                             <violationSeverity>warning</violationSeverity>
                         </configuration>
                     </execution>
+                    <execution>
+                        <!-- project-wide naming rules (config/checkstyle/naming-rules.xml) over all main and
+                             test sources; the vendored third-party org.newdawn.slick library is excluded. -->
+                        <id>naming-rules</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <configLocation>config/checkstyle/naming-rules.xml</configLocation>
+                            <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                            <includes>**/*.java</includes>
+                            <!-- TEMPORARY (issue #141): the vision code (physics/, CollisionDetectorActor,
+                                 QuadTree, Eye, SensoryCortex, PartialAppraisal and their tests) is being
+                                 rewritten on another branch; remove these paths from the exclusion and fix their
+                                 names after that merge. Point.java is in the same temporary list because renaming
+                                 its public fields x, y and O needs edits in those vision files.
+                                 Only org/newdawn/slick/** stays excluded for good. -->
+                            <excludes>org/newdawn/slick/**,
+                                br/cefetmg/lsi/l2l/physics/**,
+                                br/cefetmg/lsi/l2l/cluster/CollisionDetectorActor*.java,
+                                br/cefetmg/lsi/l2l/common/QuadTree*.java,
+                                br/cefetmg/lsi/l2l/common/Point.java,
+                                br/cefetmg/lsi/l2l/creature/components/Eye*.java,
+                                br/cefetmg/lsi/l2l/creature/components/SensoryCortex*.java,
+                                br/cefetmg/lsi/l2l/creature/components/PartialAppraisal*.java</excludes>
+                            <consoleOutput>true</consoleOutput>
+                            <failOnViolation>true</failOnViolation>
+                            <violationSeverity>warning</violationSeverity>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
 
