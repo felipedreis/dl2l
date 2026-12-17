@@ -35,7 +35,7 @@ public class ScenePlanner implements AutoCloseable {
 
     private static final Logger logger = Logger.getLogger(ScenePlanner.class.getName());
     private static final int CHUNK = 1024;
-    private static final int S = SceneShadow.S, FEAT = SceneShadow.FEAT, N = SceneShadow.N_DRV;
+    private static final int S = SceneEncoding.MAX_SLOTS, FEAT = SceneEncoding.FEATURES, N = SceneEncoding.DRIVES;
 
     /** The value of one first (act, target). */
     public record Value(int rank, ActionType action, double q) {}
@@ -87,7 +87,7 @@ public class ScenePlanner implements AutoCloseable {
     public ScenePlanner(SceneModelExtension.Impl ext, PlannerSettings cfg, long seed) {
         this.cfg = cfg;
         this.window = cfg.model().equals("v4");
-        this.W = window ? SceneShadow.WINDOW : 1;
+        this.W = window ? SceneEncoding.HISTORY_WINDOW : 1;
         this.predictor = ext.model(cfg.model()).newPredictor();
         this.rng = new Random(seed);
         this.scales = ext.scales(cfg.model());
@@ -100,7 +100,7 @@ public class ScenePlanner implements AutoCloseable {
     public record Decision(int rank, ActionType action, String reason, Plan plan, double corr, double ePlan, double eStill) {}
 
     private final java.util.ArrayDeque<Step> cache = new java.util.ArrayDeque<>();
-    private final double[][] scales;
+    private final SceneModelScales scales;
     private ActionType issuedAct;
     private SequentialId issuedTarget;
     private String nextReason = "fresh";
@@ -173,7 +173,7 @@ public class ScenePlanner implements AutoCloseable {
             for (Node nd = lastLeaf; nd != null && nd != lastRoot; nd = nd.parent) path.add(0, nd);
             for (int k = 1; k < path.size(); k++) {
                 Node nd = path.get(k);
-                cache.addLast(new Step(SceneShadow.ACTIONS[nd.pAct], lastRoot.id[nd.pSlot], nd.pSlot, path.get(k - 1)));
+                cache.addLast(new Step(SceneEncoding.ACTIONS.get(nd.pAct), lastRoot.id[nd.pSlot], nd.pSlot, path.get(k - 1)));
             }
             issuedAct = p.best().action();
             issuedTarget = candidates.get(p.best().rank()).id;
@@ -199,23 +199,23 @@ public class ScenePlanner implements AutoCloseable {
             for (Perception c : candidates) if (root.id[i] != null && root.id[i].equals(c.id)) { ob = c; break; }
             p.add(pred.alive[i] ? 0.0 : -1.0);
             o.add(ob != null ? 0.0 : -1.0);
-            if (root.type[i] == SceneShadow.TYPES.length - 1) continue;   // self
+            if (root.type[i] == SceneEncoding.SELF_TYPE) continue;   // self
             if (pred.alive[i] && ob != null) {
-                double dScale = scales[1][0] * SceneShadow.VISION;
+                double dScale = scales.distance();
                 p.add((pred.dist[i] - root.dist[i]) / dScale);
                 o.add((ob.distance - root.dist[i]) / dScale);
-                p.add((pred.sin[i] - root.sin[i]) / scales[1][1]);
-                o.add((Math.sin(ob.angle) - root.sin[i]) / scales[1][1]);
-                p.add((pred.cos[i] - root.cos[i]) / scales[1][2]);
-                o.add((Math.cos(ob.angle) - root.cos[i]) / scales[1][2]);
+                p.add((pred.sin[i] - root.sin[i]) / scales.sine());
+                o.add((Math.sin(ob.angle) - root.sin[i]) / scales.sine());
+                p.add((pred.cos[i] - root.cos[i]) / scales.cosine());
+                o.add((Math.cos(ob.angle) - root.cos[i]) / scales.cosine());
                 boolean contactNow = ob.distance <= FullAppraisal.contactDistance(root.obj[i]);
                 p.add((pred.contact[i] ? 1.0 : 0.0) - (root.contact[i] ? 1.0 : 0.0));
                 o.add((contactNow ? 1.0 : 0.0) - (root.contact[i] ? 1.0 : 0.0));
             }
         }
         for (int d = 0; d < N; d++) {
-            p.add((pred.h[d] - root.h[d]) / scales[0][d]);
-            o.add((levels[d] - root.h[d]) / scales[0][d]);
+            p.add((pred.h[d] - root.h[d]) / scales.driveChange(d));
+            o.add((levels[d] - root.h[d]) / scales.driveChange(d));
         }
         double sp = 0, ss = 0;
         for (int i = 0; i < p.size(); i++) {
@@ -265,14 +265,14 @@ public class ScenePlanner implements AutoCloseable {
         root.type = new int[S]; root.obj = new WorldObjectType[S]; root.id = new SequentialId[S];
         root.dist = new double[S]; root.sin = new double[S]; root.cos = new double[S];
         root.contact = new boolean[S]; root.alive = new boolean[S];
-        SceneShadow.SceneSlots sc = SceneShadow.slotsOf(candidates);
+        SceneEncoding.SceneSlots sc = SceneEncoding.slotsOf(candidates);
         int n = 0;
         for (int k = 0; k < sc.slots().size() && n < S; k++) {
-            int r = sc.rankOf().get(k);
+            int r = sc.candidateRankOfSlot().get(k);
             Perception p = candidates.get(r);
-            SceneShadow.Slot s = sc.slots().get(k);
-            root.type[n] = s.type(); root.obj[n] = p.objectType.getOrElse(null); root.id[n] = p.id;
-            root.dist[n] = s.dist(); root.sin[n] = s.sin(); root.cos[n] = s.cos(); root.contact[n] = s.contact(); root.alive[n] = true;
+            SceneEncoding.Slot s = sc.slots().get(k);
+            root.type[n] = s.typeIndex(); root.obj[n] = p.objectType.getOrElse(null); root.id[n] = p.id;
+            root.dist[n] = s.distance(); root.sin[n] = s.sine(); root.cos[n] = s.cosine(); root.contact[n] = s.contact(); root.alive[n] = true;
             rankOf[n++] = r;
         }
         root.n = n;
@@ -294,7 +294,7 @@ public class ScenePlanner implements AutoCloseable {
                     if (!nd.alive[i]) continue;
                     Perception p = new Perception(nd.obj[i], nd.id[i], nd.dist[i], Math.atan2(nd.sin[i], nd.cos[i]));
                     for (Action a : FullAppraisal.actionsForPerception(p)) {
-                        int ai = Arrays.asList(SceneShadow.ACTIONS).indexOf(a.type);
+                        int ai = SceneEncoding.actionIndex(a.type);
                         if (ai >= 0) { rows.add(new int[]{ni, i, ai}); hasRows[ni] = true; }
                     }
                 }
@@ -335,7 +335,7 @@ public class ScenePlanner implements AutoCloseable {
         List<Value> values = new ArrayList<>();
         double top = Double.NEGATIVE_INFINITY;
         for (int k = 0; k < firsts.size(); k++) {
-            values.add(new Value(rankOf[firsts.get(k)[0]], SceneShadow.ACTIONS[firsts.get(k)[1]], best[k]));
+            values.add(new Value(rankOf[firsts.get(k)[0]], SceneEncoding.ACTIONS.get(firsts.get(k)[1]), best[k]));
             top = Math.max(top, best[k]);
         }
         List<Value> tied = new ArrayList<>();
@@ -365,7 +365,7 @@ public class ScenePlanner implements AutoCloseable {
             order[b] = Arrays.copyOf(ord, cnt);
             for (int k = 0; k < cnt; k++) {
                 int i = ord[k];
-                SceneShadow.featurise(new SceneShadow.Slot(nd.type[i], nd.dist[i], nd.sin[i], nd.cos[i], nd.contact[i]), feat, (b * S + k) * FEAT);
+                SceneEncoding.featurise(new SceneEncoding.Slot(nd.type[i], nd.dist[i], nd.sin[i], nd.cos[i], nd.contact[i]), feat, (b * S + k) * FEAT);
                 mask[b * S + k] = 1f;
             }
             isT[b * S] = 1f;
@@ -395,9 +395,9 @@ public class ScenePlanner implements AutoCloseable {
             Node c = nd.copy();
             for (int k = 0; k < order[b].length; k++) {
                 int i = order[b][k];
-                if (nd.type[i] == SceneShadow.TYPES.length - 1) continue; // self: unchanged
+                if (nd.type[i] == SceneEncoding.SELF_TYPE) continue; // self: unchanged
                 int g = (b * S + k) * 3;
-                c.dist[i] = Math.max(0.0, nd.dist[i] + SceneShadow.VISION * geo[g]);
+                c.dist[i] = Math.max(0.0, nd.dist[i] + SceneEncoding.VISION_RANGE * geo[g]);
                 double s = nd.sin[i] + geo[g + 1], co = nd.cos[i] + geo[g + 2];
                 double norm = Math.max(1e-6, Math.sqrt(s * s + co * co));
                 c.sin[i] = s / norm; c.cos[i] = co / norm;

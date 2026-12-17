@@ -99,20 +99,20 @@ class SceneShadowParityTest {
     @Test
     void slotFeaturesMatchThePythonFeaturise() {
         // python: featurise(typ=CACTUS(3), dist=200, sin=sin(0.5), cos=cos(0.5), contact=False) -> onehot, near 1.0, far 0.05, sin, cos, 0
-        float[] f = new float[SceneShadow.FEAT];
-        SceneShadow.featurise(new SceneShadow.Slot(3, 200.0, Math.sin(0.5), Math.cos(0.5), false), f, 0);
+        float[] f = new float[SceneEncoding.FEATURES];
+        SceneEncoding.featurise(new SceneEncoding.Slot(3, 200.0, Math.sin(0.5), Math.cos(0.5), false), f, 0);
         assertEquals(1f, f[3]);
         assertEquals(1f, f[6], 1e-6);
         assertEquals(0.05f, f[7], 1e-6);
         assertEquals((float) Math.sin(0.5), f[8], 1e-6);
         assertEquals((float) Math.cos(0.5), f[9], 1e-6);
         assertEquals(0f, f[10]);
-        float[] g = new float[SceneShadow.FEAT];
-        SceneShadow.featurise(new SceneShadow.Slot(5, 0.0, 0.0, 0.0, false), g, 0); // self
+        float[] g = new float[SceneEncoding.FEATURES];
+        SceneEncoding.featurise(new SceneEncoding.Slot(5, 0.0, 0.0, 0.0, false), g, 0); // self
         assertEquals(1f, g[5]);
         assertEquals(0f, g[6]);
-        float[] c = new float[SceneShadow.FEAT];
-        SceneShadow.featurise(new SceneShadow.Slot(0, 12.0, 0.0, 1.0, true), c, 0);
+        float[] c = new float[SceneEncoding.FEATURES];
+        SceneEncoding.featurise(new SceneEncoding.Slot(0, 12.0, 0.0, 1.0, true), c, 0);
         assertEquals(0.08f, c[6], 1e-6);
         assertEquals(1f, c[10]);
     }
