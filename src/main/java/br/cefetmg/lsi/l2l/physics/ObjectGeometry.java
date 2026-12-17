@@ -75,21 +75,21 @@ public class ObjectGeometry implements Geometry {
 
     // Equilateral triangle inscribed in a circle of the given radius.
     // pointingUp=true → CACTUS (▲), pointingUp=false → ALOE (▽).
-    private static Polygon plantTriangle(double cx, double cy, double r, boolean pointingUp) {
+    private static Polygon plantTriangle(double cx, double cy, double radius, boolean pointingUp) {
         double baseAngle = pointingUp ? -Math.PI / 2 : Math.PI / 2;
         double[] pts = new double[6];
         for (int i = 0; i < 3; i++) {
-            double a = baseAngle + i * 2 * Math.PI / 3;
-            pts[i * 2]     = cx + r * Math.cos(a);
-            pts[i * 2 + 1] = cy + r * Math.sin(a);
+            double vertexAngle = baseAngle + i * 2 * Math.PI / 3;
+            pts[i * 2]     = cx + radius * Math.cos(vertexAngle);
+            pts[i * 2 + 1] = cy + radius * Math.sin(vertexAngle);
         }
         return new Polygon(pts);
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        ObjectGeometry that = (ObjectGeometry) o;
+    public boolean equals(Object object) {
+        if (object == null || getClass() != object.getClass()) return false;
+        ObjectGeometry that = (ObjectGeometry) object;
         return Objects.equals(id, that.id);
     }
 

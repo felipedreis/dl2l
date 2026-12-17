@@ -8,7 +8,7 @@ import java.util.Objects;
  */
 public class Point implements Serializable {
 
-    public static Point O = new Point(0, 0, 0);
+    public static Point origin = new Point(0, 0, 0);
 
     public final double x;
     public final double y;
@@ -27,31 +27,31 @@ public class Point implements Serializable {
         this.z = z;
     }
 
-    public double distance(Point o) {
+    public double distance(Point other) {
 
         return Math.sqrt(
-                Math.pow(x - o.x, 2) +
-                Math.pow(y - o.y, 2) +
-                Math.pow(z - o.z, 2));
+                Math.pow(x - other.x, 2) +
+                Math.pow(y - other.y, 2) +
+                Math.pow(z - other.z, 2));
     }
 
-    public Point move(Vector v) {
-        return new Point(x + v.x, y + v.y, z + v.z);
+    public Point move(Vector offset) {
+        return new Point(x + offset.x, y + offset.y, z + offset.z);
     }
 
     /**
      * return the angle between two points in the xy plane
-     * @param p the second point
+     * @param other the second point
      * @return the angle between current point and p in radians
      */
-    public double angleAlpha(Point p) {
-        return Math.atan2(p.y - y, p.x - x);
+    public double angleAlpha(Point other) {
+        return Math.atan2(other.y - y, other.x - x);
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        Point point = (Point) o;
+    public boolean equals(Object object) {
+        if (object == null || getClass() != object.getClass()) return false;
+        Point point = (Point) object;
         return Double.compare(x, point.x) == 0 && Double.compare(y, point.y) == 0 && Double.compare(z, point.z) == 0;
     }
 

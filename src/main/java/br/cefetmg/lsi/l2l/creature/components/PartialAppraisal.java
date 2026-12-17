@@ -292,8 +292,8 @@ public class PartialAppraisal extends CreatureComponent {
 
         logger.fine(String.format("PartialAppraisal[%s]: arousal=%.3f perceptions=%d behaviouralEfficiency=%.3f",
                 id, maxEmotion.getLevel(), perceptions.size(), behaviouralEfficiency));
-        perceptions.forEach(p -> logger.fine(String.format("PartialAppraisal[%s]:   perception type=%s angle=%.3f dist=%.1f",
-                id, p.objectType, p.angle, p.distance)));
+        perceptions.forEach(perception -> logger.fine(String.format("PartialAppraisal[%s]:   perception type=%s angle=%.3f dist=%.1f",
+                id, perception.objectType, perception.angle, perception.distance)));
 
         // Issue #99: per-drive snapshots for the focus tracker. Copies, because Emotion is mutable
         // and this stimulus crosses to another actor.

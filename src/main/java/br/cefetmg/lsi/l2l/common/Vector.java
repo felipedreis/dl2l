@@ -22,6 +22,6 @@ public class Vector extends Point {
     }
 
     public double size() {
-        return distance(Point.O);
+        return distance(Point.origin);
     }
 }
