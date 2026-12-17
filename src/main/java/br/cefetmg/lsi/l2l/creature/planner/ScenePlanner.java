@@ -1,4 +1,4 @@
-package br.cefetmg.lsi.l2l.creature.ml;
+package br.cefetmg.lsi.l2l.creature.planner;
 
 import ai.djl.inference.Predictor;
 import ai.djl.ndarray.NDArray;
@@ -12,6 +12,10 @@ import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
 import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.ml.SceneEncoding;
+import br.cefetmg.lsi.l2l.creature.ml.SceneHistory;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModelScales;
 import br.cefetmg.lsi.l2l.world.Self;
 import br.cefetmg.lsi.l2l.world.WorldObjectType;
 

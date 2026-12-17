@@ -24,7 +24,7 @@ import br.cefetmg.lsi.l2l.creature.actionSelector.WorldModelFilter;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
 import br.cefetmg.lsi.l2l.creature.ml.ModelContract;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
-import br.cefetmg.lsi.l2l.creature.ml.ScenePlanner;
+import br.cefetmg.lsi.l2l.creature.planner.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.ml.SceneShadow;
 import br.cefetmg.lsi.l2l.creature.ml.WorldModelEngine;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;

@@ -1,7 +1,8 @@
-package br.cefetmg.lsi.l2l.creature.ml;
+package br.cefetmg.lsi.l2l.creature.planner;
 
 import akka.actor.ActorSystem;
 import br.cefetmg.lsi.l2l.cluster.settings.PlannerSettings;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
 import br.cefetmg.lsi.l2l.world.FruitType;

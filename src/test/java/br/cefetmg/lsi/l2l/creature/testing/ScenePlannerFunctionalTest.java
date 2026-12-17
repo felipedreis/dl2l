@@ -11,7 +11,7 @@ import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.PlannerValueState;
 import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
-import br.cefetmg.lsi.l2l.creature.ml.ScenePlanner;
+import br.cefetmg.lsi.l2l.creature.planner.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
 import br.cefetmg.lsi.l2l.world.FruitType;
