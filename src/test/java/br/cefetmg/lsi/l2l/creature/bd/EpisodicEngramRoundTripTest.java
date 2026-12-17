@@ -27,12 +27,12 @@ class EpisodicEngramRoundTripTest {
             for (int i = 0; i < key.length; i++) {
                 key[i] = i / 10.0;
             }
-            EpisodicEngram e = new EpisodicEngram(ActionType.EAT, "GREEN_APPLE", key, new double[]{2, 0.5, 0.2, 0.3},
+            EpisodicEngram engram = new EpisodicEngram(ActionType.EAT, "GREEN_APPLE", key, new double[]{2, 0.5, 0.2, 0.3},
                     new double[]{-1, 0, 0, 0.1}, 0.25, 9, "hunger", ClosedStep.CloseType.PREEMPTED, 40, 3);
             EpisodicEngram none = new EpisodicEngram(ActionType.WANDER, null, key, new double[]{0, 0, 0, 0},
                     new double[4], 0, 9, "tedium", ClosedStep.CloseType.REGULATED, 41, 1);
             backend.persistBatch(Map.of("episodic_engram", List.of(
-                    new EpisodicEngramState(7L, 0L, 1000L, e), new EpisodicEngramState(7L, 1L, 1001L, none))));
+                    new EpisodicEngramState(7L, 0L, 1000L, engram), new EpisodicEngramState(7L, 1L, 1001L, none))));
             backend.dumpToParquet();
 
             Map<String, List<Object>> cols = ArrowTestReader.readArrowFile(tmp.resolve("episodic_engram.arrow"));

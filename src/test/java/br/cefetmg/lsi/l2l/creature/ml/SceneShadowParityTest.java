@@ -29,29 +29,29 @@ class SceneShadowParityTest {
     @AfterAll
     static void down() { system.terminate(); }
 
-    private static void flat(JsonNode n, List<Double> out) {
-        if (n.isArray()) n.forEach(c -> flat(c, out)); else out.add(n.asDouble());
+    private static void flat(JsonNode node, List<Double> out) {
+        if (node.isArray()) node.forEach(child -> flat(child, out)); else out.add(node.asDouble());
     }
 
-    private static float[] floats(JsonNode n) {
-        List<Double> l = new ArrayList<>();
-        flat(n, l);
-        float[] r = new float[l.size()];
-        for (int i = 0; i < r.length; i++) r[i] = l.get(i).floatValue();
-        return r;
+    private static float[] floats(JsonNode node) {
+        List<Double> values = new ArrayList<>();
+        flat(node, values);
+        float[] result = new float[values.size()];
+        for (int i = 0; i < result.length; i++) result[i] = values.get(i).floatValue();
+        return result;
     }
 
-    private static long[] longs(JsonNode n) {
-        List<Double> l = new ArrayList<>();
-        flat(n, l);
-        long[] r = new long[l.size()];
-        for (int i = 0; i < r.length; i++) r[i] = Math.round(l.get(i));
-        return r;
+    private static long[] longs(JsonNode node) {
+        List<Double> values = new ArrayList<>();
+        flat(node, values);
+        long[] result = new long[values.size()];
+        for (int i = 0; i < result.length; i++) result[i] = Math.round(values.get(i));
+        return result;
     }
 
-    private static Shape shape(JsonNode n) {
+    private static Shape shape(JsonNode node) {
         List<Long> dims = new ArrayList<>();
-        for (JsonNode c = n; c.isArray(); c = c.get(0)) dims.add((long) c.size());
+        for (JsonNode c = node; c.isArray(); c = c.get(0)) dims.add((long) c.size());
         return new Shape(dims.stream().mapToLong(Long::longValue).toArray());
     }
 
@@ -68,19 +68,19 @@ class SceneShadowParityTest {
         system = ActorSystem.create("big", com.typesafe.config.ConfigFactory.parseString("akka.actor.provider=local"));
         JsonNode fx = new ObjectMapper().readTree(new java.io.File(args[1]));
         try { new SceneShadowParityTest().compare(args[0], fx); System.out.println("BIG PARITY " + args[0] + ": OK"); System.exit(0); }
-        catch (AssertionError e) { System.out.println("BIG PARITY " + args[0] + ": FAILED " + e.getMessage()); System.exit(1); }
+        catch (AssertionError error) { System.out.println("BIG PARITY " + args[0] + ": FAILED " + error.getMessage()); System.exit(1); }
     }
 
     private void compare(String name, JsonNode fx) throws Exception {
         JsonNode in = fx.get("inputs"), out = fx.get("outputs");
         try (NDManager mgr = NDManager.newBaseManager();
-             Predictor<NDList, NDList> p = SceneModelExtension.of(system).model(name).newPredictor()) {
+             Predictor<NDList, NDList> predictor = SceneModelExtension.of(system).model(name).newPredictor()) {
             NDList inputs = new NDList(
                     mgr.create(floats(in.get("feat")), shape(in.get("feat"))), mgr.create(floats(in.get("mask")), shape(in.get("mask"))),
                     mgr.create(floats(in.get("is_target")), shape(in.get("is_target"))), mgr.create(longs(in.get("action"))),
                     mgr.create(floats(in.get("h")), shape(in.get("h"))), mgr.create(longs(in.get("prev_action")), shape(in.get("prev_action"))),
                     mgr.create(floats(in.get("prev_dh")), shape(in.get("prev_dh"))));
-            NDList got = p.predict(inputs);
+            NDList got = predictor.predict(inputs);
             String[] names = {"geo", "contact", "present", "dh"};
             for (int i = 0; i < 4; i++) {
                 float[] want = floats(out.get(names[i])), have = got.get(i).toFloatArray();
@@ -99,21 +99,21 @@ class SceneShadowParityTest {
     @Test
     void slotFeaturesMatchThePythonFeaturise() {
         // python: featurise(typ=CACTUS(3), dist=200, sin=sin(0.5), cos=cos(0.5), contact=False) -> onehot, near 1.0, far 0.05, sin, cos, 0
-        float[] f = new float[SceneEncoding.FEATURES];
-        SceneEncoding.featurise(new SceneEncoding.Slot(3, 200.0, Math.sin(0.5), Math.cos(0.5), false), f, 0);
-        assertEquals(1f, f[3]);
-        assertEquals(1f, f[6], 1e-6);
-        assertEquals(0.05f, f[7], 1e-6);
-        assertEquals((float) Math.sin(0.5), f[8], 1e-6);
-        assertEquals((float) Math.cos(0.5), f[9], 1e-6);
-        assertEquals(0f, f[10]);
-        float[] g = new float[SceneEncoding.FEATURES];
-        SceneEncoding.featurise(new SceneEncoding.Slot(5, 0.0, 0.0, 0.0, false), g, 0); // self
-        assertEquals(1f, g[5]);
-        assertEquals(0f, g[6]);
-        float[] c = new float[SceneEncoding.FEATURES];
-        SceneEncoding.featurise(new SceneEncoding.Slot(0, 12.0, 0.0, 1.0, true), c, 0);
-        assertEquals(0.08f, c[6], 1e-6);
-        assertEquals(1f, c[10]);
+        float[] cactusFeatures = new float[SceneEncoding.FEATURES];
+        SceneEncoding.featurise(new SceneEncoding.Slot(3, 200.0, Math.sin(0.5), Math.cos(0.5), false), cactusFeatures, 0);
+        assertEquals(1f, cactusFeatures[3]);
+        assertEquals(1f, cactusFeatures[6], 1e-6);
+        assertEquals(0.05f, cactusFeatures[7], 1e-6);
+        assertEquals((float) Math.sin(0.5), cactusFeatures[8], 1e-6);
+        assertEquals((float) Math.cos(0.5), cactusFeatures[9], 1e-6);
+        assertEquals(0f, cactusFeatures[10]);
+        float[] selfFeatures = new float[SceneEncoding.FEATURES];
+        SceneEncoding.featurise(new SceneEncoding.Slot(5, 0.0, 0.0, 0.0, false), selfFeatures, 0); // self
+        assertEquals(1f, selfFeatures[5]);
+        assertEquals(0f, selfFeatures[6]);
+        float[] contactFeatures = new float[SceneEncoding.FEATURES];
+        SceneEncoding.featurise(new SceneEncoding.Slot(0, 12.0, 0.0, 1.0, true), contactFeatures, 0);
+        assertEquals(0.08f, contactFeatures[6], 1e-6);
+        assertEquals(1f, contactFeatures[10]);
     }
 }

@@ -47,7 +47,7 @@ public class MemorySystemActorTest {
 
         List<ShortTermMemory> memories = store.getMemories(objectId);
         List<ShortTermMemory> correspondingMemories = memories.stream()
-                .filter(m -> m.actionType() == ActionType.EAT)
+                .filter(memory -> memory.actionType() == ActionType.EAT)
                 .toList();
 
         assertEquals(1, correspondingMemories.size());

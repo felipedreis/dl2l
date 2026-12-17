@@ -38,7 +38,7 @@ public class ConsummatoryEngramStoreTest {
         // and EAT-GREEN are different keys and are capped independently. That is the retention
         // half of the fix, and it makes this store's contents stop tracking behaviour frequency.
         assertTrue(memory.getRecentEngrams(Integer.MAX_VALUE).stream()
-                        .anyMatch(e -> e.actionType() == ActionType.EAT),
+                        .anyMatch(engram -> engram.actionType() == ActionType.EAT),
                 "per-key retention must keep the rare feeding memory in the general store");
 
         // The consummatory store is the SELECTION half and remains necessary: per-key retention
@@ -101,8 +101,8 @@ public class ConsummatoryEngramStoreTest {
     }
 
     private static Emotion emotion() {
-        Emotion e = new Emotion("hunger");
-        e.setLevel(3.0);
-        return e;
+        Emotion emotion = new Emotion("hunger");
+        emotion.setLevel(3.0);
+        return emotion;
     }
 }

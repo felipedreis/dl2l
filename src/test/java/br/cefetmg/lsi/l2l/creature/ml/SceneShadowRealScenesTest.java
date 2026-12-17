@@ -39,7 +39,7 @@ class SceneShadowRealScenesTest {
     /** For running inside the container image (the native libtorch there is a different build from the Mac's): prints the result and exits non-zero on a mismatch. */
     public static void main(String[] args) throws Exception {
         try { new SceneShadowRealScenesTest().javaBuildsTheSameScenesAndPredictsTheSameAsPython(); System.out.println("REAL-SCENE PARITY: OK"); System.exit(0); }
-        catch (AssertionError e) { System.out.println("REAL-SCENE PARITY: FAILED " + e.getMessage().substring(0, Math.min(400, e.getMessage().length()))); System.exit(1); }
+        catch (AssertionError error) { System.out.println("REAL-SCENE PARITY: FAILED " + error.getMessage().substring(0, Math.min(400, error.getMessage().length()))); System.exit(1); }
     }
 
     @Test
@@ -58,33 +58,33 @@ class SceneShadowRealScenesTest {
             for (JsonNode p : row.get("perceptions")) {
                 scene.add(new Perception(type(p.get("type").asText()), new SequentialId(p.get("key").asLong()), p.get("distance").asDouble(), p.get("angle").asDouble()));
             }
-            double[] h = new double[4];
-            for (int i = 0; i < 4; i++) h[i] = row.get("h").get(i).asDouble();
+            double[] driveLevels = new double[4];
+            for (int i = 0; i < 4; i++) driveLevels[i] = row.get("h").get(i).asDouble();
             long cycle = row.get("cycle").asLong();
             ActionType act = ActionType.valueOf(row.get("action").asText());
             try (SceneShadow shadow = new SceneShadow(ext, row.get("creature").asLong(), List.of("v3", "v4"))) {
                 List<JsonNode> hist = new ArrayList<>();
                 row.get("history").forEach(hist::add);
-                hist.sort(Comparator.comparingLong(n -> n.get("cycle").asLong()));
+                hist.sort(Comparator.comparingLong(node -> node.get("cycle").asLong()));
                 for (JsonNode e : hist) {
                     double[] hh = new double[4];
                     for (int i = 0; i < 4; i++) hh[i] = e.get("h").get(i).asDouble();
                     shadow.record(e.get("cycle").asLong(), ActionType.valueOf(e.get("action").asText()), hh);
                 }
-                List<ScenePredictionState> out = shadow.predict(cycle, scene, h, p -> List.of(act));
+                List<ScenePredictionState> out = shadow.predict(cycle, scene, driveLevels, perception -> List.of(act));
                 int rank = row.get("target_rank").asInt();
                 checked++;
                 if (dup) dupRows++;
                 boolean rowBad = false;
                 for (String model : List.of("v3", "v4")) {
-                    ScenePredictionState r = out.stream().filter(o -> o.getModel().equals(model) && o.getTargetRank() == rank).findFirst().orElse(null);
-                    if (r == null) { bad.add(row.get("cycle") + " " + model + " no row for rank " + rank); rowBad = true; continue; }
-                    JsonNode e = row.get("expected").get(model);
-                    double[] want = {e.get("p_present").asDouble(), e.get("d_dist").asDouble(), e.get("d_sin").asDouble(), e.get("d_cos").asDouble(), e.get("p_contact").asDouble(),
-                            e.get("dh").get(0).asDouble(), e.get("dh").get(1).asDouble(), e.get("dh").get(2).asDouble(), e.get("dh").get(3).asDouble()};
+                    ScenePredictionState predictionState = out.stream().filter(candidate -> candidate.getModel().equals(model) && candidate.getTargetRank() == rank).findFirst().orElse(null);
+                    if (predictionState == null) { bad.add(row.get("cycle") + " " + model + " no row for rank " + rank); rowBad = true; continue; }
+                    JsonNode node = row.get("expected").get(model);
+                    double[] want = {node.get("p_present").asDouble(), node.get("d_dist").asDouble(), node.get("d_sin").asDouble(), node.get("d_cos").asDouble(), node.get("p_contact").asDouble(),
+                            node.get("dh").get(0).asDouble(), node.get("dh").get(1).asDouble(), node.get("dh").get(2).asDouble(), node.get("dh").get(3).asDouble()};
                     for (int k = 0; k < want.length; k++) {
-                        if (Math.abs(want[k] - r.getV(k)) > 2e-3 * Math.max(1.0, Math.abs(want[k]))) {
-                            bad.add("cycle " + row.get("cycle") + " " + model + " output " + k + ": python " + want[k] + " java " + r.getV(k) + (dup ? " (duplicated object)" : ""));
+                        if (Math.abs(want[k] - predictionState.getV(k)) > 2e-3 * Math.max(1.0, Math.abs(want[k]))) {
+                            bad.add("cycle " + row.get("cycle") + " " + model + " output " + k + ": python " + want[k] + " java " + predictionState.getV(k) + (dup ? " (duplicated object)" : ""));
                             rowBad = true;
                             break;
                         }

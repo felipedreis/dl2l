@@ -32,11 +32,11 @@ public class ActionTendencyFilterTest {
     }
 
     private static List<Action> actions(ActionType... types) {
-        return java.util.Arrays.stream(types).map(t -> new Action(t, APPLE)).collect(Collectors.toList());
+        return java.util.Arrays.stream(types).map(type -> new Action(type, APPLE)).collect(Collectors.toList());
     }
 
     private static List<ActionType> types(List<Action> as) {
-        return as.stream().map(a -> a.type).collect(Collectors.toList());
+        return as.stream().map(action -> action.type).collect(Collectors.toList());
     }
 
     @Test

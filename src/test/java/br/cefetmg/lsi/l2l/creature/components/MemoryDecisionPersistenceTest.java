@@ -42,57 +42,57 @@ public class MemoryDecisionPersistenceTest {
     }
 
     /** Puts two visible apples in front of the creature so a decision has something to choose between. */
-    private static void showTwoApples(TestingHarness h) {
-        Point p = h.creature().getPosition();
+    private static void showTwoApples(TestingHarness harness) {
+        Point position = harness.creature().getPosition();
         SequentialId red = new SequentialId(84_001L);
         SequentialId green = new SequentialId(84_002L);
-        h.injectLuminous(
+        harness.injectLuminous(
                 new LuminousStimulus(red, red.next(), FruitType.RED_APPLE,
-                        new Point(p.x + 40, p.y)),
+                        new Point(position.x + 40, position.y)),
                 new LuminousStimulus(green, green.next(), FruitType.GREEN_APPLE,
-                        new Point(p.x + 60, p.y)));
+                        new Point(position.x + 60, position.y)));
     }
 
     @Test
     void a_consultation_is_logged_when_the_memory_filter_is_in_the_chain() {
-        TestingHarness h = TestingHarness.builder().learningSettings(withMemory()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(withMemory()).build();
 
-        showTwoApples(h);
-        h.tick();
+        showTwoApples(harness);
+        harness.tick();
 
-        List<ChosenActionState> chosen = h.bdSink().ofType(ChosenActionState.class);
+        List<ChosenActionState> chosen = harness.bdSink().ofType(ChosenActionState.class);
         assertFalse(chosen.isEmpty(), "the cycle must have reached a decision for this test to mean anything");
 
-        List<MemoryDecisionState> decisions = h.bdSink().ofType(MemoryDecisionState.class);
+        List<MemoryDecisionState> decisions = harness.bdSink().ofType(MemoryDecisionState.class);
         assertFalse(decisions.isEmpty(),
                 "MemoryFilter was in the chain, so at least one consultation should have been logged");
-        assertTrue(decisions.stream().allMatch(d -> d.getCandidates() >= 0));
+        assertTrue(decisions.stream().allMatch(decision -> decision.getCandidates() >= 0));
     }
 
     @Test
     void nothing_is_logged_when_the_memory_filter_is_disabled() {
-        TestingHarness h = TestingHarness.builder().learningSettings(withoutMemory()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(withoutMemory()).build();
 
-        showTwoApples(h);
-        h.tick();
+        showTwoApples(harness);
+        harness.tick();
 
-        assertFalse(h.bdSink().ofType(ChosenActionState.class).isEmpty(),
+        assertFalse(harness.bdSink().ofType(ChosenActionState.class).isEmpty(),
                 "the cycle must have reached a decision for this test to mean anything");
-        assertTrue(h.bdSink().ofType(MemoryDecisionState.class).isEmpty(),
+        assertTrue(harness.bdSink().ofType(MemoryDecisionState.class).isEmpty(),
                 "no MEMORY filter in the chain means no consultations to log");
     }
 
     @Test
     void consultations_are_never_logged_more_often_than_decisions() {
-        TestingHarness h = TestingHarness.builder().learningSettings(withMemory()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(withMemory()).build();
 
-        showTwoApples(h);
+        showTwoApples(harness);
         for (int i = 0; i < 5; i++) {
-            h.tick();
+            harness.tick();
         }
 
-        int decisions = h.bdSink().ofType(ChosenActionState.class).size();
-        int consultations = h.bdSink().ofType(MemoryDecisionState.class).size();
+        int decisions = harness.bdSink().ofType(ChosenActionState.class).size();
+        int consultations = harness.bdSink().ofType(MemoryDecisionState.class).size();
 
         assertTrue(consultations <= decisions,
                 "takeLastDecision() clears the record, so a cycle that never reached the filter "
@@ -105,14 +105,14 @@ public class MemoryDecisionPersistenceTest {
         // This is the invariant analyses rely on to measure memory's influence. It cannot be read
         // off chosen_action_state any more: memory now hands the surviving actions to the operant
         // table instead of returning one, so AFFORDANCE usually takes the selection credit.
-        TestingHarness h = TestingHarness.builder().learningSettings(withMemory()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(withMemory()).build();
 
-        showTwoApples(h);
+        showTwoApples(harness);
         for (int i = 0; i < 5; i++) {
-            h.tick();
+            harness.tick();
         }
 
-        List<MemoryDecisionState> decisions = h.bdSink().ofType(MemoryDecisionState.class);
+        List<MemoryDecisionState> decisions = harness.bdSink().ofType(MemoryDecisionState.class);
         assertFalse(decisions.isEmpty(), "the filter must have been consulted for this to mean anything");
         for (MemoryDecisionState d : decisions) {
             assertTrue(d.getReturned() <= d.getCandidates(),
@@ -128,14 +128,14 @@ public class MemoryDecisionPersistenceTest {
 
     @Test
     void logged_consultations_carry_distinct_sequence_numbers() {
-        TestingHarness h = TestingHarness.builder().learningSettings(withMemory()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(withMemory()).build();
 
-        showTwoApples(h);
+        showTwoApples(harness);
         for (int i = 0; i < 5; i++) {
-            h.tick();
+            harness.tick();
         }
 
-        List<Long> seqs = h.bdSink().ofType(MemoryDecisionState.class).stream()
+        List<Long> seqs = harness.bdSink().ofType(MemoryDecisionState.class).stream()
                 .map(MemoryDecisionState::getSeq).toList();
         assertEquals(seqs.size(), seqs.stream().distinct().count(),
                 "each logged consultation needs its own seq to be orderable within a cycle");

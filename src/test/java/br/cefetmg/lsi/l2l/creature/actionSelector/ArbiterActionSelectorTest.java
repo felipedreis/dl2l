@@ -42,16 +42,16 @@ class ArbiterActionSelectorTest {
 
     /** Real estimator with one observation per (drive, action): each value is recorded under its drive. */
     private static OperantEstimator estimatorWith(String drive, Action action, double... values) {
-        OperantEstimator e = new OperantEstimator(1.0);
+        OperantEstimator estimator = new OperantEstimator(1.0);
         for (double v : values) {
-            e.record(action, v);
+            estimator.record(action, v);
         }
-        return e;
+        return estimator;
     }
 
-    private static ArbiterActionSelector selector(List<ActionFilter> pre, OperantEstimator e, long seed) {
+    private static ArbiterActionSelector selector(List<ActionFilter> pre, OperantEstimator estimator, long seed) {
         return new ArbiterActionSelector(pre, new Arbiter(
-                List.of(new Arbiter.Controller(Arbiter.ControllerType.OPERANT, e)),
+                List.of(new Arbiter.Controller(Arbiter.ControllerType.OPERANT, estimator)),
                 Arbiter.Params.defaults(), new Random(seed)));
     }
 
@@ -66,15 +66,15 @@ class ArbiterActionSelectorTest {
         // Two instances of the same (target, action): TargetDistanceFilter keeps only the nearest.
         Action near = on(ActionType.EAT, FruitType.RED_APPLE, 10, 1);
         Action far = on(ActionType.EAT, FruitType.RED_APPLE, 30, 2);
-        ArbiterActionSelector s = selector(List.of(new TargetDistanceFilter()),
+        ArbiterActionSelector selector = selector(List.of(new TargetDistanceFilter()),
                 new OperantEstimator(1.0), 1);
 
-        Action chosen = s.selectOne(List.of(far, near), ctx(null));
+        Action chosen = selector.selectOne(List.of(far, near), ctx(null));
 
         assertEquals(near, chosen);
-        ArbitrationDecision d = s.takeLastDecision().orElseThrow();
-        assertEquals(1, d.candidateCount(), "the pre-filter left one candidate");
-        assertEquals(ArbitrationDecision.ExplorationSource.SINGLE, d.source());
+        ArbitrationDecision decision = selector.takeLastDecision().orElseThrow();
+        assertEquals(1, decision.candidateCount(), "the pre-filter left one candidate");
+        assertEquals(ArbitrationDecision.ExplorationSource.SINGLE, decision.source());
     }
 
     @Test
@@ -83,38 +83,38 @@ class ArbiterActionSelectorTest {
         Action eat = noObject(ActionType.EAT, 1);
         List<ActionFilter> pre = List.of(new ActionTendencyFilter(
                 br.cefetmg.lsi.l2l.cluster.settings.LearningSettings.DEFAULT_ACTION_TENDENCIES));
-        ArbiterActionSelector s = selector(pre, new OperantEstimator(1.0), 1);
+        ArbiterActionSelector selector = selector(pre, new OperantEstimator(1.0), 1);
 
-        Action chosen = s.selectOne(List.of(noObject(ActionType.SLEEP, 2), eat, noObject(ActionType.AVOID, 3)),
+        Action chosen = selector.selectOne(List.of(noObject(ActionType.SLEEP, 2), eat, noObject(ActionType.AVOID, 3)),
                 ctx(null));
 
         assertEquals(eat, chosen);
-        assertEquals(1, s.takeLastDecision().orElseThrow().candidateCount());
+        assertEquals(1, selector.takeLastDecision().orElseThrow().candidateCount());
     }
 
     @Test
     void aSingleCandidateStillGoesThroughTheArbiterAndItsQIsKnown() {
-        OperantEstimator e = estimatorWith(Constants.HUNGER, noObject(ActionType.EAT, 1), 1.0);
-        ArbiterActionSelector s = selector(List.of(), e, 1);
+        OperantEstimator estimator = estimatorWith(Constants.HUNGER, noObject(ActionType.EAT, 1), 1.0);
+        ArbiterActionSelector selector = selector(List.of(), estimator, 1);
         Action only = noObject(ActionType.EAT, 1);
 
-        Action chosen = s.selectOne(List.of(only), ctx(Constants.HUNGER));
+        Action chosen = selector.selectOne(List.of(only), ctx(Constants.HUNGER));
 
         assertEquals(only, chosen);
-        ArbitrationDecision d = s.takeLastDecision().orElseThrow();
-        assertEquals(ArbitrationDecision.ExplorationSource.SINGLE, d.source());
-        assertEquals(e.estimate(List.of(only), H, Constants.HUNGER).get(0), d.chosenEstimate(),
+        ArbitrationDecision decision = selector.takeLastDecision().orElseThrow();
+        assertEquals(ArbitrationDecision.ExplorationSource.SINGLE, decision.source());
+        assertEquals(estimator.estimate(List.of(only), H, Constants.HUNGER).get(0), decision.chosenEstimate(),
                 "the arbiter estimated the lone candidate");
     }
 
     @Test
     void takeLastDecisionReturnsTheDecisionOnceThenEmpty() {
-        ArbiterActionSelector s = selector(List.of(), new OperantEstimator(1.0), 1);
-        s.selectOne(List.of(noObject(ActionType.EAT, 1), noObject(ActionType.AVOID, 2)), ctx(null));
+        ArbiterActionSelector selector = selector(List.of(), new OperantEstimator(1.0), 1);
+        selector.selectOne(List.of(noObject(ActionType.EAT, 1), noObject(ActionType.AVOID, 2)), ctx(null));
 
-        Optional<ArbitrationDecision> first = s.takeLastDecision();
+        Optional<ArbitrationDecision> first = selector.takeLastDecision();
         assertTrue(first.isPresent());
-        assertFalse(s.takeLastDecision().isPresent(), "the second take is empty");
+        assertFalse(selector.takeLastDecision().isPresent(), "the second take is empty");
     }
 
     @Test
@@ -122,29 +122,29 @@ class ArbiterActionSelectorTest {
         Action eat = noObject(ActionType.EAT, 1);
         Action avoid = noObject(ActionType.AVOID, 2);
         // EAT: twenty observations of 2.0; the operant table is not keyed by the drive.
-        OperantEstimator e = new OperantEstimator(1.0);
+        OperantEstimator estimator = new OperantEstimator(1.0);
         for (int i = 0; i < 20; i++) {
-            e.record(eat, 2.0);
+            estimator.record(eat, 2.0);
         }
-        ArbiterActionSelector s = selector(List.of(), e, 1);
+        ArbiterActionSelector selector = selector(List.of(), estimator, 1);
         List<Action> both = List.of(eat, avoid);
 
-        s.selectOne(both, ctx(Constants.HUNGER));
-        ArbitrationDecision hungry = s.takeLastDecision().orElseThrow();
+        selector.selectOne(both, ctx(Constants.HUNGER));
+        ArbitrationDecision hungry = selector.takeLastDecision().orElseThrow();
         assertTrue(hungry.consultations().get(0).conf() > 0.9, "under hunger EAT is decisive");
         assertEquals(eat, hungry.candidates().get(0));
         assertTrue(hungry.estimates().get(0).qValue() > 1.0, "the EAT cell has its trained value");
 
-        s.selectOne(both, ctx(Constants.SLEEP));
-        ArbitrationDecision sleepy = s.takeLastDecision().orElseThrow();
+        selector.selectOne(both, ctx(Constants.SLEEP));
+        ArbitrationDecision sleepy = selector.takeLastDecision().orElseThrow();
         assertEquals(hungry.estimates(), sleepy.estimates(), "under sleep the same cells are read");
         assertEquals(hungry.consultations().get(0).conf(), sleepy.consultations().get(0).conf(), 0.0);
     }
 
     @Test
     void lastSelectionTypeIsArbiter() {
-        ArbiterActionSelector s = selector(List.of(), new OperantEstimator(1.0), 1);
-        assertEquals(ActionSelectionType.ARBITER, s.lastSelectionType());
+        ArbiterActionSelector selector = selector(List.of(), new OperantEstimator(1.0), 1);
+        assertEquals(ActionSelectionType.ARBITER, selector.lastSelectionType());
     }
 
     // ---- 10. valueOf ------------------------------------------------------------------------
@@ -152,12 +152,12 @@ class ArbiterActionSelectorTest {
     @Test
     void valueOfIsTheCheapestControllersEstimateForThatAction() {
         Action eat = noObject(ActionType.EAT, 1);
-        OperantEstimator e = estimatorWith(Constants.HUNGER, eat, 0.5, 1.5);
-        ArbiterActionSelector s = selector(List.of(), e, 1);
+        OperantEstimator estimator = estimatorWith(Constants.HUNGER, eat, 0.5, 1.5);
+        ArbiterActionSelector selector = selector(List.of(), estimator, 1);
 
-        Estimate v = s.valueOf(eat, ctx(Constants.HUNGER));
+        Estimate estimate = selector.valueOf(eat, ctx(Constants.HUNGER));
 
-        assertEquals(e.estimate(List.of(eat), H, Constants.HUNGER).get(0), v);
+        assertEquals(estimator.estimate(List.of(eat), H, Constants.HUNGER).get(0), estimate);
     }
 
     @Test

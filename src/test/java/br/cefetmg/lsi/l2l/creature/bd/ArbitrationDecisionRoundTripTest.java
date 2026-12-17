@@ -50,21 +50,21 @@ class ArbitrationDecisionRoundTripTest {
 
     /** EAT Q = 1 and AVOID Q = 0, one controller, so the stopping rule is trivially decided by OPERANT. */
     private static OperantEstimator operant() {
-        OperantEstimator e = new OperantEstimator(1.0);
+        OperantEstimator estimator = new OperantEstimator(1.0);
         for (int i = 0; i < 20; i++) {
-            e.record(on(ActionType.EAT), 2.0);
-            e.record(on(ActionType.AVOID), 0.0);
+            estimator.record(on(ActionType.EAT), 2.0);
+            estimator.record(on(ActionType.AVOID), 0.0);
         }
-        return e;
+        return estimator;
     }
 
-    private static ArbitrationDecisionState row(long cycle, String focal, ArbitrationDecision d, ExecutedEstimate x) {
-        return ArbitrationDecisionState.of(7L, cycle - 1, 1000L + cycle, cycle, focal, 0.25, d, x);
+    private static ArbitrationDecisionState row(long cycle, String focal, ArbitrationDecision decision, ExecutedEstimate executed) {
+        return ArbitrationDecisionState.of(7L, cycle - 1, 1000L + cycle, cycle, focal, 0.25, decision, executed);
     }
 
     @Test
     void arbitrationDecisionRowsRoundTripWithTheirEstimatesAndNullsWhereAbsent(@TempDir Path tmp) throws Exception {
-        OperantEstimator e = operant();
+        OperantEstimator estimator = operant();
         List<Action> two = List.of(on(ActionType.EAT), on(ActionType.AVOID));
 
         // A Thompson pick (seed chosen so the draw is not the best): executed as chosen.
@@ -77,20 +77,20 @@ class ArbitrationDecisionRoundTripTest {
                 new Params(0.8, 0.0, 1.0), new Random(5L)).decide(two, H, HUNGER);
         assertEquals(ExplorationSource.THOMPSON, thompson.source(), "seed 5 must give a THOMPSON pick");
         ArbitrationDecisionState first = row(1, HUNGER, thompson,
-                ExecutedEstimate.of(thompson, thompson.chosen(), a -> null));
+                ExecutedEstimate.of(thompson, thompson.chosen(), action -> null));
 
         // One candidate: nothing to choose among, no runner-up, no focal drive.
-        ArbitrationDecision single = new Arbiter(List.of(new Controller(ControllerType.OPERANT, e)),
+        ArbitrationDecision single = new Arbiter(List.of(new Controller(ControllerType.OPERANT, estimator)),
                 Params.defaults(), new Random(2)).decide(List.of(on(ActionType.EAT)), H, null);
         ArbitrationDecisionState second = row(2, null, single,
-                ExecutedEstimate.of(single, single.chosen(), a -> null));
+                ExecutedEstimate.of(single, single.chosen(), action -> null));
 
         // Greedy over both candidates; the gate replaced the pick with the other candidate.
-        ArbitrationDecision greedy = new Arbiter(List.of(new Controller(ControllerType.OPERANT, e)),
+        ArbitrationDecision greedy = new Arbiter(List.of(new Controller(ControllerType.OPERANT, estimator)),
                 new Params(0.8, 0.0, 0.0), new Random(3)).decide(two, H, HUNGER);
         Action gated = greedy.candidates().get(1);
         ArbitrationDecisionState third = row(3, HUNGER, greedy,
-                ExecutedEstimate.of(greedy, gated, a -> null));
+                ExecutedEstimate.of(greedy, gated, action -> null));
 
         ArrowIpcBackend backend = new ArrowIpcBackend(tmp, null, DEFAULT_LIMIT_MB, ArrowIpcBackend.DEFAULT_BATCH_ROWS,
                 CompressionUtil.CodecType.NO_COMPRESSION);
@@ -129,7 +129,7 @@ class ArbitrationDecisionRoundTripTest {
         assertEquals(thompson.chosenEstimate().qValue(), (Double) cols.get("executed_q").get(0), 0.0);
         assertEquals(greedy.estimates().get(1).qValue(), (Double) cols.get("executed_q").get(2), 0.0);
 
-        assertTrue(cols.get("operant_conf").stream().allMatch(v -> v != null), "the one controller was consulted");
+        assertTrue(cols.get("operant_conf").stream().allMatch(value -> value != null), "the one controller was consulted");
         // The operant block of the first row is the controller's estimate of the executed (= chosen) action.
         assertEquals(thompson.consultations().get(0).conf(), (Double) cols.get("operant_conf").get(0), 0.0);
         assertEquals(thompson.chosenEstimate().qValue(), (Double) cols.get("operant_q").get(0), 0.0);
@@ -145,12 +145,12 @@ class ArbitrationDecisionRoundTripTest {
         // target is the fixture apple's id, the same on all three rows.
         assertEquals(List.of(1L, 1L, 1L), cols.get("executed_target_key"));
         for (String h : List.of("h_hunger", "h_sleep", "h_pain", "h_tedium")) {
-            assertTrue(cols.get(h).stream().allMatch(v -> v == null), h + " is null when not supplied");
+            assertTrue(cols.get(h).stream().allMatch(value -> value == null), h + " is null when not supplied");
         }
 
         for (Map.Entry<String, List<Object>> col : cols.entrySet()) {
             for (Object v : col.getValue()) {
-                assertFalse(v instanceof Double d && d.isNaN(), "no NaN in column " + col.getKey());
+                assertFalse(v instanceof Double number && number.isNaN(), "no NaN in column " + col.getKey());
             }
         }
     }
