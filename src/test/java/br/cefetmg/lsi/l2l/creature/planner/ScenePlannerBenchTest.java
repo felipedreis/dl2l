@@ -4,6 +4,7 @@ import akka.actor.ActorSystem;
 import br.cefetmg.lsi.l2l.cluster.settings.PlannerSettings;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
 import br.cefetmg.lsi.l2l.common.SequentialId;
+import br.cefetmg.lsi.l2l.creature.common.InteractionState;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
 import br.cefetmg.lsi.l2l.world.FruitType;
 import br.cefetmg.lsi.l2l.world.PlantType;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Where a plan's time goes (prints; no assertion). Run on demand: mvn test -Dtest=ScenePlannerBenchTest */
+/** Where a plan's time goes (prints; no assertion); a typical 5-object scene, every object seen (the sense matters to v5/v6 only). Run on demand: mvn test -Dtest=ScenePlannerBenchTest */
 class ScenePlannerBenchTest {
 
     private static final int WARM_UP_PLANS = 3;
@@ -26,13 +27,13 @@ class ScenePlannerBenchTest {
         ActorSystem system = ActorSystem.create("bench", com.typesafe.config.ConfigFactory.parseString("akka.actor.provider=local"));
         SceneModelExtension.Impl extension = SceneModelExtension.of(system);
         List<Perception> scene = new ArrayList<>();
-        scene.add(new Perception(FruitType.RED_APPLE, new SequentialId(1L), 80, 0.3));
-        scene.add(new Perception(FruitType.GREEN_APPLE, new SequentialId(2L), 40, -0.5));
-        scene.add(new Perception(FruitType.GRAY_APPLE, new SequentialId(3L), 120, 1.0));
-        scene.add(new Perception(PlantType.CACTUS, new SequentialId(4L), 60, 2.0));
-        scene.add(new Perception(PlantType.ALOE, new SequentialId(5L), 100, -1.2));
+        scene.add(new Perception(FruitType.RED_APPLE, new SequentialId(1L), 80, 0.3, InteractionState.SEEING));
+        scene.add(new Perception(FruitType.GREEN_APPLE, new SequentialId(2L), 40, -0.5, InteractionState.SEEING));
+        scene.add(new Perception(FruitType.GRAY_APPLE, new SequentialId(3L), 120, 1.0, InteractionState.SEEING));
+        scene.add(new Perception(PlantType.CACTUS, new SequentialId(4L), 60, 2.0, InteractionState.SEEING));
+        scene.add(new Perception(PlantType.ALOE, new SequentialId(5L), 100, -1.2, InteractionState.SEEING));
         double[] levels = {1.5, 0.5, 0.2, 0.4};
-        for (String model : List.of("v3", "v4")) {
+        for (String model : List.of("v3", "v4", "v5", "v6")) {
             for (int[] depthAndBeam : new int[][]{{10, 2}, {10, 1}, {5, 2}, {3, 2}}) {
                 bench(extension, new PlannerSettings(model, depthAndBeam[0], depthAndBeam[1], 0.95), scene, levels);
             }
