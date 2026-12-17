@@ -34,7 +34,7 @@ public class RandomPositionFactory implements PositionFactory {
         return at(new Random(Seeds.derive(seed, "position", id.key, id.sequential)));
     }
 
-    private Point at(Random r) {
-        return new Point(r.nextDouble() * worldBoundaries.x, r.nextDouble() * worldBoundaries.y);
+    private Point at(Random random) {
+        return new Point(random.nextDouble() * worldBoundaries.x, random.nextDouble() * worldBoundaries.y);
     }
 }

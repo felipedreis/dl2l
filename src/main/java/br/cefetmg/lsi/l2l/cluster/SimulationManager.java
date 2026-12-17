@@ -205,8 +205,8 @@ public class SimulationManager extends UntypedActor {
         boolean everybodyReady = true;
 
         for(ActorRef holder : holders) {
-            Object x = Sync.ask(holder, new AckReady(), TIMEOUT);
-            everybodyReady = everybodyReady && ((Ready) x).ready();
+            Object reply = Sync.ask(holder, new AckReady(), TIMEOUT);
+            everybodyReady = everybodyReady && ((Ready) reply).ready();
         }
 
         if (!everybodyReady)

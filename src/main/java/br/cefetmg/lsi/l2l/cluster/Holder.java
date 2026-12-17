@@ -326,8 +326,8 @@ public class Holder extends AbstractActor implements Registrable {
                         .resolveOne(timeout);
                 collisionDetector = Await.result(future, timeout.duration());
                 logger.info("Found a collision detector");
-            } catch (Exception e) {
-                e.printStackTrace();
+            } catch (Exception exception) {
+                exception.printStackTrace();
             }
         }
     }

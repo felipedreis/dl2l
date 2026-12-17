@@ -77,9 +77,9 @@ public class ComponentMessageQueue implements MessageQueue {
 
     /** Poll one envelope off {@link #queue}, keeping {@link #size} in step. */
     private Envelope poll() {
-        Envelope e = queue.poll();
-        if (e != null) size.decrementAndGet();
-        return e;
+        Envelope envelope = queue.poll();
+        if (envelope != null) size.decrementAndGet();
+        return envelope;
     }
 
     public Envelope dequeue() {
