@@ -4,32 +4,54 @@ import br.cefetmg.lsi.l2l.creature.common.ActionType;
 
 import java.util.Arrays;
 
-/** The creature's own record of its last cycles (act taken, drives seen), from which the scene models' history inputs are built (ml/scene/data.py). */
-class SceneHistory {
-    private static final int RING = 64;
-    private final long[] cycle = new long[RING];
-    private final int[] action = new int[RING];
-    private final double[][] h = new double[RING][];
+/**
+ * The creature's own record of its last cycles (act taken, drives seen), from which the scene models' history inputs are built
+ * (ml/scene/data.py). A ring buffer: a cycle older than the ring, or one never recorded, reads as missing.
+ */
+public final class SceneHistory {
 
-    SceneHistory() { Arrays.fill(cycle, Long.MIN_VALUE); }
+    /** Cycles kept; more than the longest window a model reads ({@link SceneEncoding#HISTORY_WINDOW}). */
+    private static final int RING_SIZE = 64;
+    private final long[] cycleAt = new long[RING_SIZE];
+    private final int[] actionAt = new int[RING_SIZE];
+    private final double[][] levelsAt = new double[RING_SIZE][];
 
-    private static int idx(long c) { return (int) Math.floorMod(c, (long) RING); }
-
-    void record(long c, ActionType executed, double[] levels) {
-        int i = idx(c);
-        cycle[i] = c;
-        action[i] = Arrays.asList(SceneShadow.ACTIONS).indexOf(executed);
-        h[i] = levels.clone();
+    public SceneHistory() {
+        Arrays.fill(cycleAt, Long.MIN_VALUE);
     }
 
-    private double[] hAt(long c) { int i = idx(c); return cycle[i] == c ? h[i] : null; }
+    private static int ringIndex(long cycle) {
+        return (int) Math.floorMod(cycle, (long) RING_SIZE);
+    }
 
-    /** Token at lag l (1 = the previous cycle): the act at t-l and h_{t-l+1} - h_{t-l}; act -1 and zeros where the record does not reach. */
-    void token(long t, int lag, double[] hNow, long[] actionOut, int ai, float[] dhOut, int di) {
-        double[] h0 = hAt(t - lag);
-        double[] h1 = lag == 1 ? hNow : hAt(t - lag + 1);
-        if (h0 == null || h1 == null) { actionOut[ai] = -1; return; }
-        actionOut[ai] = action[idx(t - lag)];
-        for (int d = 0; d < SceneShadow.N_DRV; d++) dhOut[di + d] = (float) (h1[d] - h0[d]);
+    /** What the creature did in {@code cycle} and the drives it saw then. */
+    public void record(long cycle, ActionType executed, double[] levels) {
+        int index = ringIndex(cycle);
+        cycleAt[index] = cycle;
+        actionAt[index] = SceneEncoding.actionIndex(executed);
+        levelsAt[index] = levels.clone();
+    }
+
+    private double[] levelsOf(long cycle) {
+        int index = ringIndex(cycle);
+        return cycleAt[index] == cycle ? levelsAt[index] : null;
+    }
+
+    /**
+     * Writes the history token at {@code lag} before {@code cycle} (lag 1 = the previous cycle): the act taken at cycle - lag into
+     * {@code actions[actionOffset]} and the drive change h(cycle - lag + 1) - h(cycle - lag) into {@code driveChanges[driveOffset..]};
+     * act -1 (and the drive changes left untouched, zero) where the record does not reach.
+     */
+    public void token(long cycle, int lag, double[] levelsNow, long[] actions, int actionOffset, float[] driveChanges, int driveOffset) {
+        double[] levelsBefore = levelsOf(cycle - lag);
+        double[] levelsAfter = lag == 1 ? levelsNow : levelsOf(cycle - lag + 1);
+        if (levelsBefore == null || levelsAfter == null) {
+            actions[actionOffset] = -1;
+            return;
+        }
+        actions[actionOffset] = actionAt[ringIndex(cycle - lag)];
+        for (int drive = 0; drive < SceneEncoding.DRIVES; drive++) {
+            driveChanges[driveOffset + drive] = (float) (levelsAfter[drive] - levelsBefore[drive]);
+        }
     }
 }

@@ -22,6 +22,13 @@ With the setting `plannerModel` ("v3" or "v4") the creature picks its action wit
 
 ## Tests
 Functional (creature harness): a hungry creature with an apple in contact eats it with v3 and v4; one row per cycle is marked chosen; a repeat gives the same run. Settings validation.
+Characterisation (`ScenePlannerCharacterisationTest`): a fixed 30-cycle scenario through `decide` with both models must give exactly the recorded output (`src/test/resources/planner/scene_planner_golden.txt`; skipped on a platform other than the one that recorded it, since the native libtorch differs). Unit tests without a model: `PlanValidityTest` (correlation, mismatch and error fallback, gone target, unavailable act), `PlanChoiceTest` (ties, beam, best rollout, kept path).
+
+## Code (refactor of 2026-12-17, no change of behaviour)
+The planner is part of action selection, so it lives in `br.cefetmg.lsi.l2l.creature.planner`; only the model-facing code stays in `creature.ml`.
+- `creature.planner`: `ScenePlanner` (entry point used by `FullAppraisal.enforcePlanner`: keep the plan or make a new one, switch off on failure); `RolloutSearch` (the beam search); `SceneModelStep` + `ModelBatch` + `ModelOutputs` (one batched model call and its outputs applied to the scenes); `PlanChoice` (values per first (act, target), tie-breaking, best rollout, path); `KeptPlan` + `PlanValidity` + `PredictionComparison` (the kept steps and the rule that keeps them); plain data `SceneState`, `SceneObjects`, `PlanNode`, `Expansion`, `PlanStep`, `PredictionMatch`, `PlannerDecision`, `ScenePlan`, `CandidateValue`, `PlanReason` (the `planner_values.reason` codes), `PlanCost` (benchmark counters).
+- `creature.ml`: `SceneEncoding` (types, acts, slot building and deduplication, `featurise`; shared with `SceneShadow`), `SceneHistory`, `SceneModelExtension` with `SceneModelScales`.
+- Naming and method length in `creature.planner` are checked by Checkstyle in `mvn test` (`config/checkstyle/planner-rules.xml`).
 
 ## Speed (2026-12-16, measured; `ScenePlannerBenchTest`, a typical 5-object scene, depth 10, beam 2)
 - Time goes to the model calls (95%); building inputs, applying outputs and the affordance rules are about 1 ms. A plan sends about 4,000 rows in 10 batched calls.

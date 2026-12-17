@@ -48,20 +48,21 @@ public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension
 
         Impl(ExtendedActorSystem system) {
             system.registerOnTermination(() -> {
-                models.values().forEach(m -> { try { m.close(); } catch (Exception ignored) { } });
+                models.values().forEach(model -> { try { model.close(); } catch (Exception ignored) { } });
                 models.clear();
             });
         }
 
-        /** The model's own one-step scales (standard deviation of its targets): {dh_std[4], geo_std[3]}, written by ml/scene/export.py. */
-        public double[][] scales(String name) {
+        /** The model's own one-step scales (standard deviation of its targets: dh_std, geo_std), written by ml/scene/export.py. */
+        public SceneModelScales scales(String name) {
             try (InputStream in = SceneModelExtension.class.getResourceAsStream("/models/scene/" + name + "/scales.json")) {
                 if (in == null) throw new IllegalStateException("scales.json not found for scene model " + name);
-                com.fasterxml.jackson.databind.JsonNode n = new com.fasterxml.jackson.databind.ObjectMapper().readTree(in);
-                double[][] r = {new double[4], new double[3]};
-                for (int i = 0; i < 4; i++) r[0][i] = n.get("dh_std").get(i).asDouble();
-                for (int i = 0; i < 3; i++) r[1][i] = n.get("geo_std").get(i).asDouble();
-                return r;
+                com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(in);
+                double[] driveChange = new double[SceneEncoding.DRIVES];
+                double[] geometry = new double[SceneEncoding.GEOMETRY_OUTPUTS];
+                for (int drive = 0; drive < driveChange.length; drive++) driveChange[drive] = json.get("dh_std").get(drive).asDouble();
+                for (int output = 0; output < geometry.length; output++) geometry[output] = json.get("geo_std").get(output).asDouble();
+                return new SceneModelScales(driveChange, geometry);
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
@@ -69,19 +70,19 @@ public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension
 
         /** The module named {@code name} ("v3" one step of history, "v4" 24-cycle window); loaded once per JVM. */
         public ZooModel<NDList, NDList> model(String name) {
-            return models.computeIfAbsent(name, n -> {
+            return models.computeIfAbsent(name, modelName -> {
                 try {
-                    Path dir = Files.createTempDirectory("dl2l-scene-" + n + "-");
-                    try (InputStream in = SceneModelExtension.class.getResourceAsStream("/models/scene/" + n + "/scene_model.pt")) {
-                        if (in == null) throw new IllegalStateException("scene model not found on the classpath: " + n);
+                    Path dir = Files.createTempDirectory("dl2l-scene-" + modelName + "-");
+                    try (InputStream in = SceneModelExtension.class.getResourceAsStream("/models/scene/" + modelName + "/scene_model.pt")) {
+                        if (in == null) throw new IllegalStateException("scene model not found on the classpath: " + modelName);
                         Files.copy(in, dir.resolve("scene_model.pt"), StandardCopyOption.REPLACE_EXISTING);
                     }
-                    ZooModel<NDList, NDList> m = Criteria.builder().setTypes(NDList.class, NDList.class).optModelPath(dir)
+                    ZooModel<NDList, NDList> model = Criteria.builder().setTypes(NDList.class, NDList.class).optModelPath(dir)
                             .optModelName("scene_model").optEngine("PyTorch").optTranslator(new NoopTranslator()).build().loadModel();
-                    logger.info("SceneModelExtension: loaded scene model " + n);
-                    return m;
+                    logger.info("SceneModelExtension: loaded scene model " + modelName);
+                    return model;
                 } catch (IOException | ModelNotFoundException | MalformedModelException e) {
-                    throw new IllegalStateException("could not load scene model " + n, e);
+                    throw new IllegalStateException("could not load scene model " + modelName, e);
                 }
             });
         }
