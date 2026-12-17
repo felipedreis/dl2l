@@ -486,6 +486,20 @@ TABLES["planner_values"] = (
     None,
 )
 
+# Issue #141 debugging log: one row per collision-detector query of a creature (one per tick): the query (position, gaze,
+# opening, eye state, smell radius), the object ids (key:sequential, comma-separated) the detector reported for vision
+# and smell, and the ids whose body overlaps the cone / smell disk analytically. Empty/absent unless
+# transitionLoggingEnabled.
+TABLES["perception_queries"] = (
+    """
+    SELECT creature_key, received_at, query_tick, decision_cycle, x, y, gaze_degrees, opening, eye_open,
+           olfactory_radius, reported_seen, reported_smelt, body_in_cone, body_in_smell_disk
+    FROM data.perception_queries
+    ORDER BY creature_key, query_tick
+    """,
+    None,
+)
+
 # Tables written before pg_dump/manifest bookkeeping, in the order exp_extract.py
 # originally wrote them (a couple of analyses key off this ordering in logs).
 TABLE_ORDER = [
@@ -494,7 +508,7 @@ TABLE_ORDER = [
     "endocrine", "expectancy", "engrams", "consolidation_episodes",
     "consolidation_batches", "memory_traces", "conditioning", "memory_decisions",
     "episode_returns", "arbitration_decisions", "run_info", "operant_updates", "episodic_engrams",
-    "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions", "planner_values",
+    "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions", "planner_values", "perception_queries",
 ]
 
 assert set(TABLE_ORDER) == set(TABLES)

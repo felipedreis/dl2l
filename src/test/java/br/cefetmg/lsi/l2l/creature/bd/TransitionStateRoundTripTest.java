@@ -1,6 +1,7 @@
 package br.cefetmg.lsi.l2l.creature.bd;
 
 import br.cefetmg.lsi.l2l.common.SequentialId;
+import br.cefetmg.lsi.l2l.stimuli.DetectorReport;
 import org.apache.arrow.vector.compression.CompressionUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -75,5 +76,34 @@ class TransitionStateRoundTripTest {
         assertEquals("TOUCHING", percepts.get("sense").get(0));
         assertNull(percepts.get("sense").get(1), "no sense for the self entry");
         assertEquals(-0.5, (Double) percepts.get("angle").get(1), 0.0);
+    }
+
+    /** Issue #141: one perception_queries row per detector query, the gaze as a world bearing and the id lists joined. */
+    @Test
+    void perceptionQueryRowRoundTrips(@TempDir Path tmp) throws Exception {
+        // Arc start angle for a gaze of 90 deg (y down) and opening 100: -(90) - 50 = -140.
+        DetectorReport report = new DetectorReport(new SequentialId(7L), 12L, 5L, 100.0, 200.0, -140.0, 100.0, 65.0,
+                List.of("3:4"), List.of(), List.of("3:4", "5:6"), List.of());
+        DetectorReport closedEye = new DetectorReport(new SequentialId(7L), 13L, 5L, 100.0, 200.0, -90.0, 0.0, 65.0,
+                List.of(), List.of("8:9"), List.of(), List.of("8:9"));
+
+        ArrowIpcBackend backend = new ArrowIpcBackend(tmp, null, DEFAULT_LIMIT_MB, ArrowIpcBackend.DEFAULT_BATCH_ROWS,
+                CompressionUtil.CodecType.NO_COMPRESSION);
+        try {
+            backend.persistBatch(Map.of("perception_queries",
+                    List.of(new PerceptionQueryState(7L, 1000L, report), new PerceptionQueryState(7L, 1033L, closedEye))));
+            backend.dumpToParquet();
+        } finally {
+            backend.close();
+        }
+
+        Map<String, List<Object>> rows = ArrowTestReader.readArrowFile(tmp.resolve("perception_queries.arrow"));
+        assertEquals(List.of(12L, 13L), rows.get("query_tick"));
+        assertEquals(List.of(5L, 5L), rows.get("decision_cycle"));
+        assertEquals(90.0, (Double) rows.get("gaze_degrees").get(0), 1e-9);
+        assertEquals(List.of(true, false), rows.get("eye_open"));
+        assertEquals(List.of("3:4", ""), rows.get("reported_seen"));
+        assertEquals("3:4,5:6", rows.get("body_in_cone").get(0));
+        assertEquals("8:9", rows.get("reported_smelt").get(1));
     }
 }

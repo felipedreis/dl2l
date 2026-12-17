@@ -39,6 +39,10 @@ public class CreaturePositioningAttr implements Serializable {
     public final boolean salivating;
     public final boolean shock;
 
+    /** Issue #141 debugging log only: the creature's tick counter and decision cycle when this query was sent (0 in tests). */
+    public final long queryTick;
+    public final long decisionCycle;
+
     /** Convenience constructor for unit tests — all ActorRef fields are null. */
     public CreaturePositioningAttr(
             SequentialId creatureId,
@@ -75,6 +79,29 @@ public class CreaturePositioningAttr implements Serializable {
             double olfactoryFieldRadius,
 
             boolean salivating, boolean shock) {
+        this(creatureId, bodyId, eyeId, noseId, mouthId, creatureRef, bodyRef, eyeRef, noseRef, mouthRef,
+             position, visionFieldPosition, visionFieldOpening, olfactoryFieldRadius, salivating, shock, 0, 0);
+    }
+
+    public CreaturePositioningAttr(
+            SequentialId creatureId,
+            SequentialId bodyId,
+            SequentialId eyeId,
+            SequentialId noseId,
+            SequentialId mouthId,
+            ActorRef creatureRef,
+            ActorRef bodyRef,
+            ActorRef eyeRef,
+            ActorRef noseRef,
+            ActorRef mouthRef,
+            Point position,
+
+            double visionFieldPosition,
+            double visionFieldOpening,
+            double olfactoryFieldRadius,
+
+            boolean salivating, boolean shock,
+            long queryTick, long decisionCycle) {
         this.creatureId = creatureId;
         this.bodyId = bodyId;
         this.eyeId = eyeId;
@@ -92,5 +119,7 @@ public class CreaturePositioningAttr implements Serializable {
         this.olfactoryFieldRadius = olfactoryFieldRadius;
         this.salivating = salivating;
         this.shock = shock;
+        this.queryTick = queryTick;
+        this.decisionCycle = decisionCycle;
     }
 }

@@ -84,6 +84,8 @@ public class CreatureActor implements Creature {
     private ExpectancyPredictor expectancy;
 
     private MemorySystem memory;
+    /** Issue #141 debugging log: ticks so far, carried by each detector query. */
+    private long queryTick;
 
     /** Learning operant table behind a facade; null unless operantEstimatorEnabled. */
     private OperantStore operantStore;
@@ -385,6 +387,7 @@ public class CreatureActor implements Creature {
      */
     @Override
     public void tick() {
+        queryTick++;
         componentRef(PartialAppraisal.class).tell(new CognitiveTick(id, id.next()), ActorRef.noSender());
         updatePositioningAttribute();
     }
@@ -404,7 +407,7 @@ public class CreatureActor implements Creature {
                 TypedActor.context().self(),
                 componentRef(Body.class), componentRef(Eye.class), componentRef(Nose.class), componentRef(Mouth.class),
                 position, Arc.startAngleFor(visionFieldPosition, visionFieldOpening), visionFieldOpening,
-                olfactoryFieldRadius, false, false);
+                olfactoryFieldRadius, false, false, queryTick, memory != null ? memory.currentDecisionCycle() : 0);
     }
 
     private SequentialId componentId(Class componentClass) {

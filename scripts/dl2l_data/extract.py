@@ -63,6 +63,7 @@ OPTIONAL_RAW = {
     "decision_percepts": "decision_percepts",                  # plan A.3 (transitionLoggingEnabled)
     "planner_values": "planner_values",                        # the scene-model planner
     "scene_predictions": "scene_predictions",                  # scene model in shadow mode (sceneShadowModels)
+    "perception_queries": "perception_queries",                # issue #141 (transitionLoggingEnabled)
 }
 
 
