@@ -131,3 +131,11 @@ With those logs, each miss can be replayed through the probe and attributed to (
 ## Changed files
 
 None. No source, conf, spec or data file was modified. The only artifacts are this document and scratch files outside the repo (the probe and a DuckDB working file in the session scratchpad). Because no code changed, `mvn -q -o test` was not run.
+
+## Resolution (issue #141, 2026-12-17)
+
+Fixed: vision and smell now report every object whose body overlaps the cone / smell disk, and the query box
+covers the whole cone for every gaze (`docs/plans/issue-141-vision-detection.md`, results there). With the new
+`perception_queries` log the open questions above are answered for one creature: the detector reported 23% of
+in-cone objects before the fix and 100% after; the lag is exactly 2 cycles; after the fix the remaining
+next-cycle misses are objects that left the cone (gaze or position change) and a closed eye.

@@ -117,3 +117,23 @@ commit 3, old detection) and `experiments/issue141_after.yml` (this branch, fixe
 2. share of SEEING entries of cycle t seen again at t+1 (`decision_percepts`; investigation: 28%);
 3. lag: for which k the ids reported for the query sent at decision cycle c best match the SEEING entries of
    cycle c+k (expected 2 in the investigation's numbering; reported, not changed).
+
+## Results (debugging runs, 2026-12-17)
+
+Last commit with the faulty detection: `a617887` (run from a `git archive` of it in a scratch directory);
+the fix is `14498e9`. Same conf and seed (14100), one creature, 6 minutes, image tags `dl2l:issue141-before` /
+`dl2l:issue141-after`. `python3 analysis/diagnostics/issue141_perception_checks.py --base ml/data_issue141_<w>/standard/trial_1`.
+
+| | before | after |
+|---|---|---|
+| detector queries (eye open) | 10 313 (7 525) | 7 022 (5 867) |
+| in-cone objects reported (eye open) | 6 062 / 26 127 = 23.2% | 15 763 / 15 763 = 100% |
+| in-smell-disk objects reported | 10 944 / 25 905 = 42.2% | 11 995 / 11 995 = 100% |
+| reports outside the field | 0 | 0 |
+| SEEING entries seen again at t+1 | 26.9% of 6 086 | 46.3% of 15 408 |
+| ids reported by the query sent at cycle c that are SEEING at c+k, k = 0..4 | 23 / 27 / **98.5** / 27 / 23% | 42 / 46 / **96.9** / 45 / 43% |
+
+Lag: the query sent while the decision counter reads c fills the candidate set of cycle c+2, in both runs (not
+changed). Retention after the fix, split by the query that fills t+1: object still in the cone, eye open: 96.7%
+seen again (7 294 entries); object left the cone (gaze turned or creature moved): 0% (5 985); eye closed: 3.5%
+(2 129). Before the fix the same split gave 58.8% / 0% / 1.2%.

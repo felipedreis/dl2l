@@ -418,6 +418,14 @@ Java 21 + collision quadtree (2025-01), WebSocket geometry API (2025-06).
 - **Window length and tedium (12-11 to 12-16).** The window-length test (`docs/reports/a6_window_length_report.md`): with an 8-cycle window v4 finds 1% of the hunger steps, with 24 cycles 90%, with 48 cycles 97%; so the only prior in v4 is "look back at least as far as the rhythm", not the period. The tedium diagnosis (`docs/reports/a6_tedium_report.md`): the simulator clamps WANDER's -0.05 at a floor of 0.18 (a ramp from 0.18 to 0.23); v3 rounds that corner, v4 ignores the level and reads the history, and both are off by a small amount even where the rule is a constant (a weak training signal for small errors); a tree model gets it almost exactly. **Decision: nothing will be done about tedium** (accepted limit).
 - **Neuromodulation retired (issue #140).** Dopamine, serotonin, orexin and the endocrine layer came from Bennett's book; the researcher judged the molecule level too fine-grained for a top-down architecture (dopamine acts from micro to macro; the classic architecture modelled expectancy top-down without it). Tried, did not work, marked for removal. Expectancy for choice is the planner's rolled-out option value.
 
+### 12-17 — #141: perception was faulty in every experiment so far; fixed
+
+- **The bug.** The collision detector reported an object to the Eye only when the object's outline crossed an edge of the vision arc (slick's segment-crossing `intersects`); objects lying wholly inside the cone were missed. Plant smell was edge-only too. The quad-tree query box assumed y-up while the arc is y-flipped, so with a vertical gaze the far half of the cone was never queried. Found by `docs/investigations/a6_perception_vanishing.md`.
+- **Every experiment run before the fix used this faulty perception and is not a valid result for anything that depends on what the creature perceives**: all of `experiments/` (p79, p84, p97, p100-p117 including the arbiter ladder A0-A5 and Kalman, rotten_fruit, memory_vs_wm, the July JEPA runs, a6_collect/approach/planner/shadow, the perception-log pilot). The edge test dates from the original code; the quadrant box from `9922ac2` (2025-01). **Last commit with the faulty detection: `a617887`** (branch of #141; on `feature/a6-planner` the last one is `ca89ec0`). The old behaviour was deliberately not kept as an option (researcher's decision): reproduce an old result only by checking out a commit before the fix.
+- **Fix** (`docs/plans/issue-141-vision-detection.md`): an object is seen when any part of its body (fruit circle, plant triangle) overlaps the true circular sector, and smelt when it overlaps the smell disk; the query box covers the whole cone and disk for every gaze. Touch and mouth unchanged. New per-query log `perception_queries` (transition log only).
+- **Before/after** (debugging runs, 1 creature, 6 min, seed 14100; not experiments): share of in-cone objects reported 23% -> 100% (smell 42% -> 100%); SEEING entries still seen the next cycle 27% -> 46%. After the fix an object still in the cone is seen again 97% of the time; the rest of the misses are the gaze or position moving the object out of the cone (39% of entries) and a closed eye (14%). The perception lag is exactly 2 cycles (the query sent at decision cycle c fills cycle c+2: 97-99% match, other lags 23-46%); left as it is.
+- **Consequence:** the a6 collection data (and the scene models trained on it) saw the patchy world; recollect before relying on them. All perception-dependent experiments are to be rerun.
+
 ---
 
 ## Which results still stand
@@ -434,6 +442,7 @@ Java 21 + collision quadtree (2025-01), WebSocket geometry API (2025-06).
 | Memory consolidation does anything | No — its threshold is currently unreachable |
 | Creatures stop eating mid-life because contact fails at speed (#96) | **Refuted.** Contact fixes do not restore feeding; the collapse is gray-world learning dynamics (D 9.91 without gray). Causal chain untested by intervention |
 | Runs are replayable by seed (#95) | Initial world only (live-verified); trajectories stay nondeterministic |
+| Any result that depends on what creatures perceive (everything above, arbiter ladder, Kalman, a6) | **Invalid until rerun:** every run before the fix (last faulty commit `a617887`) used the edge-only vision test (#141), which reported ~23% of in-cone objects |
 
 No JEPA experiment has run since the 08-02/08-06 fixes. The deployed `unified_critic` was
 trained (07-10) on data collected before them.
