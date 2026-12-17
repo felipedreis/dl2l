@@ -83,7 +83,7 @@ public class MLServiceExtension extends AbstractExtensionId<MLServiceExtension.I
         private final ActorRef inferenceRouter;
         private final Path modelDir;
         private final ExecutorService trainingExecutor = Executors.newSingleThreadExecutor(
-                r -> { Thread t = new Thread(r, "djl-training"); t.setDaemon(true); return t; });
+                task -> { Thread thread = new Thread(task, "djl-training"); thread.setDaemon(true); return thread; });
 
         // Per-creature adapter registry: each creature gets its own adapter ZooModel
         // loaded with trainParam=true so MemoryConsolidator can update weights in-place.
@@ -120,15 +120,15 @@ public class MLServiceExtension extends AbstractExtensionId<MLServiceExtension.I
                     if (models.critic() != null)           models.critic().close();
                     if (models.internalEncoder() != null)  models.internalEncoder().close();
                     if (models.unifiedPredictor() != null) models.unifiedPredictor().close();
-                    perCreatureAdapters.values().forEach(m -> {
-                        try { m.close(); } catch (Exception ignored) {}
+                    perCreatureAdapters.values().forEach(adapter -> {
+                        try { adapter.close(); } catch (Exception ignored) {}
                     });
                     perCreatureAdapters.clear();
                     trainingExecutor.shutdownNow();
                 });
 
-            } catch (IOException | ModelNotFoundException | MalformedModelException e) {
-                throw new IllegalStateException("MLServiceExtension: failed to initialise ML service", e);
+            } catch (IOException | ModelNotFoundException | MalformedModelException exception) {
+                throw new IllegalStateException("MLServiceExtension: failed to initialise ML service", exception);
             }
         }
 
@@ -154,12 +154,12 @@ public class MLServiceExtension extends AbstractExtensionId<MLServiceExtension.I
          * WorldModelEngine opens its own Predictor from this same ZooModel.
          */
         public ZooModel<NDList, NDList> getOrCreateAdapter(long creatureKey) {
-            return perCreatureAdapters.computeIfAbsent(creatureKey, k -> {
+            return perCreatureAdapters.computeIfAbsent(creatureKey, key -> {
                 try {
                     return loadTrainable(modelDir, "species_adapter");
-                } catch (IOException | ModelNotFoundException | MalformedModelException e) {
+                } catch (IOException | ModelNotFoundException | MalformedModelException exception) {
                     throw new IllegalStateException(
-                            "Failed to load per-creature adapter for creature " + k, e);
+                            "Failed to load per-creature adapter for creature " + key, exception);
                 }
             });
         }
@@ -168,9 +168,9 @@ public class MLServiceExtension extends AbstractExtensionId<MLServiceExtension.I
         public void releaseAdapter(long creatureKey) {
             ZooModel<NDList, NDList> model = perCreatureAdapters.remove(creatureKey);
             if (model != null) {
-                try { model.close(); } catch (Exception e) {
+                try { model.close(); } catch (Exception exception) {
                     logger.log(Level.WARNING,
-                            "MLServiceExtension: error closing adapter for creature " + creatureKey, e);
+                            "MLServiceExtension: error closing adapter for creature " + creatureKey, exception);
                 }
             }
         }

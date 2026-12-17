@@ -63,8 +63,8 @@ public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension
                 for (int drive = 0; drive < driveChange.length; drive++) driveChange[drive] = json.get("dh_std").get(drive).asDouble();
                 for (int output = 0; output < geometry.length; output++) geometry[output] = json.get("geo_std").get(output).asDouble();
                 return new SceneModelScales(driveChange, geometry);
-            } catch (IOException e) {
-                throw new IllegalStateException(e);
+            } catch (IOException exception) {
+                throw new IllegalStateException(exception);
             }
         }
 
@@ -81,8 +81,8 @@ public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension
                             .optModelName("scene_model").optEngine("PyTorch").optTranslator(new NoopTranslator()).build().loadModel();
                     logger.info("SceneModelExtension: loaded scene model " + modelName);
                     return model;
-                } catch (IOException | ModelNotFoundException | MalformedModelException e) {
-                    throw new IllegalStateException("could not load scene model " + modelName, e);
+                } catch (IOException | ModelNotFoundException | MalformedModelException exception) {
+                    throw new IllegalStateException("could not load scene model " + modelName, exception);
                 }
             });
         }

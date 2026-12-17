@@ -69,8 +69,8 @@ public class MemoryTraceConsolidator extends UntypedActor {
 
     @Override
     public void onReceive(Object message) {
-        if (message instanceof SleepStarted s) {
-            handleSleepStarted(s);
+        if (message instanceof SleepStarted sleepStarted) {
+            handleSleepStarted(sleepStarted);
         } else if (message instanceof WakeUp) {
             // No background thread to abort — nothing to do.
         } else {
@@ -118,7 +118,7 @@ public class MemoryTraceConsolidator extends UntypedActor {
         Map<GroupKey, List<Engram>> groups = new HashMap<>();
         for (Engram e : engrams) {
             WorldObjectType objType = e.perception().objectType.getOrElse(null);
-            groups.computeIfAbsent(new GroupKey(e.actionType(), objType), k -> new ArrayList<>()).add(e);
+            groups.computeIfAbsent(new GroupKey(e.actionType(), objType), groupKey -> new ArrayList<>()).add(e);
         }
 
         List<Engram> result = new ArrayList<>();
@@ -146,9 +146,9 @@ public class MemoryTraceConsolidator extends UntypedActor {
 
     private record GroupKey(ActionType actionType, WorldObjectType objectType) {
         @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof GroupKey other)) return false;
+        public boolean equals(Object object) {
+            if (this == object) return true;
+            if (!(object instanceof GroupKey other)) return false;
             return actionType == other.actionType && Objects.equals(objectType, other.objectType);
         }
 

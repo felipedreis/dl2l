@@ -69,9 +69,9 @@ public class SceneShadow implements AutoCloseable {
         if (failed) return List.of();
         try {
             return predictAll(cycle, candidates, levels, afforded);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException exception) {
             failed = true;
-            logger.log(Level.WARNING, "SceneShadow: switched off after an inference failure", e);
+            logger.log(Level.WARNING, "SceneShadow: switched off after an inference failure", exception);
             return List.of();
         }
     }
@@ -158,8 +158,8 @@ public class SceneShadow implements AutoCloseable {
     private static NDList predictWith(Predictor<NDList, NDList> predictor, NDList inputs) {
         try {
             return predictor.predict(inputs);
-        } catch (TranslateException e) {
-            throw new IllegalStateException(e);
+        } catch (TranslateException exception) {
+            throw new IllegalStateException(exception);
         }
     }
 

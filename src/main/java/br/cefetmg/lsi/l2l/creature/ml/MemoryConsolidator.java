@@ -167,9 +167,9 @@ public class MemoryConsolidator extends UntypedActor {
         logger.info("MemoryConsolidator[" + creatureKey + "]: resources released");
     }
 
-    private void closeSilently(AutoCloseable c) {
-        if (c != null) try { c.close(); } catch (Exception e) {
-            logger.log(Level.WARNING, "MemoryConsolidator[" + creatureKey + "]: error closing resource", e);
+    private void closeSilently(AutoCloseable closeable) {
+        if (closeable != null) try { closeable.close(); } catch (Exception exception) {
+            logger.log(Level.WARNING, "MemoryConsolidator[" + creatureKey + "]: error closing resource", exception);
         }
     }
 
@@ -202,7 +202,7 @@ public class MemoryConsolidator extends UntypedActor {
 
         double meanElig = engrams.stream().mapToDouble(Engram::eligibility).average().orElse(0.0);
         double stdElig  = Math.sqrt(engrams.stream()
-                .mapToDouble(e -> Math.pow(e.eligibility() - meanElig, 2)).average().orElse(0.0));
+                .mapToDouble(engram -> Math.pow(engram.eligibility() - meanElig, 2)).average().orElse(0.0));
 
         abortFlag.set(false);
         ActorRef me = self();
@@ -269,7 +269,7 @@ public class MemoryConsolidator extends UntypedActor {
                 float loss;
                 try (NDManager batchMgr = NDManager.newBaseManager()) {
                     loss = trainBatch(batch, batchMgr);
-                } catch (IllegalStateException e) {
+                } catch (IllegalStateException exception) {
                     // Native model handle was released (creature died while training).
                     // Abort cleanly; remaining queued tasks will see abortFlag=true.
                     logger.info("MemoryConsolidator[" + creatureKey + "]: model released mid-batch, stopping");
@@ -284,9 +284,9 @@ public class MemoryConsolidator extends UntypedActor {
                 batchIndex++;
                 start = end;
             }
-        } catch (Exception e) {
+        } catch (Exception exception) {
             logger.log(Level.WARNING,
-                    "MemoryConsolidator[" + creatureKey + "]: error during adapter training", e);
+                    "MemoryConsolidator[" + creatureKey + "]: error during adapter training", exception);
         }
 
         boolean aborted = abort.get();
@@ -303,33 +303,33 @@ public class MemoryConsolidator extends UntypedActor {
     //                              → (z_next, emotion_pred)
     // loss = MSE(pred_delta, actual_delta) * mean(eligibility)
     private float trainBatch(List<Engram> batch, NDManager mgr) {
-        int n = batch.size();
+        int batchSize = batch.size();
         boolean useUnified = contract.hasUnifiedPredictor;
         boolean needInternal = useUnified || contract.hasDualEncoder;
 
-        float[] percData     = new float[n * contract.inputDim];
-        float[] actionData   = new float[n * contract.actionDim];
-        float[] targetData   = new float[n * contract.emotionDim];
-        float[] weights      = new float[n];
-        float[] internalData = needInternal ? new float[n * contract.internalStateDim] : null;
+        float[] percData     = new float[batchSize * contract.inputDim];
+        float[] actionData   = new float[batchSize * contract.actionDim];
+        float[] targetData   = new float[batchSize * contract.emotionDim];
+        float[] weights      = new float[batchSize];
+        float[] internalData = needInternal ? new float[batchSize * contract.internalStateDim] : null;
 
-        for (int i = 0; i < n; i++) {
-            Engram e = batch.get(i);
-            System.arraycopy(encodePerception(e), 0, percData,   i * contract.inputDim,  contract.inputDim);
-            System.arraycopy(encodeAction(e.actionType()), 0, actionData, i * contract.actionDim, contract.actionDim);
-            float delta = (float) Math.tanh(e.emotionDelta());
+        for (int i = 0; i < batchSize; i++) {
+            Engram engram = batch.get(i);
+            System.arraycopy(encodePerception(engram), 0, percData,   i * contract.inputDim,  contract.inputDim);
+            System.arraycopy(encodeAction(engram.actionType()), 0, actionData, i * contract.actionDim, contract.actionDim);
+            float delta = (float) Math.tanh(engram.emotionDelta());
             Arrays.fill(targetData, i * contract.emotionDim, (i + 1) * contract.emotionDim, delta);
-            weights[i] = (float) e.eligibility();
+            weights[i] = (float) engram.eligibility();
             if (internalData != null) {
-                float[] ht = encodeInternalState(e);
+                float[] ht = encodeInternalState(engram);
                 System.arraycopy(ht, 0, internalData, i * contract.internalStateDim, contract.internalStateDim);
             }
         }
 
-        NDArray percInput   = mgr.create(percData,   new Shape(n, contract.inputDim));
-        NDArray actionBatch = mgr.create(actionData, new Shape(n, contract.actionDim));
-        NDArray target      = mgr.create(targetData, new Shape(n, contract.emotionDim));
-        NDArray weightArr   = mgr.create(weights,    new Shape(n));
+        NDArray percInput   = mgr.create(percData,   new Shape(batchSize, contract.inputDim));
+        NDArray actionBatch = mgr.create(actionData, new Shape(batchSize, contract.actionDim));
+        NDArray target      = mgr.create(targetData, new Shape(batchSize, contract.emotionDim));
+        NDArray weightArr   = mgr.create(weights,    new Shape(batchSize));
 
         zeroGradients(encoderTrainer);
         zeroGradients(adapterTrainer);
@@ -340,13 +340,13 @@ public class MemoryConsolidator extends UntypedActor {
 
         float lossValue;
         try (GradientCollector gc = Engine.getInstance().newGradientCollector()) {
-            NDArray z        = encoderTrainer.forward(new NDList(percInput)).singletonOrThrow();
-            NDArray adaptedZ = adapterTrainer.forward(new NDList(z)).singletonOrThrow();
+            NDArray latent        = encoderTrainer.forward(new NDList(percInput)).singletonOrThrow();
+            NDArray adaptedZ = adapterTrainer.forward(new NDList(latent)).singletonOrThrow();
 
             NDArray predDelta;
             if (useUnified && internalEncoderTrainer != null && internalData != null) {
                 NDArray zInternal = internalEncoderTrainer.forward(
-                        new NDList(mgr.create(internalData, new Shape(n, contract.internalStateDim))))
+                        new NDList(mgr.create(internalData, new Shape(batchSize, contract.internalStateDim))))
                         .singletonOrThrow();
                 // unified predictor returns NDList([z_next, emotion]); use emotion (index 1)
                 NDList result = unifiedPredictorTrainer.forward(
@@ -355,7 +355,7 @@ public class MemoryConsolidator extends UntypedActor {
             } else {
                 NDArray zInternal = (internalEncoderTrainer != null && internalData != null)
                         ? internalEncoderTrainer.forward(
-                                new NDList(mgr.create(internalData, new Shape(n, contract.internalStateDim))))
+                                new NDList(mgr.create(internalData, new Shape(batchSize, contract.internalStateDim))))
                                 .singletonOrThrow()
                         : null;
                 NDArray predictorInput = strategy.buildPredictorInput(adaptedZ, zInternal);
@@ -376,37 +376,37 @@ public class MemoryConsolidator extends UntypedActor {
     // Feature encoders — must match model_contract.json feature order exactly
     // -----------------------------------------------------------------------
 
-    private float[] encodePerception(Engram e) {
-        float[] f = new float[contract.inputDim];
-        f[0] = (float) e.perception().distance;
-        f[1] = (float) e.perception().angle;
-        f[2] = (float) Math.sin(e.perception().angle);
-        if (e.perception().objectType.isDefined()) {
-            Object type = e.perception().objectType.get();
+    private float[] encodePerception(Engram engram) {
+        float[] features = new float[contract.inputDim];
+        features[0] = (float) engram.perception().distance;
+        features[1] = (float) engram.perception().angle;
+        features[2] = (float) Math.sin(engram.perception().angle);
+        if (engram.perception().objectType.isDefined()) {
+            Object type = engram.perception().objectType.get();
             String typeName = "type_" + (type instanceof FruitType ft ? ft.name()
                                        : type instanceof PlantType pt ? pt.name() : "");
             int idx = contract.perceptionFeatureOrder.indexOf(typeName);
-            if (idx >= 0 && idx < f.length) f[idx] = 1f;
+            if (idx >= 0 && idx < features.length) features[idx] = 1f;
         }
-        return f;
+        return features;
     }
 
     // Encodes the creature's homeostatic state at decision time (from Engram.emotionAtDecision)
     // into the live emotion dims expected by the InternalEncoder.
-    private float[] encodeInternalState(Engram e) {
-        float[] f = new float[contract.internalStateDim];
-        if (e.emotionAtDecision() == null) return f;
+    private float[] encodeInternalState(Engram engram) {
+        float[] features = new float[contract.internalStateDim];
+        if (engram.emotionAtDecision() == null) return features;
         // liveEmotionDims drives the order to match InternalEncoder's expected input.
-        for (int i = 0; i < contract.liveEmotionDims.size() && i < f.length; i++) {
+        for (int i = 0; i < contract.liveEmotionDims.size() && i < features.length; i++) {
             // emotionAtDecision carries the level of the *max* emotion at decision time,
             // but not the full vector. Use its level only if names match; zero otherwise.
             // A richer per-emotion snapshot would require extending the Engram record.
             String dimName = contract.emotionIndexOrder.get(contract.liveEmotionDims.get(i));
-            if (dimName.equals(e.emotionAtDecision().getName())) {
-                f[i] = (float) e.emotionAtDecision().getLevel();
+            if (dimName.equals(engram.emotionAtDecision().getName())) {
+                features[i] = (float) engram.emotionAtDecision().getLevel();
             }
         }
-        return f;
+        return features;
     }
 
     private float[] encodeAction(ActionType action) {
