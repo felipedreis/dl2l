@@ -36,6 +36,12 @@ class SceneShadowRealScenesTest {
         };
     }
 
+    /** For running inside the container image (the native libtorch there is a different build from the Mac's): prints the result and exits non-zero on a mismatch. */
+    public static void main(String[] args) throws Exception {
+        try { new SceneShadowRealScenesTest().javaBuildsTheSameScenesAndPredictsTheSameAsPython(); System.out.println("REAL-SCENE PARITY: OK"); System.exit(0); }
+        catch (AssertionError e) { System.out.println("REAL-SCENE PARITY: FAILED " + e.getMessage().substring(0, Math.min(400, e.getMessage().length()))); System.exit(1); }
+    }
+
     @Test
     void javaBuildsTheSameScenesAndPredictsTheSameAsPython() throws Exception {
         JsonNode rows;

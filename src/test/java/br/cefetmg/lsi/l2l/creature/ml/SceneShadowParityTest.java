@@ -60,6 +60,18 @@ class SceneShadowParityTest {
         try (InputStream in = getClass().getResourceAsStream("/models/scene/" + name + "/parity_fixture.json")) {
             fx = new ObjectMapper().readTree(in);
         }
+        compare(name, fx);
+    }
+
+    /** For running a large batch (the planner sends about 400 rows per call) inside the container image: java ... SceneShadowParityTest bigBatch <name> <fixture.json>. */
+    public static void main(String[] args) throws Exception {
+        system = ActorSystem.create("big", com.typesafe.config.ConfigFactory.parseString("akka.actor.provider=local"));
+        JsonNode fx = new ObjectMapper().readTree(new java.io.File(args[1]));
+        try { new SceneShadowParityTest().compare(args[0], fx); System.out.println("BIG PARITY " + args[0] + ": OK"); System.exit(0); }
+        catch (AssertionError e) { System.out.println("BIG PARITY " + args[0] + ": FAILED " + e.getMessage()); System.exit(1); }
+    }
+
+    private void compare(String name, JsonNode fx) throws Exception {
         JsonNode in = fx.get("inputs"), out = fx.get("outputs");
         try (NDManager mgr = NDManager.newBaseManager();
              Predictor<NDList, NDList> p = SceneModelExtension.of(system).model(name).newPredictor()) {
