@@ -127,26 +127,26 @@ public class CollisionDetectorActor extends AbstractActor implements Registrable
             }
             long time = System.currentTimeMillis();
 
-            List<ObjectGeometry> possibleObjectsCollision = collisionTree.query(geom.getBoundingBox());
             List<String> reportedSeen = new ArrayList<>();
             List<String> reportedSmelt = new ArrayList<>();
 
-            possibleObjectsCollision.forEach(obj -> {
-                if (geom.body.intersects(obj.shape)) {
+            for (ObjectDetection.DetectedObject detected : ObjectDetection.detect(geom, collisionTree)) {
+                ObjectGeometry obj = detected.object();
+                if (detected.touched()) {
                     geom.bodyRef.tell(new TouchStimulus(obj.id, null, obj.type), ActorRef.noSender());
                 }
-                if (geom.visionField.intersects(obj.shape)) {
+                if (detected.seen()) {
                     geom.eyeRef.tell(new LuminousStimulus(obj.id, null, obj.type, obj.point), ActorRef.noSender());
                     reportedSeen.add(DetectorReport.objectId(obj.id));
                 }
-                if (geom.mouth.intersects(obj.shape)) {
+                if (detected.mouthed()) {
                     geom.mouthRef.tell(new MechanicalStimulus(obj.id, null, obj.type), ActorRef.noSender());
                 }
-                if (geom.olfactoryField.intersects(obj.shape)) {
+                if (detected.smelt()) {
                     geom.noseRef.tell(new SmellStimulus(obj.id, null, obj.type, obj.point), ActorRef.noSender());
                     reportedSmelt.add(DetectorReport.objectId(obj.id));
                 }
-            });
+            }
             if (perceptionQueryLogEnabled) {
                 geom.eyeRef.tell(reportOf(geom, attr, reportedSeen, reportedSmelt), ActorRef.noSender());
             }

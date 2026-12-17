@@ -72,37 +72,34 @@ public class CreatureGeometry implements Serializable, Geometry {
         return new Point(body.getX(), body.getY());
     }
 
+    /**
+     * The rectangle the collision detector queries the quad tree with (the tree indexes object centres). Issue #141:
+     * the exact box of the vision sector, the smell disk and the body/mouth reach together, grown by the largest
+     * object radius, so every object whose body overlaps a field is a candidate whatever the gaze. (Until #141 it was
+     * one of four quadrant rectangles that assumed y-up while the arc is drawn y-flipped.)
+     */
     @Override
     public Rectangle getBoundingBox() {
-        Rectangle olfactoryFieldBox = new Rectangle(body.getCenterX() - olfactoryField.radius, body.getCenterY() - olfactoryField.radius,
-                                                        olfactoryField.radius * 2, olfactoryField.radius * 2);
-
-        Rectangle visionFieldBox = new Rectangle(body.getCenterX() - visionField.radius, body.getCenterY() - visionField.radius,
-                visionField.radius * 2, visionField.radius * 2);
-        double angle = visionField.startAngle + visionField.arcOpening / 2.0;
-
-        int direction =  (int) (angle/90) % 4;
-
-        return switch (direction) {
-            case 0 -> makeRectangle(new Point(olfactoryFieldBox.getX(), olfactoryFieldBox.getY()),
-                        new Point(visionFieldBox.getX() + visionFieldBox.getWidth(), visionFieldBox.getY() + visionFieldBox.getHeight()));
-            case 1 -> makeRectangle(new Point(visionFieldBox.getX(), visionFieldBox.getMaxY()),
-                    new Point(olfactoryFieldBox.getMaxX(), olfactoryFieldBox.getY()));
-            case 2 -> makeRectangle(new Point(visionFieldBox.getX(), visionFieldBox.getY()),
-                    new Point(olfactoryFieldBox.getMaxX(), olfactoryFieldBox.getMaxY()));
-            case 3 -> makeRectangle(new Point(olfactoryFieldBox.getX(), olfactoryFieldBox.getMaxY()),
-                    new Point(visionFieldBox.getMaxX(), visionFieldBox.getY()));
-            default -> null;
-        };
+        Rectangle cone = visionSector().boundingBox();
+        double nearReach = Math.max(olfactoryField.radius, Math.max(body.radius, mouth.radius));
+        double minX = Math.min(cone.getX(), body.getCenterX() - nearReach) - ObjectGeometry.LARGEST_BODY_RADIUS;
+        double minY = Math.min(cone.getY(), body.getCenterY() - nearReach) - ObjectGeometry.LARGEST_BODY_RADIUS;
+        double maxX = Math.max(cone.getMaxX(), body.getCenterX() + nearReach) + ObjectGeometry.LARGEST_BODY_RADIUS;
+        double maxY = Math.max(cone.getMaxY(), body.getCenterY() + nearReach) + ObjectGeometry.LARGEST_BODY_RADIUS;
+        return new Rectangle(minX, minY, maxX - minX, maxY - minY);
     }
 
-    private Rectangle makeRectangle(Point a, Point b) {
-        double width = Math.abs(a.x - b.x);
-        double height = Math.abs(a.y - b.y);
-        if (a.y < b.y) {
-            return new Rectangle(a.x, a.y, width, height);
-        } else {
-            return new Rectangle(a.x, b.y, width, height);
-        }
+    /** Issue #141: whether any part of the object's body overlaps the vision sector (docs/plans/issue-141-vision-detection.md). */
+    public boolean sees(ObjectGeometry object) {
+        return object.shape != null && visionSector().overlaps(object.shape);
+    }
+
+    /** Issue #141: whether any part of the object's body overlaps the smell disk. */
+    public boolean smells(ObjectGeometry object) {
+        return object.shape != null && PerceptionSector.disk(olfactoryField).overlaps(object.shape);
+    }
+
+    public PerceptionSector visionSector() {
+        return PerceptionSector.of(visionField);
     }
 }

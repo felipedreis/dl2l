@@ -12,12 +12,18 @@ import org.newdawn.slick.geom.Polygon;
 import org.newdawn.slick.geom.Rectangle;
 import org.newdawn.slick.geom.Shape;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
  * Created by felipe on 07/01/17.
  */
 public class ObjectGeometry implements Geometry {
+
+    /** The radius of the largest object body (fruit circle or plant circumcircle); the detector's query box is grown by it. */
+    public static final double LARGEST_BODY_RADIUS = Math.max(
+            Arrays.stream(FruitType.values()).mapToDouble(fruit -> fruit.radius).max().orElse(0),
+            Arrays.stream(PlantType.values()).mapToDouble(plant -> plant.radius).max().orElse(0));
     public final SequentialId id;
 
     public final Shape shape;
