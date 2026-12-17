@@ -298,9 +298,9 @@ Exported artifacts live in `src/main/resources/models/{variant}/` and are bundle
 
 ## Code conventions
 
-- Names say what the thing is: at least 2 characters, lower camelCase, for variables, parameters, lambda/catch/pattern parameters, fields, record components and statics. The only single-letter names allowed are for-loop indexes (`for (int i ...)`). The `creature.planner` package is stricter: at least 3 characters and methods of at most 30 lines.
+- Names say what the thing is: at least 2 characters, lower camelCase, for variables, parameters, lambda/catch/pattern parameters, fields, record components and statics. The only single-letter names allowed are for-loop indexes (`for (int i ...)`) and the coordinates `x`, `y`, `z` (not for catch parameters or statics). The `creature.planner` package is stricter: at least 3 characters and methods of at most 30 lines.
 - Checkstyle enforces this in the `validate` phase, so `mvn test` fails on a violation. Execution `naming-rules` (`config/checkstyle/naming-rules.xml`) covers all main and test sources. Execution `planner-rules` (`config/checkstyle/planner-rules.xml`) covers the planner.
-- The vendored third-party `org.newdawn.slick` library is excluded permanently. The vision code being rewritten in #141 (`physics/`, `CollisionDetectorActor`, `QuadTree`, `Eye`, `SensoryCortex`, `PartialAppraisal`, their tests, and `common/Point`) is excluded only until that merge. See the comment in `pom.xml`.
+- Only the vendored third-party `org.newdawn.slick` library is excluded.
 
 ## Akka Actor Anti-Patterns
 

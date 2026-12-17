@@ -5,36 +5,37 @@
   maven-checkstyle-plugin in the validate phase (execution naming-rules in pom.xml), so every mvn test / package / verify
   enforces them. Variables, parameters, lambda and catch parameters, pattern variables, fields and record components are
   lower camelCase names of at least two characters that say what the value is in the domain. The only single-letter
-  names allowed are for-loop indexes. Method names start lower case (test methods may use snake_case).
+  names allowed are for-loop indexes and the coordinates x, y and z (locals, parameters, lambda and pattern variables,
+  fields, record components); catch parameters and static variables have no such exception. Method names start lower case (test methods may use snake_case).
   The planner package additionally follows the stricter planner-rules.xml (three characters, methods of at most 30 lines).
 -->
 <module name="Checker">
     <property name="severity" value="error"/>
     <module name="TreeWalker">
         <module name="LocalVariableName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
+            <property name="format" value="^([a-z][a-zA-Z0-9]+|[xyz])$"/>
             <property name="allowOneCharVarInForLoop" value="true"/>
         </module>
         <module name="LocalFinalVariableName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
+            <property name="format" value="^([a-z][a-zA-Z0-9]+|[xyz])$"/>
         </module>
         <module name="ParameterName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
+            <property name="format" value="^([a-z][a-zA-Z0-9]+|[xyz])$"/>
         </module>
         <module name="LambdaParameterName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
+            <property name="format" value="^([a-z][a-zA-Z0-9]+|[xyz])$"/>
         </module>
         <module name="CatchParameterName">
             <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
         </module>
         <module name="PatternVariableName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
+            <property name="format" value="^([a-z][a-zA-Z0-9]+|[xyz])$"/>
         </module>
         <module name="RecordComponentName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
+            <property name="format" value="^([a-z][a-zA-Z0-9]+|[xyz])$"/>
         </module>
         <module name="MemberName">
-            <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
+            <property name="format" value="^([a-z][a-zA-Z0-9]+|[xyz])$"/>
         </module>
         <module name="StaticVariableName">
             <property name="format" value="^[a-z][a-zA-Z0-9]+$"/>
