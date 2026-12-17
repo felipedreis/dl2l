@@ -251,14 +251,14 @@ public final class TestingCreature implements Creature {
 
     @Override
     public void setPosition(Point point) {
-        double x, y;
-        if (point.x > worldBoundaries.x)      x = 0;
-        else if (point.x < 0)                  x = worldBoundaries.x;
-        else                                   x = point.x;
-        if (point.y > worldBoundaries.y)      y = 0;
-        else if (point.y < 0)                  y = worldBoundaries.y;
-        else                                   y = point.y;
-        this.position = new Point(x, y);
+        double wrappedX, wrappedY;
+        if (point.x > worldBoundaries.x)      wrappedX = 0;
+        else if (point.x < 0)                  wrappedX = worldBoundaries.x;
+        else                                   wrappedX = point.x;
+        if (point.y > worldBoundaries.y)      wrappedY = 0;
+        else if (point.y < 0)                  wrappedY = worldBoundaries.y;
+        else                                   wrappedY = point.y;
+        this.position = new Point(wrappedX, wrappedY);
     }
 
     @Override

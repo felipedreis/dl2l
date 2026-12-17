@@ -30,53 +30,53 @@ class ActionTendencyFunctionalTest {
     }
 
     private static TestingHarness hungryCreature() {
-        TestingHarness h = TestingHarness.builder().learningSettings(tendencyOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(tendencyOn()).build();
         // Make HUNGER the dominant drive so it steers action selection.
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        return h;
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        return harness;
     }
 
     @Test
     void hungry_creature_with_visible_fruit_approaches_not_sleeps() {
-        TestingHarness h = hungryCreature();
-        Point p = h.creature().getPosition();
+        TestingHarness harness = hungryCreature();
+        Point position = harness.creature().getPosition();
 
-        SequentialId a = new SequentialId(90_001L);
-        h.injectLuminous(new LuminousStimulus(a, a.next(), FruitType.RED_APPLE,
-                new Point(p.x + 100, p.y)));
-        h.tick();
+        SequentialId stimulusId = new SequentialId(90_001L);
+        harness.injectLuminous(new LuminousStimulus(stimulusId, stimulusId.next(), FruitType.RED_APPLE,
+                new Point(position.x + 100, position.y)));
+        harness.tick();
 
-        CorticalStimulus c = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
-        assertNotNull(c);
-        assertEquals(ActionType.APPROACH, c.action,
+        CorticalStimulus stimulus = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+        assertNotNull(stimulus);
+        assertEquals(ActionType.APPROACH, stimulus.action,
                 "hunger's tendency {EAT,APPROACH,WANDER} ∩ {APPROACH,AVOID,SLEEP,OBSERVE} = APPROACH");
     }
 
     @Test
     void hungry_creature_without_fruit_wanders_not_sleeps() {
-        TestingHarness h = hungryCreature();
+        TestingHarness harness = hungryCreature();
 
-        h.tick(); // no perception → Self actions [SLEEP, WANDER, OBSERVE]
+        harness.tick(); // no perception → Self actions [SLEEP, WANDER, OBSERVE]
 
-        CorticalStimulus c = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
-        assertNotNull(c);
-        assertEquals(ActionType.WANDER, c.action,
+        CorticalStimulus stimulus = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+        assertNotNull(stimulus);
+        assertEquals(ActionType.WANDER, stimulus.action,
                 "a hungry creature with no food should WANDER (search), not SLEEP");
-        assertNotEquals(ActionType.SLEEP, c.action);
+        assertNotEquals(ActionType.SLEEP, stimulus.action);
     }
 
     @Test
     void sleepy_creature_still_sleeps() {
-        TestingHarness h = TestingHarness.builder().learningSettings(tendencyOn()).build();
-        h.creature().emotions().regulate(Constants.SLEEP, 3.0); // SLEEP dominant
+        TestingHarness harness = TestingHarness.builder().learningSettings(tendencyOn()).build();
+        harness.creature().emotions().regulate(Constants.SLEEP, 3.0); // SLEEP dominant
 
-        h.tick();
+        harness.tick();
 
-        CorticalStimulus c = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
-        assertNotNull(c);
+        CorticalStimulus stimulus = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+        assertNotNull(stimulus);
         // SLEEP tendency is {SLEEP, WANDER}; with Self actions [SLEEP, WANDER, OBSERVE] the affordance
         // filter picks between SLEEP and WANDER — SLEEP must remain available (not filtered out).
-        assertTrue(c.action == ActionType.SLEEP || c.action == ActionType.WANDER,
-                "a sleepy creature may still SLEEP; got " + c.action);
+        assertTrue(stimulus.action == ActionType.SLEEP || stimulus.action == ActionType.WANDER,
+                "a sleepy creature may still SLEEP; got " + stimulus.action);
     }
 }

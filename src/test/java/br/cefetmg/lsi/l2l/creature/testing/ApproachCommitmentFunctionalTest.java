@@ -42,17 +42,17 @@ class ApproachCommitmentFunctionalTest {
 
     /** The executed action of every decision cycle, in order. */
     private static List<String> run(double commitment, int maxCycles) {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings(commitment, maxCycles)).position(CREATURE_AT)
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(commitment, maxCycles)).position(CREATURE_AT)
                 .worldBoundaries(BOUNDS).seed(SEED).build();
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         for (int i = 0; i < CYCLES; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            h.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE,
+            harness.creature().setPosition(CREATURE_AT);
+            harness.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE,
                     new Point(CREATURE_AT.x + 100, CREATURE_AT.y)));
-            h.tick();
+            harness.tick();
         }
-        return h.bdSink().ofType(DecisionStepState.class).stream()
-                .sorted((a, b) -> Long.compare(a.getCycle(), b.getCycle()))
+        return harness.bdSink().ofType(DecisionStepState.class).stream()
+                .sorted((first, second) -> Long.compare(first.getCycle(), second.getCycle()))
                 .map(DecisionStepState::getAction).collect(Collectors.toList());
     }
 

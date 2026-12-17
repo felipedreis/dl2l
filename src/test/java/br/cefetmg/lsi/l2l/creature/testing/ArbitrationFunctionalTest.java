@@ -55,16 +55,16 @@ class ArbitrationFunctionalTest {
                 .worldBoundaries(BOUNDS).seed(SEED).build();
     }
 
-    private static void seeApple(TestingHarness h) {
-        h.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE, APPLE_AT));
+    private static void seeApple(TestingHarness harness) {
+        harness.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE, APPLE_AT));
     }
 
     /** Ten observations of APPROACH at value 2.0 in every distance bin, under one focal drive. */
-    private static void trainApproachOnRedApple(TestingHarness h, String drive) {
+    private static void trainApproachOnRedApple(TestingHarness harness, String drive) {
         for (double d : new double[] {10, 75, 120}) {
             Action approach = new Action(ActionType.APPROACH, new Perception(FruitType.RED_APPLE, new SequentialId(1), d, 0));
             for (int i = 0; i < 10; i++) {
-                h.creature().operantStore().record(approach.getTarget(), approach.type, 2.0);
+                harness.creature().operantStore().record(approach.getTarget(), approach.type, 2.0);
             }
         }
     }
@@ -73,51 +73,51 @@ class ArbitrationFunctionalTest {
         return new Action(ActionType.WANDER, new Perception(Self.get(), new SequentialId(7), 0, 0));
     }
 
-    private static double storeQ(TestingHarness h, Action action, String drive) {
-        return h.creature().operantStore().estimate(List.of(action), new double[4], drive).get(0).qValue();
+    private static double storeQ(TestingHarness harness, Action action, String drive) {
+        return harness.creature().operantStore().estimate(List.of(action), new double[4], drive).get(0).qValue();
     }
 
-    private static List<ChosenActionState> chosen(TestingHarness h) {
-        return h.bdSink().ofType(ChosenActionState.class);
+    private static List<ChosenActionState> chosen(TestingHarness harness) {
+        return harness.bdSink().ofType(ChosenActionState.class);
     }
 
     // ---- 13. Selection and label ------------------------------------------------------------
 
     @Test
     void aHungryCreatureChoosesAnActionOfTheAppleAndTheDecisionIsLabelledArbiter() {
-        TestingHarness h = harness(a2());
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        seeApple(h);
-        h.tick();
+        TestingHarness harness = harness(a2());
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        seeApple(harness);
+        harness.tick();
 
-        List<ChosenActionState> rows = chosen(h);
+        List<ChosenActionState> rows = chosen(harness);
         assertFalse(rows.isEmpty(), "the decision was persisted");
-        assertTrue(rows.stream().allMatch(r -> r.getActionSelectionType() == ActionSelectionType.ARBITER));
+        assertTrue(rows.stream().allMatch(chosenState -> chosenState.getActionSelectionType() == ActionSelectionType.ARBITER));
 
-        CorticalStimulus cortical = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+        CorticalStimulus cortical = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
         assertNotNull(cortical, "the effector received a motor command");
         assertTrue(Set.of(ActionType.APPROACH, ActionType.AVOID, ActionType.SLEEP, ActionType.OBSERVE,
                         ActionType.WANDER, ActionType.EAT).contains(cortical.action));
-        assertTrue(h.bodyRecorder().hasAny(MuscularStimulus.class));
+        assertTrue(harness.bodyRecorder().hasAny(MuscularStimulus.class));
     }
 
     // ---- 14. A learned habit steers the choice -----------------------------------------------
 
     @Test
     void aLearnedHabitSteersTheChoiceOverTwoHundredSeededCycles() {
-        TestingHarness h = harness(a2());
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        trainApproachOnRedApple(h, Constants.HUNGER);
+        TestingHarness harness = harness(a2());
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        trainApproachOnRedApple(harness, Constants.HUNGER);
 
         int cycles = 200;
         for (int i = 0; i < cycles; i++) {
-            h.creature().setPosition(CREATURE_AT);   // a fixed geometry, so every cycle has the same candidates
-            seeApple(h);
-            h.tick();
+            harness.creature().setPosition(CREATURE_AT);   // a fixed geometry, so every cycle has the same candidates
+            seeApple(harness);
+            harness.tick();
         }
 
-        List<ChosenActionState> rows = chosen(h);
-        long approach = rows.stream().filter(r -> r.getAction() == ActionType.APPROACH).count();
+        List<ChosenActionState> rows = chosen(harness);
+        long approach = rows.stream().filter(chosenState -> chosenState.getAction() == ActionType.APPROACH).count();
         double share = (double) approach / rows.size();
         // Expected about 1 - epsilon/2 with two candidates (APPROACH and WANDER, the tendency's pair).
         assertTrue(share >= 0.9, "APPROACH share " + share + " over " + rows.size() + " decisions");
@@ -127,27 +127,27 @@ class ArbitrationFunctionalTest {
 
     @Test
     void aPreEmptedEpisodeBootstrapsFromTheChosenQOfTheCutDecision() {
-        TestingHarness h = harness(a2());
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        trainApproachOnRedApple(h, Constants.HUNGER);
+        TestingHarness harness = harness(a2());
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        trainApproachOnRedApple(harness, Constants.HUNGER);
         // The cut decision is made under the new focus (pain), so its cell is the pain cell.
-        trainApproachOnRedApple(h, Constants.PAIN);
-        double approachUnderPain = storeQ(h, new Action(ActionType.APPROACH,
+        trainApproachOnRedApple(harness, Constants.PAIN);
+        double approachUnderPain = storeQ(harness, new Action(ActionType.APPROACH,
                 new Perception(FruitType.RED_APPLE, new SequentialId(1), 75, 0)), Constants.PAIN);
         assertTrue(approachUnderPain > 1.0, "the APPROACH cell under pain is trained");
         for (int i = 0; i < 5; i++) {
-            seeApple(h);
-            h.tick();
+            seeApple(harness);
+            harness.tick();
         }
         // Pain past the critical threshold pre-empts the hunger episode.
-        h.creature().emotions().regulate(Constants.PAIN, 6.0);
+        harness.creature().emotions().regulate(Constants.PAIN, 6.0);
         for (int i = 0; i < 10; i++) {
-            seeApple(h);
-            h.tick();
+            seeApple(harness);
+            harness.tick();
         }
 
-        List<EpisodeReturnState> preEmpted = h.bdSink().ofType(EpisodeReturnState.class).stream()
-                .filter(r -> "PREEMPTED".equals(r.getCloseType())).toList();
+        List<EpisodeReturnState> preEmpted = harness.bdSink().ofType(EpisodeReturnState.class).stream()
+                .filter(returnState -> "PREEMPTED".equals(returnState.getCloseType())).toList();
         assertFalse(preEmpted.isEmpty(), "the pain challenger pre-empted the hunger episode");
         for (EpisodeReturnState r : preEmpted) {
             // The cut decision was APPROACH (its pain cell is trained) or WANDER (untrained under pain: zero).
@@ -164,30 +164,30 @@ class ArbitrationFunctionalTest {
     @Test
     void aSingleCandidateIsLabelledArbiterAndItsQBootstrapsTheCut() {
         // No apple in view: the self perception gives SLEEP and WANDER, and hunger's tendency leaves WANDER alone.
-        TestingHarness h = harness(a2());
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        TestingHarness harness = harness(a2());
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         for (int i = 0; i < 10; i++) {
-            h.creature().operantStore().record(selfWander().getTarget(), selfWander().type, 2.0);
-            h.creature().operantStore().record(selfWander().getTarget(), selfWander().type, 2.0);
+            harness.creature().operantStore().record(selfWander().getTarget(), selfWander().type, 2.0);
+            harness.creature().operantStore().record(selfWander().getTarget(), selfWander().type, 2.0);
         }
-        double wanderUnderPain = storeQ(h, selfWander(), Constants.PAIN);
+        double wanderUnderPain = storeQ(harness, selfWander(), Constants.PAIN);
         assertTrue(wanderUnderPain > 1.0, "the self cell under pain is trained");
         for (int i = 0; i < 5; i++) {
-            h.tick();
+            harness.tick();
         }
-        h.creature().emotions().regulate(Constants.PAIN, 6.0);
+        harness.creature().emotions().regulate(Constants.PAIN, 6.0);
         for (int i = 0; i < 10; i++) {
-            h.tick();
+            harness.tick();
         }
 
-        List<ChosenActionState> rows = chosen(h);
+        List<ChosenActionState> rows = chosen(harness);
         assertFalse(rows.isEmpty());
-        assertTrue(rows.stream().allMatch(r -> r.getActionSelectionType() == ActionSelectionType.ARBITER));
-        assertTrue(rows.stream().limit(5).allMatch(r -> r.getAction() == ActionType.WANDER),
+        assertTrue(rows.stream().allMatch(chosenState -> chosenState.getActionSelectionType() == ActionSelectionType.ARBITER));
+        assertTrue(rows.stream().limit(5).allMatch(chosenState -> chosenState.getAction() == ActionType.WANDER),
                 "the lone candidate is WANDER");
 
-        List<EpisodeReturnState> preEmpted = h.bdSink().ofType(EpisodeReturnState.class).stream()
-                .filter(r -> "PREEMPTED".equals(r.getCloseType())).toList();
+        List<EpisodeReturnState> preEmpted = harness.bdSink().ofType(EpisodeReturnState.class).stream()
+                .filter(returnState -> "PREEMPTED".equals(returnState.getCloseType())).toList();
         assertFalse(preEmpted.isEmpty());
         for (EpisodeReturnState r : preEmpted) {
             assertEquals(wanderUnderPain, r.getBootstrap(), 1e-9,
@@ -197,23 +197,23 @@ class ArbitrationFunctionalTest {
 
     // ---- 17. Issue #105: one arbitration row per cycle, next to its chosen-action row --------
 
-    private static List<ArbitrationDecisionState> arbitrationRows(TestingHarness h) {
-        return h.bdSink().ofType(ArbitrationDecisionState.class);
+    private static List<ArbitrationDecisionState> arbitrationRows(TestingHarness harness) {
+        return harness.bdSink().ofType(ArbitrationDecisionState.class);
     }
 
     @Test
     void anArbiterCycleWritesOneRowWhoseExecutedActionIsTheChosenActionOfThatCycle() {
-        TestingHarness h = harness(a2());
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        TestingHarness harness = harness(a2());
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         int cycles = 300;
         for (int i = 0; i < cycles; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            seeApple(h);
-            h.tick();
+            harness.creature().setPosition(CREATURE_AT);
+            seeApple(harness);
+            harness.tick();
         }
 
-        List<ChosenActionState> chosenRows = chosen(h);
-        List<ArbitrationDecisionState> rows = arbitrationRows(h);
+        List<ChosenActionState> chosenRows = chosen(harness);
+        List<ArbitrationDecisionState> rows = arbitrationRows(harness);
         assertFalse(rows.isEmpty(), "the arbiter decided at least once");
         assertEquals(chosenRows.size(), rows.size(), "one arbitration row per chosen-action row");
         for (int i = 0; i < rows.size(); i++) {
@@ -228,26 +228,26 @@ class ArbitrationFunctionalTest {
 
     @Test
     void everyEpisodeStepHasExactlyOneArbitrationRowAtItsCycleWithTheSameExecutedAction() {
-        TestingHarness h = harness(a2());
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        trainApproachOnRedApple(h, Constants.HUNGER);
-        trainApproachOnRedApple(h, Constants.PAIN);
+        TestingHarness harness = harness(a2());
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        trainApproachOnRedApple(harness, Constants.HUNGER);
+        trainApproachOnRedApple(harness, Constants.PAIN);
         for (int i = 0; i < 5; i++) {
-            seeApple(h);
-            h.tick();
+            seeApple(harness);
+            harness.tick();
         }
-        h.creature().emotions().regulate(Constants.PAIN, 6.0);
+        harness.creature().emotions().regulate(Constants.PAIN, 6.0);
         for (int i = 0; i < 10; i++) {
-            seeApple(h);
-            h.tick();
+            seeApple(harness);
+            harness.tick();
         }
 
-        List<EpisodeReturnState> steps = h.bdSink().ofType(EpisodeReturnState.class);
+        List<EpisodeReturnState> steps = harness.bdSink().ofType(EpisodeReturnState.class);
         assertFalse(steps.isEmpty(), "an episode closed in the harness");
-        List<ArbitrationDecisionState> rows = arbitrationRows(h);
+        List<ArbitrationDecisionState> rows = arbitrationRows(harness);
         for (EpisodeReturnState step : steps) {
             List<ArbitrationDecisionState> atCycle = rows.stream()
-                    .filter(r -> r.getCreatureKey() == step.getCreatureKey() && r.getCycle() == step.getStepCycle())
+                    .filter(decisionState -> decisionState.getCreatureKey() == step.getCreatureKey() && decisionState.getCycle() == step.getStepCycle())
                     .toList();
             assertEquals(1, atCycle.size(), "one arbitration row at cycle " + step.getStepCycle());
             assertEquals(step.getAction(), atCycle.get(0).getExecutedAction(),
@@ -259,12 +259,12 @@ class ArbitrationFunctionalTest {
 
     @Test
     void aFilterBasedRunWritesNoArbitrationRows() {
-        TestingHarness h = harness(a0());
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        seeApple(h);
+        TestingHarness harness = harness(a0());
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        seeApple(harness);
         for (int i = 0; i < 20; i++) {
-            h.tick();
+            harness.tick();
         }
-        assertTrue(arbitrationRows(h).isEmpty(), "no arbiter, no decision rows");
+        assertTrue(arbitrationRows(harness).isEmpty(), "no arbiter, no decision rows");
     }
 }

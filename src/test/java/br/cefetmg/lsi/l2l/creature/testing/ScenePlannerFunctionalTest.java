@@ -40,39 +40,39 @@ class ScenePlannerFunctionalTest {
     }
 
     private static TestingHarness run(PlannerSettings planner, int cycles) {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings(planner)).position(CREATURE_AT)
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(planner)).position(CREATURE_AT)
                 .worldBoundaries(BOUNDS).seed(SEED).build();
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
         for (int i = 0; i < cycles; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            h.injectLuminous(
+            harness.creature().setPosition(CREATURE_AT);
+            harness.injectLuminous(
                     new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE, new Point(CREATURE_AT.x + near, CREATURE_AT.y)),
                     new LuminousStimulus(new SequentialId(44L), new SequentialId(45L), FruitType.GREEN_APPLE, new Point(CREATURE_AT.x + 50, CREATURE_AT.y)));
-            h.tick();
+            harness.tick();
         }
-        return h;
+        return harness;
     }
 
-    private static List<String> actions(TestingHarness h) {
-        return h.bdSink().ofType(DecisionStepState.class).stream().map(DecisionStepState::getAction).toList();
+    private static List<String> actions(TestingHarness harness) {
+        return harness.bdSink().ofType(DecisionStepState.class).stream().map(DecisionStepState::getAction).toList();
     }
 
     @Test
     void aHungryCreatureWithAnAppleInContactEatsItWithBothModels() {
         for (String model : List.of("v3", "v4")) {
-            TestingHarness h = run(new PlannerSettings(model, 3, 2, 0.95), 1);
-            assertEquals("EAT", actions(h).get(0), model);
+            TestingHarness harness = run(new PlannerSettings(model, 3, 2, 0.95), 1);
+            assertEquals("EAT", actions(harness).get(0), model);
         }
     }
 
     @Test
     void oneRowPerCycleIsMarkedChosenAndThePlanOnlyAddsToTheLog() {
-        TestingHarness h = run(new PlannerSettings("v3", 10, 2, 0.95), 15);
-        List<PlannerValueState> rows = h.bdSink().ofType(PlannerValueState.class);
+        TestingHarness harness = run(new PlannerSettings("v3", 10, 2, 0.95), 15);
+        List<PlannerValueState> rows = harness.bdSink().ofType(PlannerValueState.class);
         assertFalse(rows.isEmpty());
         Map<Long, List<PlannerValueState>> byCycle = rows.stream().collect(Collectors.groupingBy(PlannerValueState::getCycle));
-        assertEquals(actions(h).size(), byCycle.size(), "a plan at every decision");
+        assertEquals(actions(harness).size(), byCycle.size(), "a plan at every decision");
         for (List<PlannerValueState> g : byCycle.values()) {
             assertEquals(1, g.stream().filter(PlannerValueState::isChosen).count(), "exactly one chosen");
             for (PlannerValueState r : g) {
@@ -83,8 +83,8 @@ class ScenePlannerFunctionalTest {
 
     @Test
     void aPlanIsKeptWhileItHoldsAndTheReasonForANewOneIsLogged() {
-        TestingHarness h = run(new PlannerSettings("v3", 10, 2, 0.95), 30);
-        List<PlannerValueState> chosen = h.bdSink().ofType(PlannerValueState.class).stream().filter(PlannerValueState::isChosen).toList();
+        TestingHarness harness = run(new PlannerSettings("v3", 10, 2, 0.95), 30);
+        List<PlannerValueState> chosen = harness.bdSink().ofType(PlannerValueState.class).stream().filter(PlannerValueState::isChosen).toList();
         long cached = chosen.stream().filter(PlannerValueState::isCached).count();
         long fresh = chosen.size() - cached;
         assertTrue(fresh >= 1, "the first cycle plans");
@@ -96,8 +96,8 @@ class ScenePlannerFunctionalTest {
 
     @Test
     void theSameSeedGivesTheSameRun() {
-        PlannerSettings p = new PlannerSettings("v4", 5, 2, 0.95);
-        assertEquals(actions(run(p, 15)), actions(run(p, 15)));
+        PlannerSettings settings = new PlannerSettings("v4", 5, 2, 0.95);
+        assertEquals(actions(run(settings, 15)), actions(run(settings, 15)));
     }
 
     @Test

@@ -48,7 +48,7 @@ public final class RecordingComponentRef implements ComponentRef {
     public <T> List<T> ofType(Class<T> type) {
         return messages.stream()
                 .filter(type::isInstance)
-                .map(m -> (T) m)
+                .map(message -> (T) message)
                 .collect(Collectors.toList());
     }
 

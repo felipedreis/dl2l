@@ -40,25 +40,25 @@ class SceneShadowFunctionalTest {
     }
 
     private static TestingHarness run(String shadow) {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings(shadow)).position(CREATURE_AT)
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(shadow)).position(CREATURE_AT)
                 .worldBoundaries(BOUNDS).seed(SEED).build();
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
         for (int i = 0; i < CYCLES; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            h.injectLuminous(
+            harness.creature().setPosition(CREATURE_AT);
+            harness.injectLuminous(
                     new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE, new Point(CREATURE_AT.x + near, CREATURE_AT.y)),
                     new LuminousStimulus(new SequentialId(44L), new SequentialId(45L), FruitType.GREEN_APPLE, new Point(CREATURE_AT.x + 50, CREATURE_AT.y)));
-            h.tick();
+            harness.tick();
         }
-        return h;
+        return harness;
     }
 
     @Test
     void bothModelsWriteRowsForEveryCandidateOfEveryCycle() {
-        TestingHarness h = run("v3,v4");
-        List<ScenePredictionState> rows = h.bdSink().ofType(ScenePredictionState.class);
-        List<DecisionStepState> steps = h.bdSink().ofType(DecisionStepState.class);
+        TestingHarness harness = run("v3,v4");
+        List<ScenePredictionState> rows = harness.bdSink().ofType(ScenePredictionState.class);
+        List<DecisionStepState> steps = harness.bdSink().ofType(DecisionStepState.class);
         assertFalse(rows.isEmpty());
         Map<Long, Map<String, Long>> perCycle = rows.stream().collect(Collectors.groupingBy(ScenePredictionState::getCycle,
                 Collectors.groupingBy(ScenePredictionState::getModel, Collectors.counting())));

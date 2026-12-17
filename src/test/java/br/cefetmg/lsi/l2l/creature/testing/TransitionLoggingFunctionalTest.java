@@ -53,21 +53,21 @@ class TransitionLoggingFunctionalTest {
     }
 
     /** One apple within contact, one 50 units east: two perceptions in every cycle. */
-    private static void seeTwoApples(TestingHarness h) {
+    private static void seeTwoApples(TestingHarness harness) {
         double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
-        h.injectLuminous(
+        harness.injectLuminous(
                 new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE,
                         new Point(CREATURE_AT.x + near, CREATURE_AT.y)),
                 new LuminousStimulus(new SequentialId(44L), new SequentialId(45L), FruitType.RED_APPLE,
                         new Point(CREATURE_AT.x + 50, CREATURE_AT.y)));
     }
 
-    private static void run(TestingHarness h) {
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+    private static void run(TestingHarness harness) {
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         for (int i = 0; i < CYCLES; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            seeTwoApples(h);
-            h.tick();
+            harness.creature().setPosition(CREATURE_AT);
+            seeTwoApples(harness);
+            harness.tick();
         }
     }
 
@@ -77,23 +77,23 @@ class TransitionLoggingFunctionalTest {
 
     @Test
     void everyDecisionWritesOneStepRowAndItsPerceptsAtTheSameCycle() {
-        TestingHarness h = harness(true);
-        run(h);
+        TestingHarness harness = harness(true);
+        run(harness);
 
-        List<ArbitrationDecisionState> arbitration = h.bdSink().ofType(ArbitrationDecisionState.class);
-        List<DecisionStepState> steps = h.bdSink().ofType(DecisionStepState.class);
-        List<DecisionPerceptState> percepts = h.bdSink().ofType(DecisionPerceptState.class);
+        List<ArbitrationDecisionState> arbitration = harness.bdSink().ofType(ArbitrationDecisionState.class);
+        List<DecisionStepState> steps = harness.bdSink().ofType(DecisionStepState.class);
+        List<DecisionPerceptState> percepts = harness.bdSink().ofType(DecisionPerceptState.class);
         assertFalse(arbitration.isEmpty(), "the arbiter decided");
 
         assertEquals(arbitration.size(), steps.size(), "decision_steps count equals arbitration_decisions count");
         Map<Long, DecisionStepState> stepByCycle = steps.stream()
-                .collect(Collectors.toMap(DecisionStepState::getCycle, s -> s));
+                .collect(Collectors.toMap(DecisionStepState::getCycle, stepState -> stepState));
         assertEquals(steps.size(), stepByCycle.size(), "one step row per cycle");
         for (ArbitrationDecisionState a : arbitration) {
-            DecisionStepState s = stepByCycle.get(a.getCycle());
-            assertNotNull(s, "a step row at cycle " + a.getCycle());
-            assertEquals(a.getH(0), s.getH(0), 0.0, "the drive levels agree with the arbitration row");
-            assertEquals(a.getExecutedTargetKey(), s.getTargetKey(), "the executed target agrees");
+            DecisionStepState stepState = stepByCycle.get(a.getCycle());
+            assertNotNull(stepState, "a step row at cycle " + a.getCycle());
+            assertEquals(a.getH(0), stepState.getH(0), 0.0, "the drive levels agree with the arbitration row");
+            assertEquals(a.getExecutedTargetKey(), stepState.getTargetKey(), "the executed target agrees");
         }
 
         Set<Long> decisionCycles = arbitration.stream().map(ArbitrationDecisionState::getCycle).collect(Collectors.toSet());
@@ -110,14 +110,14 @@ class TransitionLoggingFunctionalTest {
 
     @Test
     void theExecutedEntryAndTheSenseOfEveryEntryAreLogged() {
-        TestingHarness h = harness(true);
-        run(h);
-        List<DecisionStepState> steps = h.bdSink().ofType(DecisionStepState.class);
-        Map<Long, List<DecisionPerceptState>> byCycle = h.bdSink().ofType(DecisionPerceptState.class).stream()
+        TestingHarness harness = harness(true);
+        run(harness);
+        List<DecisionStepState> steps = harness.bdSink().ofType(DecisionStepState.class);
+        Map<Long, List<DecisionPerceptState>> byCycle = harness.bdSink().ofType(DecisionPerceptState.class).stream()
                 .collect(Collectors.groupingBy(DecisionPerceptState::getCycle));
         assertFalse(steps.isEmpty());
         for (DecisionStepState s : steps) {
-            DecisionPerceptState entry = byCycle.get(s.getCycle()).stream().filter(p -> p.getRank() == s.getTargetRank()).findFirst().orElse(null);
+            DecisionPerceptState entry = byCycle.get(s.getCycle()).stream().filter(percept -> percept.getRank() == s.getTargetRank()).findFirst().orElse(null);
             assertNotNull(entry, "target_rank points at an entry of the candidate set, cycle " + s.getCycle());
             assertEquals(s.getTargetKey(), entry.getObjectKey(), "the entry is the executed act's object");
         }
@@ -128,34 +128,34 @@ class TransitionLoggingFunctionalTest {
 
     @Test
     void cycleOutcomesEqualTheNonBaselineDriveOutcomesOverTheRun() {
-        TestingHarness h = harness(true);
-        run(h);
+        TestingHarness harness = harness(true);
+        run(harness);
 
-        List<DriveOutcomeState> attributed = h.bdSink().ofType(DriveOutcomeState.class).stream()
-                .filter(o -> !DriveOutcomeState.BASELINE.equals(o.getAction()))
+        List<DriveOutcomeState> attributed = harness.bdSink().ofType(DriveOutcomeState.class).stream()
+                .filter(outcome -> !DriveOutcomeState.BASELINE.equals(outcome.getAction()))
                 .toList();
-        List<CycleOutcomeState> cycles = h.bdSink().ofType(CycleOutcomeState.class);
+        List<CycleOutcomeState> cycles = harness.bdSink().ofType(CycleOutcomeState.class);
         assertFalse(attributed.isEmpty(), "the run includes an attributed outcome (the EAT)");
         assertEquals(attributed.size(), cycles.size(), "one cycle_outcomes row per attributed outcome");
 
         assertEquals(sum(attributed.stream().map(DriveOutcomeState::getDHunger).toList()),
-                sum(cycles.stream().map(c -> c.getD(0)).toList()), 1e-9, "sum of d_hunger");
+                sum(cycles.stream().map(outcomeState -> outcomeState.getD(0)).toList()), 1e-9, "sum of d_hunger");
         assertEquals(sum(attributed.stream().map(DriveOutcomeState::getDSleep).toList()),
-                sum(cycles.stream().map(c -> c.getD(1)).toList()), 1e-9, "sum of d_sleep");
+                sum(cycles.stream().map(outcomeState -> outcomeState.getD(1)).toList()), 1e-9, "sum of d_sleep");
         assertEquals(sum(attributed.stream().map(DriveOutcomeState::getDPain).toList()),
-                sum(cycles.stream().map(c -> c.getD(2)).toList()), 1e-9, "sum of d_pain");
+                sum(cycles.stream().map(outcomeState -> outcomeState.getD(2)).toList()), 1e-9, "sum of d_pain");
         assertEquals(sum(attributed.stream().map(DriveOutcomeState::getDTedium).toList()),
-                sum(cycles.stream().map(c -> c.getD(3)).toList()), 1e-9, "sum of d_tedium");
+                sum(cycles.stream().map(outcomeState -> outcomeState.getD(3)).toList()), 1e-9, "sum of d_tedium");
     }
 
     @Test
     void withTheFlagOffNoTransitionRowIsWrittenAndTheArbiterStillRuns() {
-        TestingHarness h = harness(false);
-        run(h);
+        TestingHarness harness = harness(false);
+        run(harness);
 
-        assertFalse(h.bdSink().ofType(ArbitrationDecisionState.class).isEmpty(), "the arbiter still decides");
-        assertTrue(h.bdSink().ofType(DecisionStepState.class).isEmpty(), "no decision_steps rows");
-        assertTrue(h.bdSink().ofType(DecisionPerceptState.class).isEmpty(), "no decision_percepts rows");
-        assertTrue(h.bdSink().ofType(CycleOutcomeState.class).isEmpty(), "no cycle_outcomes rows");
+        assertFalse(harness.bdSink().ofType(ArbitrationDecisionState.class).isEmpty(), "the arbiter still decides");
+        assertTrue(harness.bdSink().ofType(DecisionStepState.class).isEmpty(), "no decision_steps rows");
+        assertTrue(harness.bdSink().ofType(DecisionPerceptState.class).isEmpty(), "no decision_percepts rows");
+        assertTrue(harness.bdSink().ofType(CycleOutcomeState.class).isEmpty(), "no cycle_outcomes rows");
     }
 }

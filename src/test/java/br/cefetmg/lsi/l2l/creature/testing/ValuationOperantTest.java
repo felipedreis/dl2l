@@ -49,36 +49,36 @@ class ValuationOperantTest {
                 new Emotion(Constants.HUNGER), arousalVariation, new ExpectancyContext(Constants.HUNGER, 1.0));
     }
 
-    private static Estimate cell(TestingHarness h, WorldObjectType type, ActionType action) {
-        Action a = new Action(action, new Perception(type, new SequentialId(9), 33, 0));
-        return h.creature().operantStore().estimate(List.of(a), H, null).get(0);
+    private static Estimate cell(TestingHarness harness, WorldObjectType type, ActionType action) {
+        Action probe = new Action(action, new Perception(type, new SequentialId(9), 33, 0));
+        return harness.creature().operantStore().estimate(List.of(probe), H, null).get(0);
     }
 
-    private static void deliver(TestingHarness h, EvaluationStimulus e) {
-        h.creature().valuation().tell(e);
-        h.processUntilQuiescent();
+    private static void deliver(TestingHarness harness, EvaluationStimulus evaluation) {
+        harness.creature().valuation().tell(evaluation);
+        harness.processUntilQuiescent();
     }
 
     @Test
     void aNutritiveEatOnAFruitRecordsTheDriveReductionOnTheLegacyPath() {
-        TestingHarness h = harness(false);
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
+        TestingHarness harness = harness(false);
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
 
         // the drive fell: sample = +1 (valence, not size); Q = (1 * 1 + 0) / (1 + 1)
-        assertEquals(0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
-        assertEquals(PRIOR, cell(h, FruitType.GREEN_APPLE, ActionType.EAT), "another object type");
-        assertEquals(PRIOR, cell(h, FruitType.RED_APPLE, ActionType.APPROACH), "another action");
+        assertEquals(0.5, cell(harness, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
+        assertEquals(PRIOR, cell(harness, FruitType.GREEN_APPLE, ActionType.EAT), "another object type");
+        assertEquals(PRIOR, cell(harness, FruitType.RED_APPLE, ActionType.APPROACH), "another action");
 
-        List<OperantUpdateState> rows = h.bdSink().ofType(OperantUpdateState.class);
+        List<OperantUpdateState> rows = harness.bdSink().ofType(OperantUpdateState.class);
         assertEquals(1, rows.size());
-        OperantUpdateState r = rows.get(0);
-        assertEquals("RED_APPLE", r.getObjectType());
-        assertEquals("EAT", r.getAction());
-        assertEquals(1.0, r.getSample(), TOL);
-        assertEquals(1.0, r.getN(), TOL);
-        assertEquals(0.5, r.getQ(), TOL);
-        assertEquals(1 / Math.sqrt(2), r.getSe(), TOL);
-        assertEquals(1.0, r.getSigma(), TOL);
+        OperantUpdateState row = rows.get(0);
+        assertEquals("RED_APPLE", row.getObjectType());
+        assertEquals("EAT", row.getAction());
+        assertEquals(1.0, row.getSample(), TOL);
+        assertEquals(1.0, row.getN(), TOL);
+        assertEquals(0.5, row.getQ(), TOL);
+        assertEquals(1 / Math.sqrt(2), row.getSe(), TOL);
+        assertEquals(1.0, row.getSigma(), TOL);
     }
 
     /** The Kalman cell behind the arbiter: the sample is the drive reduction, not a valence (docs/plans/operant-kalman-and-stop-rule.md). */
@@ -92,11 +92,11 @@ class ValuationOperantTest {
 
     @Test
     void underTheKalmanCellTheSampleIsTheDriveReductionAndTheRowCarriesWhatTheCellPredicted() {
-        TestingHarness h = TestingHarness.builder().learningSettings(kalmanSettings()).build();
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -0.3));   // the drive fell by 0.3
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, 0.1));    // the drive rose by 0.1
+        TestingHarness harness = TestingHarness.builder().learningSettings(kalmanSettings()).build();
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, -0.3));   // the drive fell by 0.3
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, 0.1));    // the drive rose by 0.1
 
-        List<OperantUpdateState> rows = h.bdSink().ofType(OperantUpdateState.class);
+        List<OperantUpdateState> rows = harness.bdSink().ofType(OperantUpdateState.class);
         assertEquals(2, rows.size());
         assertEquals(0.3, rows.get(0).getSample(), TOL, "a fall of the drive is a positive sample in drive units, not +1");
         assertEquals(-0.1, rows.get(1).getSample(), TOL);
@@ -109,9 +109,9 @@ class ValuationOperantTest {
 
     @Test
     void underTheKalmanCellTheLegacyValenceIsGone() {
-        TestingHarness h = TestingHarness.builder().learningSettings(kalmanSettings()).build();
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
-        assertEquals(1.5, h.bdSink().ofType(OperantUpdateState.class).get(0).getSample(), TOL);
+        TestingHarness harness = TestingHarness.builder().learningSettings(kalmanSettings()).build();
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
+        assertEquals(1.5, harness.bdSink().ofType(OperantUpdateState.class).get(0).getSample(), TOL);
     }
 
     @Test
@@ -119,29 +119,29 @@ class ValuationOperantTest {
         LearningSettings frozen = new LearningSettings(false, false, List.of(), false, ExpectancyMode.DISCRETE,
                 false, false, false, false, true, false, true, LearningSettings.ActionSelectorMode.FILTER_BASED,
                 2.0, 0.5, false);
-        TestingHarness h = TestingHarness.builder().learningSettings(frozen).build();
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
+        TestingHarness harness = TestingHarness.builder().learningSettings(frozen).build();
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
 
-        assertEquals(PRIOR, cell(h, FruitType.RED_APPLE, ActionType.EAT));
-        assertTrue(h.bdSink().ofType(OperantUpdateState.class).isEmpty());
+        assertEquals(PRIOR, cell(harness, FruitType.RED_APPLE, ActionType.EAT));
+        assertTrue(harness.bdSink().ofType(OperantUpdateState.class).isEmpty());
     }
 
     @Test
     void aHarmfulOutcomeRecordsANegativeSample() {
-        TestingHarness h = harness(false);
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, 2.0));
+        TestingHarness harness = harness(false);
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, 2.0));
 
-        assertEquals(-0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
+        assertEquals(-0.5, cell(harness, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
     }
 
     @Test
     void anOutcomeThatChangesNothingIsNegative() {
         // eating a gray apple (caloric value 0): the drive does not fall, so the valence is -1, as in Mapa and the legacy table
-        TestingHarness h = harness(false);
-        deliver(h, outcome(FruitType.GRAY_APPLE, ActionType.EAT, 0.0));
+        TestingHarness harness = harness(false);
+        deliver(harness, outcome(FruitType.GRAY_APPLE, ActionType.EAT, 0.0));
 
-        assertEquals(-0.5, cell(h, FruitType.GRAY_APPLE, ActionType.EAT).qValue(), TOL);
-        assertEquals(-1.0, h.bdSink().ofType(OperantUpdateState.class).get(0).getSample(), TOL);
+        assertEquals(-0.5, cell(harness, FruitType.GRAY_APPLE, ActionType.EAT).qValue(), TOL);
+        assertEquals(-1.0, harness.bdSink().ofType(OperantUpdateState.class).get(0).getSample(), TOL);
     }
 
     @Test
@@ -156,46 +156,46 @@ class ValuationOperantTest {
 
     @Test
     void theExpectancyPathRecordsTheSameValenceNotTheRpe() {
-        TestingHarness h = harness(true);
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
+        TestingHarness harness = harness(true);
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.5));
 
-        assertEquals(0.5, cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
-        assertEquals(1, h.bdSink().ofType(OperantUpdateState.class).size());
+        assertEquals(0.5, cell(harness, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
+        assertEquals(1, harness.bdSink().ofType(OperantUpdateState.class).size());
     }
 
     @Test
     void aPlantTargetIsKept() {
-        TestingHarness h = harness(false);
-        deliver(h, outcome(PlantType.values()[0], ActionType.EAT, -1.0));
+        TestingHarness harness = harness(false);
+        deliver(harness, outcome(PlantType.values()[0], ActionType.EAT, -1.0));
 
-        assertEquals(0.5, cell(h, PlantType.values()[0], ActionType.EAT).qValue(), TOL);
+        assertEquals(0.5, cell(harness, PlantType.values()[0], ActionType.EAT).qValue(), TOL);
     }
 
     @Test
     void anOutcomeOnTheCreatureItselfIsIgnoredOnBothPaths() {
         for (boolean expectancy : new boolean[] {false, true}) {
-            TestingHarness h = harness(expectancy);
-            deliver(h, outcome(Self.get(), ActionType.SLEEP, -1.0));
-            deliver(h, outcome(Self.get(), ActionType.WANDER, -1.0));
+            TestingHarness harness = harness(expectancy);
+            deliver(harness, outcome(Self.get(), ActionType.SLEEP, -1.0));
+            deliver(harness, outcome(Self.get(), ActionType.WANDER, -1.0));
 
             Action sleep = new Action(ActionType.SLEEP, new Perception(Self.get(), new SequentialId(7), 0, 0));
-            assertEquals(PRIOR, h.creature().operantStore().estimate(List.of(sleep), H, null).get(0));
-            assertEquals(PRIOR, cell(h, null, ActionType.WANDER));
-            assertTrue(h.bdSink().ofType(OperantUpdateState.class).isEmpty(), "expectancy=" + expectancy);
+            assertEquals(PRIOR, harness.creature().operantStore().estimate(List.of(sleep), H, null).get(0));
+            assertEquals(PRIOR, cell(harness, null, ActionType.WANDER));
+            assertTrue(harness.bdSink().ofType(OperantUpdateState.class).isEmpty(), "expectancy=" + expectancy);
         }
     }
 
     @Test
     void successiveOutcomesAccumulateInOneCellWhateverTheDistance() {
-        TestingHarness h = harness(false);
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.0));
-        deliver(h, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.0));
+        TestingHarness harness = harness(false);
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.0));
+        deliver(harness, outcome(FruitType.RED_APPLE, ActionType.EAT, -1.0));
 
         // two samples of 1.0 (decay 0.995 on the count): n = 1.995, Q = n / (n + 1)
-        double n = 0.995 + 1;
-        assertEquals(n / (n + 1), cell(h, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
-        List<OperantUpdateState> rows = h.bdSink().ofType(OperantUpdateState.class);
+        double count = 0.995 + 1;
+        assertEquals(count / (count + 1), cell(harness, FruitType.RED_APPLE, ActionType.EAT).qValue(), TOL);
+        List<OperantUpdateState> rows = harness.bdSink().ofType(OperantUpdateState.class);
         assertEquals(List.of(0L, 1L), rows.stream().map(OperantUpdateState::getSeq).toList());
-        assertEquals(n, rows.get(1).getN(), TOL);
+        assertEquals(count, rows.get(1).getN(), TOL);
     }
 }

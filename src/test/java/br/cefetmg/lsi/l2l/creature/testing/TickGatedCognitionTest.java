@@ -48,25 +48,25 @@ class TickGatedCognitionTest {
         return TestingHarness.builder().learningSettings(settings(tickGated)).build();
     }
 
-    private static LuminousStimulus appleAt(TestingHarness h, long seed, double dx) {
-        SequentialId a = new SequentialId(seed);
-        Point p = h.creature().getPosition();
-        return new LuminousStimulus(a, a.next(), FruitType.RED_APPLE, new Point(p.x + dx, p.y));
+    private static LuminousStimulus appleAt(TestingHarness harness, long seed, double dx) {
+        SequentialId stimulusId = new SequentialId(seed);
+        Point position = harness.creature().getPosition();
+        return new LuminousStimulus(stimulusId, stimulusId.next(), FruitType.RED_APPLE, new Point(position.x + dx, position.y));
     }
 
     // --- 1. perception alone does not cognize -------------------------------------------
 
     @Test
     void perception_without_a_tick_buffers_and_produces_no_decision() {
-        TestingHarness h = harness(true);
+        TestingHarness harness = harness(true);
 
-        h.injectLuminous(appleAt(h, 90_001L, 60));
+        harness.injectLuminous(appleAt(harness, 90_001L, 60));
 
-        assertTrue(h.partialRecorder().hasAny(br.cefetmg.lsi.l2l.stimuli.ProprioceptiveStimulus.class),
+        assertTrue(harness.partialRecorder().hasAny(br.cefetmg.lsi.l2l.stimuli.ProprioceptiveStimulus.class),
                 "the perception must still reach PartialAppraisal - it is buffered, not dropped");
-        assertFalse(h.fullRecorder().hasAny(EmotionalStimulus.class),
+        assertFalse(harness.fullRecorder().hasAny(EmotionalStimulus.class),
                 "no cognitive cycle may run until a CognitiveTick arrives");
-        assertNull(h.effectorCortexRecorder().lastOf(CorticalStimulus.class),
+        assertNull(harness.effectorCortexRecorder().lastOf(CorticalStimulus.class),
                 "and therefore no action may be selected");
     }
 
@@ -74,12 +74,12 @@ class TickGatedCognitionTest {
 
     @Test
     void a_tick_after_perception_produces_exactly_one_decision_carrying_it() {
-        TestingHarness h = harness(true);
+        TestingHarness harness = harness(true);
 
-        h.injectLuminous(appleAt(h, 90_002L, 60));
-        h.tick();
+        harness.injectLuminous(appleAt(harness, 90_002L, 60));
+        harness.tick();
 
-        List<EmotionalStimulus> emotionals = h.fullRecorder().ofType(EmotionalStimulus.class);
+        List<EmotionalStimulus> emotionals = harness.fullRecorder().ofType(EmotionalStimulus.class);
         assertEquals(1, emotionals.size(), "exactly one cycle per tick");
         List<Perception> perceptions = emotionals.get(0).getPerceptions();
         assertEquals(1, perceptions.size());
@@ -91,15 +91,15 @@ class TickGatedCognitionTest {
 
     @Test
     void perceptions_arriving_between_ticks_are_appraised_as_one_scene() {
-        TestingHarness h = harness(true);
+        TestingHarness harness = harness(true);
 
         // Three distinct objects, delivered as three separate detector replies would be.
-        h.injectLuminous(appleAt(h, 90_003L, 40));
-        h.injectLuminous(appleAt(h, 90_004L, 60));
-        h.injectLuminous(appleAt(h, 90_005L, 80));
-        h.tick();
+        harness.injectLuminous(appleAt(harness, 90_003L, 40));
+        harness.injectLuminous(appleAt(harness, 90_004L, 60));
+        harness.injectLuminous(appleAt(harness, 90_005L, 80));
+        harness.tick();
 
-        List<EmotionalStimulus> emotionals = h.fullRecorder().ofType(EmotionalStimulus.class);
+        List<EmotionalStimulus> emotionals = harness.fullRecorder().ofType(EmotionalStimulus.class);
         assertEquals(1, emotionals.size(),
                 "three perceptions in one tick window are one cycle, not three");
         assertEquals(3, emotionals.get(0).getPerceptions().size());
@@ -116,23 +116,23 @@ class TickGatedCognitionTest {
         // matters: SLEEP closes the eye (focus 0 < MIN_VISION_FIELD_OPENING, dropped in
         // Eye.onReceive), which is a genuine empty sensory field rather than the flicker
         // under test, and would make the assertion below ambiguous.
-        TestingHarness h = TestingHarness.builder()
+        TestingHarness harness = TestingHarness.builder()
                 .learningSettings(new LearningSettings(true, false,
                         List.of(ActionSelectionType.AFFORDANCE, ActionSelectionType.RANDOM),
                         false, br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode.DISCRETE,
                         false, true))
                 .build();
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
 
         // A physically stationary fruit: the detector reports it once per sweep, and one
         // sweep lands in each tick window.
         int ticks = 10;
         for (int i = 0; i < ticks; i++) {
-            h.injectLuminous(appleAt(h, 90_100L + i, 60));
-            h.tick();
+            harness.injectLuminous(appleAt(harness, 90_100L + i, 60));
+            harness.tick();
         }
 
-        List<EmotionalStimulus> emotionals = h.fullRecorder().ofType(EmotionalStimulus.class);
+        List<EmotionalStimulus> emotionals = harness.fullRecorder().ofType(EmotionalStimulus.class);
         assertEquals(ticks, emotionals.size(), "one cycle per tick");
         for (int i = 0; i < emotionals.size(); i++) {
             List<Perception> perceptions = emotionals.get(i).getPerceptions();
@@ -147,19 +147,19 @@ class TickGatedCognitionTest {
 
     @Test
     void a_tick_with_an_empty_buffer_still_runs_a_full_cycle() {
-        TestingHarness h = harness(true);
-        double hungerBefore = h.creature().emotions().getLevel(Constants.HUNGER);
+        TestingHarness harness = harness(true);
+        double hungerBefore = harness.creature().emotions().getLevel(Constants.HUNGER);
 
         // Enough ticks to flush at least one metabolic batch (HOMEO_BATCH_SIZE).
-        for (int i = 0; i < Constants.HOMEO_BATCH_SIZE + 1; i++) h.tick();
+        for (int i = 0; i < Constants.HOMEO_BATCH_SIZE + 1; i++) harness.tick();
 
-        EmotionalStimulus emotional = h.fullRecorder().lastOf(EmotionalStimulus.class);
+        EmotionalStimulus emotional = harness.fullRecorder().lastOf(EmotionalStimulus.class);
         assertNotNull(emotional, "an empty sensory field must still produce a cognitive cycle");
         assertEquals(1, emotional.getPerceptions().size());
         assertInstanceOf(Self.class, emotional.getPerceptions().get(0).objectType.get(),
                 "with nothing perceived, the Self fallback applies - and now genuinely means "
                         + "'nothing was there this window'");
-        assertTrue(h.creature().emotions().getLevel(Constants.HUNGER) > hungerBefore,
+        assertTrue(harness.creature().emotions().getLevel(Constants.HUNGER) > hungerBefore,
                 "metabolism must advance on perception-free ticks, or a creature alone in "
                         + "empty space would never grow hungry, act, or die");
     }
@@ -168,11 +168,11 @@ class TickGatedCognitionTest {
 
     @Test
     void tick_gating_disabled_restores_per_delivery_cycling() {
-        TestingHarness h = harness(false);
+        TestingHarness harness = harness(false);
 
-        h.injectLuminous(appleAt(h, 90_200L, 60));
+        harness.injectLuminous(appleAt(harness, 90_200L, 60));
 
-        assertTrue(h.fullRecorder().hasAny(EmotionalStimulus.class),
+        assertTrue(harness.fullRecorder().hasAny(EmotionalStimulus.class),
                 "with tickGatedCognition=false a delivery alone must run a cycle - this is "
                         + "the pre-#85 behaviour the p85 baseline arm measures against");
     }

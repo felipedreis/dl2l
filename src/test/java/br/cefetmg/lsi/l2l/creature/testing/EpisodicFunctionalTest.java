@@ -40,37 +40,37 @@ class EpisodicFunctionalTest {
                 true, fixedOrder, 0.5);
     }
 
-    private static TestingHarness harness(LearningSettings s) {
-        return TestingHarness.builder().learningSettings(s).position(CREATURE_AT).worldBoundaries(BOUNDS).seed(117L).build();
+    private static TestingHarness harness(LearningSettings settings) {
+        return TestingHarness.builder().learningSettings(settings).position(CREATURE_AT).worldBoundaries(BOUNDS).seed(117L).build();
     }
 
-    private static void seeApple(TestingHarness h) {
-        h.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE, APPLE_AT));
+    private static void seeApple(TestingHarness harness) {
+        harness.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE, APPLE_AT));
     }
 
     /** Hunger opens an episode; pain past the critical threshold pre-empts it, which closes (writes) its steps. */
-    private static void runAnEpisode(TestingHarness h, int cyclesBefore, int cyclesAfter) {
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+    private static void runAnEpisode(TestingHarness harness, int cyclesBefore, int cyclesAfter) {
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         for (int i = 0; i < cyclesBefore; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            seeApple(h);
-            h.tick();
+            harness.creature().setPosition(CREATURE_AT);
+            seeApple(harness);
+            harness.tick();
         }
-        h.creature().emotions().regulate(Constants.PAIN, 6.0);
+        harness.creature().emotions().regulate(Constants.PAIN, 6.0);
         for (int i = 0; i < cyclesAfter; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            seeApple(h);
-            h.tick();
+            harness.creature().setPosition(CREATURE_AT);
+            seeApple(harness);
+            harness.tick();
         }
     }
 
     @Test
     void closedEpisodesBecomeEngramsInTheStoreAndInTheTable() {
-        TestingHarness h = harness(a3(false));
-        runAnEpisode(h, 8, 10);
+        TestingHarness harness = harness(a3(false));
+        runAnEpisode(harness, 8, 10);
 
-        List<EpisodeReturnState> steps = h.bdSink().ofType(EpisodeReturnState.class);
-        List<EpisodicEngramState> rows = h.bdSink().ofType(EpisodicEngramState.class);
+        List<EpisodeReturnState> steps = harness.bdSink().ofType(EpisodeReturnState.class);
+        List<EpisodicEngramState> rows = harness.bdSink().ofType(EpisodicEngramState.class);
         assertFalse(steps.isEmpty(), "an episode closed");
         assertEquals(steps.size(), rows.size(), "one engram per closed step");
         for (int i = 0; i < rows.size(); i++) {
@@ -80,29 +80,29 @@ class EpisodicFunctionalTest {
             assertEquals(steps.get(i).getEpisodeId(), rows.get(i).getEpisodeId());
             assertEquals(steps.get(i).getStepsToClose(), rows.get(i).getStepsToOutcome());
         }
-        assertEquals(rows.size(), h.creature().episodicStore().size(), "the store holds what was persisted");
+        assertEquals(rows.size(), harness.creature().episodicStore().size(), "the store holds what was persisted");
     }
 
     @Test
     void theArbiterConsultsTheEpisodicControllerOnceItHasEngrams() {
-        TestingHarness h = harness(a3(false));
-        runAnEpisode(h, 8, 10);
+        TestingHarness harness = harness(a3(false));
+        runAnEpisode(harness, 8, 10);
         // A second episode: the store is no longer empty when its decisions are made.
         for (int i = 0; i < 100; i++) {
-            h.creature().setPosition(CREATURE_AT);
-            seeApple(h);
-            h.tick();
+            harness.creature().setPosition(CREATURE_AT);
+            seeApple(harness);
+            harness.tick();
         }
-        List<ArbitrationDecisionState> rows = h.bdSink().ofType(ArbitrationDecisionState.class);
+        List<ArbitrationDecisionState> rows = harness.bdSink().ofType(ArbitrationDecisionState.class);
         assertFalse(rows.isEmpty());
         // Telemetry carries the budget and the bonus for every decision.
-        assertTrue(rows.stream().allMatch(r -> r.getAffordableController() != null && Double.isFinite(r.getEfficiency())));
-        assertTrue(rows.stream().allMatch(r -> r.getNoveltyBonus() >= 0));
-        assertTrue(rows.stream().anyMatch(r -> r.getNConsulted() >= 2),
+        assertTrue(rows.stream().allMatch(decisionState -> decisionState.getAffordableController() != null && Double.isFinite(decisionState.getEfficiency())));
+        assertTrue(rows.stream().allMatch(decisionState -> decisionState.getNoveltyBonus() >= 0));
+        assertTrue(rows.stream().anyMatch(decisionState -> decisionState.getNConsulted() >= 2),
                 "with engrams in the store and efficiency above 0.3 the episodic controller is consulted");
-        assertTrue(rows.stream().anyMatch(r -> "EPISODIC".equals(r.getDecidingController())),
+        assertTrue(rows.stream().anyMatch(decisionState -> "EPISODIC".equals(decisionState.getDecidingController())),
                 "and, where the operant table has no evidence, it decides");
-        assertTrue(rows.stream().anyMatch(r -> !Double.isNaN(r.getControllerQ(
+        assertTrue(rows.stream().anyMatch(decisionState -> !Double.isNaN(decisionState.getControllerQ(
                 br.cefetmg.lsi.l2l.creature.arbiter.Arbiter.ControllerType.EPISODIC))));
     }
 
@@ -111,19 +111,19 @@ class EpisodicFunctionalTest {
         LearningSettings a2 = new LearningSettings(false, false, List.of(ActionSelectionType.TARGET_DISTANCE),
                 false, ExpectancyMode.DISCRETE, false, true, false, false, true, true, true,
                 LearningSettings.ActionSelectorMode.ARBITER);
-        TestingHarness h = harness(a2);
-        runAnEpisode(h, 8, 10);
-        assertNull(h.creature().episodicStore());
-        assertTrue(h.bdSink().ofType(EpisodicEngramState.class).isEmpty());
-        assertFalse(h.bdSink().ofType(EpisodeReturnState.class).isEmpty(), "episodes still close and persist");
+        TestingHarness harness = harness(a2);
+        runAnEpisode(harness, 8, 10);
+        assertNull(harness.creature().episodicStore());
+        assertTrue(harness.bdSink().ofType(EpisodicEngramState.class).isEmpty());
+        assertFalse(harness.bdSink().ofType(EpisodeReturnState.class).isEmpty(), "episodes still close and persist");
     }
 
     @Test
     void theFixedOrderControlRunsTheSamePipeline() {
-        TestingHarness h = harness(a3(true));
-        runAnEpisode(h, 8, 10);
-        assertFalse(h.bdSink().ofType(EpisodicEngramState.class).isEmpty());
-        assertNotNull(h.creature().episodicStore());
+        TestingHarness harness = harness(a3(true));
+        runAnEpisode(harness, 8, 10);
+        assertFalse(harness.bdSink().ofType(EpisodicEngramState.class).isEmpty());
+        assertNotNull(harness.creature().episodicStore());
         assertEquals(EngramKeyEncoder.KEY_DIM, 15);
     }
 

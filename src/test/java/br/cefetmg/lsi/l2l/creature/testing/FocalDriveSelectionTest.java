@@ -27,61 +27,61 @@ class FocalDriveSelectionTest {
                 false, ExpectancyMode.DISCRETE, false, true, false, false, true, focalDrive);
     }
 
-    private static String lastFocalDrive(TestingHarness h) {
-        List<ChosenActionState> chosen = h.bdSink().ofType(ChosenActionState.class);
+    private static String lastFocalDrive(TestingHarness harness) {
+        List<ChosenActionState> chosen = harness.bdSink().ofType(ChosenActionState.class);
         return chosen.get(chosen.size() - 1).getFocalDrive();
     }
 
     /** HUNGER opens an episode, then SLEEP overtakes it by less than delta (0.3). */
     private static TestingHarness hungerFocalSleepSlightlyHigher(boolean focalDrive) {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings(focalDrive)).build();
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        h.tick(); // HUNGER well above theta_on: episode opens
-        double hunger = h.creature().emotions().getLevel(Constants.HUNGER);
-        h.creature().emotions().regulate(Constants.SLEEP, hunger + 0.1 - Constants.MIN_AROUSAL_LEVEL);
-        return h;
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(focalDrive)).build();
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        harness.tick(); // HUNGER well above theta_on: episode opens
+        double hunger = harness.creature().emotions().getLevel(Constants.HUNGER);
+        harness.creature().emotions().regulate(Constants.SLEEP, hunger + 0.1 - Constants.MIN_AROUSAL_LEVEL);
+        return harness;
     }
 
     @Test
     void focalDriveOn_filterRegulatesFocalDriveNotTheMostAroused() {
-        TestingHarness h = hungerFocalSleepSlightlyHigher(true);
-        assertTrue(h.creature().emotions().getLevel(Constants.SLEEP)
-                > h.creature().emotions().getLevel(Constants.HUNGER), "SLEEP is the most aroused");
+        TestingHarness harness = hungerFocalSleepSlightlyHigher(true);
+        assertTrue(harness.creature().emotions().getLevel(Constants.SLEEP)
+                > harness.creature().emotions().getLevel(Constants.HUNGER), "SLEEP is the most aroused");
 
         for (int i = 0; i < 5; i++) {
-            h.tick();
-            CorticalStimulus c = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
-            assertEquals(ActionType.WANDER, c.action, "HUNGER stays focal within delta: tendency is {WANDER}");
-            assertEquals(Constants.HUNGER, lastFocalDrive(h));
+            harness.tick();
+            CorticalStimulus stimulus = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+            assertEquals(ActionType.WANDER, stimulus.action, "HUNGER stays focal within delta: tendency is {WANDER}");
+            assertEquals(Constants.HUNGER, lastFocalDrive(harness));
         }
     }
 
     @Test
     void focalDriveOff_persistsNoFocalDriveAndFollowsTheMostAroused() {
-        TestingHarness h = hungerFocalSleepSlightlyHigher(false);
+        TestingHarness harness = hungerFocalSleepSlightlyHigher(false);
         boolean sleptOrNot = false;
         for (int i = 0; i < 30 && !sleptOrNot; i++) {
-            h.tick();
-            sleptOrNot = h.effectorCortexRecorder().lastOf(CorticalStimulus.class).action == ActionType.SLEEP;
-            assertNull(lastFocalDrive(h));
+            harness.tick();
+            sleptOrNot = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class).action == ActionType.SLEEP;
+            assertNull(lastFocalDrive(harness));
         }
         assertTrue(sleptOrNot, "SLEEP's tendency {SLEEP, WANDER} lets SLEEP through when it is the most aroused");
     }
 
     @Test
     void noEpisodeOpen_fallsBackToMostArousedAndPersistsNull() {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings(true)).build();
-        h.tick(); // all drives at baseline: below theta_on
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(true)).build();
+        harness.tick(); // all drives at baseline: below theta_on
 
-        assertNull(lastFocalDrive(h));
+        assertNull(lastFocalDrive(harness));
     }
 
     private static List<ActionType> calmActions(boolean focalDrive) {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings(focalDrive)).seed(4242L).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(focalDrive)).seed(4242L).build();
         List<ActionType> actions = new java.util.ArrayList<>();
         for (int i = 0; i < 40; i++) {
-            h.tick();
-            actions.add(h.effectorCortexRecorder().lastOf(CorticalStimulus.class).action);
+            harness.tick();
+            actions.add(harness.effectorCortexRecorder().lastOf(CorticalStimulus.class).action);
         }
         return actions;
     }

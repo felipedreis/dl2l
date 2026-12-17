@@ -136,9 +136,9 @@ public final class TestingHarness {
         private LearningSettings learningSettings = defaultLearningSettings();
 
         public Builder id(SequentialId id) { this.id = id; return this; }
-        public Builder position(Point p) { this.position = p; return this; }
-        public Builder worldBoundaries(Point p) { this.worldBoundaries = p; return this; }
-        public Builder learningSettings(LearningSettings s) { this.learningSettings = s; return this; }
+        public Builder position(Point position) { this.position = position; return this; }
+        public Builder worldBoundaries(Point position) { this.worldBoundaries = position; return this; }
+        public Builder learningSettings(LearningSettings settings) { this.learningSettings = settings; return this; }
 
         private long seed = br.cefetmg.lsi.l2l.common.Seeds.fresh();
 
