@@ -1,0 +1,13 @@
+# Smoke test of the cycle cap and of the planner with v5 and v6 in the container image; not an experiment, nothing is uploaded.
+name: a6_single_smoke
+trials: 1
+seeds: [20699]
+conditions:
+- {key: arbiter,    simulation: simulations/a6_single_smoke_arbiter.conf,    label: 'arbiter',    color: '#555555'}
+- {key: planner_v5, simulation: simulations/a6_single_smoke_planner_v5.conf, label: 'planner v5', color: '#2a6fb0'}
+- {key: planner_v6, simulation: simulations/a6_single_smoke_planner_v6.conf, label: 'planner v6', color: '#eb6834'}
+image:
+  source: build
+data_dir: ml/data_a6_single_smoke
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: false}

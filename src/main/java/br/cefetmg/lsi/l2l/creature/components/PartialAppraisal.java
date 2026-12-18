@@ -44,12 +44,20 @@ public class PartialAppraisal extends CreatureComponent {
     // every HOMEO_BATCH_SIZE cycles - see tickMetabolicPacemaker()'s javadoc.
     private double accumulatedHungerDelta = 0;
     private int    metabolicBatchCycle   = 0;
+    private final int maxDecisionCycles;
+    private long cognitiveCycles = 0;
     // Issue #79 Phase B: wall-clock timestamp of the previous onReceive, for dt-weighting.
     private long lastTickNanos;
 
     public PartialAppraisal(SequentialId id, LearningSettings learningSettings) {
+        this(id, learningSettings, 0);
+    }
+
+    /** {@code maxDecisionCycles}: the creature's life ends after this many cognitive cycles (0 = no cap). */
+    public PartialAppraisal(SequentialId id, LearningSettings learningSettings, int maxDecisionCycles) {
         super(id);
         this.learningSettings = learningSettings;
+        this.maxDecisionCycles = maxDecisionCycles;
     }
 
     @Override
@@ -149,6 +157,14 @@ public class PartialAppraisal extends CreatureComponent {
      * record the final action before the creature is removed from the simulation.
      */
     private void checkDeath() {
+        if (maxDecisionCycles > 0 && ++cognitiveCycles >= maxDecisionCycles) {
+            // The cycle cap is a limit of the experiment, not a death of the creature: it ends the life like a death does, once.
+            if (metricsExt != null) {
+                metricsExt.incrementCounter("dl2l_creature_deaths_total", "cause", "cycle_cap");
+            }
+            creature.kill();
+            return;
+        }
         Emotion dominant = emotionalSystem.getMaxDriveArousal();
         if (dominant.getLevel() >= Constants.MAX_AROUSAL_LEVEL) {
             if (metricsExt != null) {

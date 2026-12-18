@@ -69,6 +69,7 @@ public final class TestingCreature implements Creature {
     private final Map<Class<?>, CreatureComponent> components = new LinkedHashMap<>();
 
     private boolean initialised = false;
+    private final int maxDecisionCycles;
 
     public TestingCreature(SequentialId id, Point position, Point worldBoundaries,
                            LearningSettings learningSettings) {
@@ -78,6 +79,13 @@ public final class TestingCreature implements Creature {
     /** {@code seed} is the run's root seed: same seed, same random draws per component (issue #95). */
     public TestingCreature(SequentialId id, Point position, Point worldBoundaries,
                            LearningSettings learningSettings, long seed) {
+        this(id, position, worldBoundaries, learningSettings, seed, 0);
+    }
+
+    /** {@code maxDecisionCycles}: the creature is killed after this many cognitive cycles (0 = no cap). */
+    public TestingCreature(SequentialId id, Point position, Point worldBoundaries,
+                           LearningSettings learningSettings, long seed, int maxDecisionCycles) {
+        this.maxDecisionCycles = maxDecisionCycles;
         this.seed = seed;
         this.id = id;
         this.position = position;
@@ -114,7 +122,7 @@ public final class TestingCreature implements Creature {
         register(cid = cid.next(), new Nose(cid));
         register(cid = cid.next(), new SensoryCortex(cid));
         register(cid = cid.next(), new EffectorCortex(cid));
-        register(cid = cid.next(), new PartialAppraisal(cid, learningSettings));
+        register(cid = cid.next(), new PartialAppraisal(cid, learningSettings, maxDecisionCycles));
         // FullAppraisal: pass null for MLServiceExtension.Impl so WORLD_MODEL is skipped.
         FullAppraisal fullAppraisal = new FullAppraisal(cid.next(), learningSettings, null, null, seed);
         if (!learningSettings.getSceneShadowModels().isBlank() || learningSettings.getPlanner() != null) {

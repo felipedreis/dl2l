@@ -1,0 +1,14 @@
+# The planner against the arbiter, one creature per trial (docs/experiments/a6_planner_single_recipe.md, epic #139): 20 paired seeds, three arms.
+# Run on CCAD with the image of the preview branch: -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-<short>
+name: a6_planner_single
+trials: 20
+seeds: [20600, 20601, 20602, 20603, 20604, 20605, 20606, 20607, 20608, 20609, 20610, 20611, 20612, 20613, 20614, 20615, 20616, 20617, 20618, 20619]
+conditions:
+- {key: arbiter,    simulation: simulations/a6_single_arbiter.conf,    label: 'arbiter (a3_kal, exploration 0.03)', color: '#555555'}
+- {key: planner_v5, simulation: simulations/a6_single_planner_v5.conf, label: 'planner v5, depth 10',               color: '#2a6fb0'}
+- {key: planner_v6, simulation: simulations/a6_single_planner_v6.conf, label: 'planner v6, depth 10',               color: '#eb6834'}
+image:
+  source: registry
+data_dir: ml/data_a6_planner_single
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_planner_single}

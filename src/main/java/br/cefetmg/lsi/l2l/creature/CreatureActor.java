@@ -235,7 +235,7 @@ public class CreatureActor implements Creature {
                 ? null : SceneModelExtension.of(context.system());
 
         SequentialId componentId = id;
-        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed()).entrySet()) {
+        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed(), ext.maxDecisionCycles()).entrySet()) {
             componentId = componentId.next();
             final SequentialId cid = componentId;
             final Class<?> componentType = entry.getKey();
@@ -282,7 +282,7 @@ public class CreatureActor implements Creature {
 
     private LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> componentFactories(
             LearningSettings effective, MLServiceExtension.Impl mlExt, SceneModelExtension.Impl sceneExt,
-            AtomicReference<WorldModelFilter> wmFilterRef, long seed) {
+            AtomicReference<WorldModelFilter> wmFilterRef, long seed, int maxDecisionCycles) {
         LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> factories = new LinkedHashMap<>();
         factories.put(Eye.class,                   Eye::new);
         factories.put(Body.class,                  Body::new);
@@ -290,7 +290,7 @@ public class CreatureActor implements Creature {
         factories.put(Nose.class,                  Nose::new);
         factories.put(SensoryCortex.class,         SensoryCortex::new);
         factories.put(EffectorCortex.class,        EffectorCortex::new);
-        factories.put(PartialAppraisal.class,      id -> new PartialAppraisal(id, effective));
+        factories.put(PartialAppraisal.class,      id -> new PartialAppraisal(id, effective, maxDecisionCycles));
         factories.put(FullAppraisal.class,         id -> {
             FullAppraisal full = new FullAppraisal(id, effective, mlExt, wmFilterRef, seed);
             full.setSceneModelExtension(sceneExt);

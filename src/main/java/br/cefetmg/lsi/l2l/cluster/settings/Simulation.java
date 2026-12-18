@@ -34,6 +34,7 @@ public class Simulation {
     private int repositionDelaySeconds;
 
     private int maxRuntimeMinutes;
+    private int maxDecisionCycles;
 
     private LearningSettings learningSettings;
 
@@ -89,6 +90,14 @@ public class Simulation {
 
         maxRuntimeMinutes = fullConfig.hasPath("simulation.maxRuntimeMinutes")
                 ? fullConfig.getInt("simulation.maxRuntimeMinutes") : 0;
+
+        // A creature's life ends after this many decision cycles (0 = no cap, the default): every arm of an experiment gets
+        // the same number of decisions whatever its speed (docs/experiments/a6_planner_single_recipe.md).
+        maxDecisionCycles = fullConfig.hasPath("simulation.maxDecisionCycles")
+                ? fullConfig.getInt("simulation.maxDecisionCycles") : 0;
+        if (maxDecisionCycles < 0) {
+            throw new IllegalArgumentException("simulation.maxDecisionCycles must not be negative: " + maxDecisionCycles);
+        }
 
         learningSettings = parseLearningSettings(fullConfig);
     }
@@ -248,6 +257,11 @@ public class Simulation {
 
     public int getMaxRuntimeMinutes() {
         return maxRuntimeMinutes;
+    }
+
+    /** Decision cycles after which a creature's life ends; 0 = no cap. */
+    public int getMaxDecisionCycles() {
+        return maxDecisionCycles;
     }
 
     public LearningSettings getLearningSettings() {

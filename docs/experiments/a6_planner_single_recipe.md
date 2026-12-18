@@ -1,6 +1,6 @@
-# Recipe (DRAFT, not approved): the planner against the arbiter, one creature per trial
+# Recipe: the planner against the arbiter, one creature per trial
 
-Epic #139 · Draft written 2026-12-17 while the researcher slept. **Nothing here has been run, and nothing may be run until the researcher has answered the open points of section 8.** The numbers in it are proposals, marked as such. Follows the review of what we skipped (`docs/plans/a6-planner-in-creature.md`), the vision fix (#141) and the retrained models (`docs/reports/a6_scene_v5_report.md`).
+Epic #139 · Drafted 2026-12-17, **approved by the researcher 2026-12-18** (arms, food scaled to one fifth, 30,000-cycle cap, 20 seeds, density mid only: section 8). Written before the run. Spec `experiments/a6_planner_single.yml`, confs `simulations/a6_single_*.conf`, data `ml/data_a6_planner_single`, HF `a6_planner_single/`. Follows the review of what we skipped (`docs/plans/a6-planner-in-creature.md`), the vision fix (#141) and the retrained models (`docs/reports/a6_scene_v5_report.md`).
 
 ## 1. Question
 In the corrected world, with each creature alone in its world, does a creature whose action is chosen by the scene-model planner survive and feed differently from the classic arbiter creature? One creature per trial removes competition for food and the shared CPU between creatures, so the difference is the policy's.
@@ -38,9 +38,12 @@ Cost: 3 arms x 20 trials; a planner trial is slower than an arbiter trial (a pla
 ## 7. Not decided here
 v5 against v6, planner settings, the value function, any use of the result beyond looking at it; the arbiter's weaker or stronger exploration.
 
-## 8. Open points for the researcher (answers needed before anything runs)
-1. Arms: arbiter at exploration 0.03 plus both planner models, or fewer?
-2. Food: scale the world to one fifth (same density per creature) or keep five times more food per creature?
-3. Cycle cap: 30,000 decisions, or another number (or no cap and a time cap only)?
-4. Seeds: 20 per arm, or more?
-5. Density: only `mid`, or all three densities as in the collection?
+## 8. The researcher's decisions (2026-12-18)
+1. Arms: `arbiter` at exploration 0.03, `planner_v5` and `planner_v6`: **approved**.
+2. Food: the world scaled to one fifth (10 + 10 + 30 apples, 28 cactus, 28 aloe): **approved**.
+3. Cycle cap: **30,000 decisions**, implemented as `simulation.maxDecisionCycles` (off by default, tested); a wall-clock cap of 140 minutes stays as a safety net under the CCAD runner's wait ceiling (about 150 minutes); a trial that hits it before the cycle cap is reported as censored by time. A local smoke test (600-cycle cap) showed the cap ending arbiter and v5 trials at 599 and 598 decisions; v6 is slow in the aarch64 container (738 ms per fresh plan) and was not expected to reach the cap there.
+4. Seeds: **20 per arm** (20600-20619, the same in every arm): **approved**.
+5. Density: **only `mid`**: **approved**.
+
+## 9. What the run uses
+The Java encoding of v5 and v6 (seed 0 of each exported; real-scene parity 0 mismatches in 96 cycles), the cycle cap, image `sha-` tag pinned in the report. The models in the planner are the seed-0 checkpoints of the retrained models; the other seeds are not used here.

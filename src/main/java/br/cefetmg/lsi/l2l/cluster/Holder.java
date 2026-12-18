@@ -86,6 +86,7 @@ public class Holder extends AbstractActor implements Registrable {
     private static final int FLUSH_TIMEOUT_SECONDS = 1800;
 
     private final long seed;
+    private final int maxDecisionCycles;
     private final boolean seedGenerated;
 
     public Holder(Simulation settings, String saveDir) {
@@ -102,6 +103,7 @@ public class Holder extends AbstractActor implements Registrable {
         hasReposition = settings.isReposition();
         learningSettings = settings.getLearningSettings();
         seed = settings.getSeed();
+        maxDecisionCycles = settings.getMaxDecisionCycles();
         seedGenerated = settings.isSeedGenerated();
     }
 
@@ -133,6 +135,7 @@ public class Holder extends AbstractActor implements Registrable {
         // Register learning settings before any creature is spawned so components can read them.
         SimulationSettingsExtension.of(context().system()).configure(learningSettings);
         SimulationSettingsExtension.of(context().system()).configureSeed(seed);
+        SimulationSettingsExtension.of(context().system()).configureMaxDecisionCycles(maxDecisionCycles);
         // Sets up the persistence backend (see PersistenceExtension) before any creature is
         // spawned - CreatureActor/component actors resolve bdActor() in their own preStart().
         PersistenceExtension.of(context().system()).configure(saveDir);

@@ -144,8 +144,12 @@ public final class TestingHarness {
 
         public Builder seed(long seed) { this.seed = seed; return this; }
 
+        private int maxDecisionCycles = 0;
+
+        public Builder maxDecisionCycles(int maxDecisionCycles) { this.maxDecisionCycles = maxDecisionCycles; return this; }
+
         public TestingHarness build() {
-            return new TestingHarness(new TestingCreature(id, position, worldBoundaries, learningSettings, seed));
+            return new TestingHarness(new TestingCreature(id, position, worldBoundaries, learningSettings, seed, maxDecisionCycles));
         }
 
         /**
