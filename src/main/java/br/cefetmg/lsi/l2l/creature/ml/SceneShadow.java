@@ -1,7 +1,6 @@
 package br.cefetmg.lsi.l2l.creature.ml;
 
 import ai.djl.inference.Predictor;
-import ai.djl.ndarray.NDArray;
 import ai.djl.ndarray.NDList;
 import ai.djl.ndarray.NDManager;
 import ai.djl.ndarray.types.Shape;
@@ -19,7 +18,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.DRIVES;
-import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.FEATURES;
 import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.GEOMETRY_OUTPUTS;
 import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.HISTORY_WINDOW;
 import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.MAX_SLOTS;
@@ -31,8 +29,9 @@ import static br.cefetmg.lsi.l2l.creature.ml.SceneEncoding.VISION_RANGE;
  * the change of the four drives; the rows go to {@code scene_predictions}. The arbiter's choice is never touched, and any failure
  * here only switches the shadow off. One instance per creature, used on the creature's thread.
  *
- * <p>Inputs follow ml/scene/data.py exactly ({@link SceneEncoding}): up to 12 slots, the target first and the others in candidate-set
- * order; the creature's own record supplies the history (v3: previous act and last change of the drives; v4: the last 24 cycles).
+ * <p>Inputs follow ml/scene/data.py exactly for v3/v4 ({@link SceneEncoding}) and ml/scene/data_objects.py for v5/v6
+ * ({@link ObjectSceneEncoding}): up to 12 slots, the target first and the others in candidate-set order; the creature's own record
+ * supplies the history (v3/v5: previous act and last change of the drives; v4/v6: the last 24 cycles).
  */
 public class SceneShadow implements AutoCloseable {
 
@@ -49,7 +48,7 @@ public class SceneShadow implements AutoCloseable {
     public SceneShadow(SceneModelExtension.Impl extension, long creatureKey, List<String> modelNames) {
         this.creatureKey = creatureKey;
         for (String modelName : modelNames) {
-            if (!modelName.equals("v3") && !modelName.equals("v4")) throw new IllegalArgumentException("unknown scene model: " + modelName);
+            if (!SceneModels.isKnown(modelName)) throw new IllegalArgumentException("unknown scene model: " + modelName);
             predictors.put(modelName, extension.model(modelName).newPredictor());
         }
     }
@@ -78,40 +77,73 @@ public class SceneShadow implements AutoCloseable {
 
     private List<ScenePredictionState> predictAll(long cycle, List<Perception> candidates, double[] levels,
                                                   Function<Perception, List<ActionType>> afforded) {
-        SceneEncoding.SceneSlots scene = SceneEncoding.slotsOf(candidates);
-        List<Pair> pairs = pairsOf(scene, candidates, afforded);
-        if (pairs.isEmpty()) return List.of();
-        int batchSize = pairs.size();
-        float[] features = new float[batchSize * MAX_SLOTS * FEATURES];
-        float[] mask = new float[batchSize * MAX_SLOTS];
-        float[] isTarget = new float[batchSize * MAX_SLOTS];
-        float[] drives = new float[batchSize * DRIVES];
-        long[] actions = new long[batchSize];
-        for (int batchRow = 0; batchRow < batchSize; batchRow++) {
-            writeSceneRow(scene.slots(), pairs.get(batchRow).slot(), batchRow, features, mask);
-            isTarget[batchRow * MAX_SLOTS] = 1f;
-            actions[batchRow] = pairs.get(batchRow).actionIndex();
-            for (int drive = 0; drive < DRIVES; drive++) drives[batchRow * DRIVES + drive] = (float) levels[drive];
-        }
         List<ScenePredictionState> rows = new ArrayList<>();
         try (NDManager manager = NDManager.newBaseManager()) {
-            NDArray featureArray = manager.create(features, new Shape(batchSize, MAX_SLOTS, FEATURES));
-            NDArray maskArray = manager.create(mask, new Shape(batchSize, MAX_SLOTS));
-            NDArray targetArray = manager.create(isTarget, new Shape(batchSize, MAX_SLOTS));
-            NDArray actionArray = manager.create(actions);
-            NDArray driveArray = manager.create(drives, new Shape(batchSize, DRIVES));
             for (Map.Entry<String, Predictor<NDList, NDList>> model : predictors.entrySet()) {
-                NDList historyArrays = historyInputs(manager, model.getKey().equals("v4"), cycle, levels, batchSize);
-                NDList outputs = predictWith(model.getValue(), new NDList(featureArray, maskArray, targetArray, actionArray, driveArray,
-                        historyArrays.get(0), historyArrays.get(1)));
+                EncodedScene scene = EncodedScene.of(model.getKey(), candidates);
+                List<Pair> pairs = pairsOf(scene, candidates, afforded);
+                if (pairs.isEmpty()) continue;
+                NDList outputs = predictWith(model.getValue(), inputsOf(manager, model.getKey(), scene, pairs, cycle, levels));
                 addRows(rows, cycle, model.getKey(), pairs, outputs);
             }
         }
         return rows;
     }
 
-    /** Every afforded (slot, act) of the scene, in candidate-rank order; duplicates of an object act on its first slot. */
-    private static List<Pair> pairsOf(SceneEncoding.SceneSlots scene, List<Perception> candidates,
+    /**
+     * The scene as one model reads it: each slot's feature row and the slot of each candidate (-1: left out). v3/v4 keep the first entry
+     * of an object ({@link SceneEncoding}); v5/v6 merge its entries and add the sense flags ({@link ObjectSceneEncoding}).
+     */
+    private record EncodedScene(int featureCount, List<float[]> slotRows, int[] slotOfCandidate) {
+
+        static EncodedScene of(String model, List<Perception> candidates) {
+            int featureCount = SceneModels.features(model);
+            List<float[]> slotRows = new ArrayList<>();
+            if (SceneModels.hasObjectSlots(model)) {
+                ObjectSceneEncoding.ObjectSlots objects = ObjectSceneEncoding.slotsOf(candidates);
+                for (ObjectSceneEncoding.ObjectSlot object : objects.slots()) {
+                    float[] row = new float[featureCount];
+                    ObjectSceneEncoding.featurise(object, row, 0);
+                    slotRows.add(row);
+                }
+                return new EncodedScene(featureCount, slotRows, objects.slotOfCandidate());
+            }
+            SceneEncoding.SceneSlots slots = SceneEncoding.slotsOf(candidates);
+            for (SceneEncoding.Slot slot : slots.slots()) {
+                float[] row = new float[featureCount];
+                SceneEncoding.featurise(slot, row, 0);
+                slotRows.add(row);
+            }
+            return new EncodedScene(featureCount, slotRows, slots.slotOfCandidate());
+        }
+    }
+
+    /** The model's seven inputs for the pairs: per row the scene with the pair's slot first, the act, the drives and the history. */
+    private NDList inputsOf(NDManager manager, String model, EncodedScene scene, List<Pair> pairs, long cycle, double[] levels) {
+        int batchSize = pairs.size();
+        int featureCount = scene.featureCount();
+        float[] features = new float[batchSize * MAX_SLOTS * featureCount];
+        float[] mask = new float[batchSize * MAX_SLOTS];
+        float[] isTarget = new float[batchSize * MAX_SLOTS];
+        float[] drives = new float[batchSize * DRIVES];
+        long[] actions = new long[batchSize];
+        for (int batchRow = 0; batchRow < batchSize; batchRow++) {
+            writeSceneRow(scene, pairs.get(batchRow).slot(), batchRow, features, mask);
+            isTarget[batchRow * MAX_SLOTS] = 1f;
+            actions[batchRow] = pairs.get(batchRow).actionIndex();
+            for (int drive = 0; drive < DRIVES; drive++) drives[batchRow * DRIVES + drive] = (float) levels[drive];
+        }
+        NDList historyArrays = historyInputs(manager, SceneModels.isWindowed(model), cycle, levels, batchSize);
+        return new NDList(manager.create(features, new Shape(batchSize, MAX_SLOTS, featureCount)),
+                manager.create(mask, new Shape(batchSize, MAX_SLOTS)), manager.create(isTarget, new Shape(batchSize, MAX_SLOTS)),
+                manager.create(actions), manager.create(drives, new Shape(batchSize, DRIVES)), historyArrays.get(0), historyArrays.get(1));
+    }
+
+    /**
+     * Every afforded (slot, act) of the scene, in candidate-rank order; each entry of an object acts on the object's slot, and the row is
+     * logged with that entry's rank.
+     */
+    private static List<Pair> pairsOf(EncodedScene scene, List<Perception> candidates,
                                       Function<Perception, List<ActionType>> afforded) {
         List<Pair> pairs = new ArrayList<>();
         for (int rank = 0; rank < candidates.size(); rank++) {
@@ -126,12 +158,14 @@ public class SceneShadow implements AutoCloseable {
     }
 
     /** The scene of one batch row: the target slot first, then the others in order, up to the model's slot count. */
-    private static void writeSceneRow(List<SceneEncoding.Slot> slots, int targetSlot, int batchRow, float[] features, float[] mask) {
+    private static void writeSceneRow(EncodedScene scene, int targetSlot, int batchRow, float[] features, float[] mask) {
         List<Integer> order = new ArrayList<>();
         order.add(targetSlot);
-        for (int slot = 0; slot < slots.size() && order.size() < MAX_SLOTS; slot++) if (slot != targetSlot) order.add(slot);
+        for (int slot = 0; slot < scene.slotRows().size() && order.size() < MAX_SLOTS; slot++) if (slot != targetSlot) order.add(slot);
+        int featureCount = scene.featureCount();
         for (int position = 0; position < order.size(); position++) {
-            SceneEncoding.featurise(slots.get(order.get(position)), features, (batchRow * MAX_SLOTS + position) * FEATURES);
+            System.arraycopy(scene.slotRows().get(order.get(position)), 0, features, (batchRow * MAX_SLOTS + position) * featureCount,
+                    featureCount);
             mask[batchRow * MAX_SLOTS + position] = 1f;
         }
     }

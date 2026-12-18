@@ -22,7 +22,7 @@ import java.util.logging.Logger;
 
 /**
  * Per-JVM holder of the scene world models (ml/scene, docs/plans/a6-scene-model-in-creature.md): one TorchScript module per
- * name (v3, v4), loaded from {@code /models/scene/<name>/scene_model.pt} on first use. Creatures open their own Predictor on it.
+ * name ({@link SceneModels#NAMES}: v3, v4, v5, v6), loaded from {@code /models/scene/<name>/scene_model.pt} on first use. Creatures open their own Predictor on it.
  */
 public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension.Impl> implements ExtensionIdProvider {
 
@@ -68,7 +68,7 @@ public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension
             }
         }
 
-        /** The module named {@code name} ("v3" one step of history, "v4" 24-cycle window); loaded once per JVM. */
+        /** The module named {@code name} (v3/v5 one step of history, v4/v6 24-cycle window; v5/v6 read 14 numbers per slot); loaded once per JVM. */
         public ZooModel<NDList, NDList> model(String name) {
             return models.computeIfAbsent(name, modelName -> {
                 try {

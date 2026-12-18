@@ -8,11 +8,13 @@ import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.arbiter.EngramKeyEncoder;
 import br.cefetmg.lsi.l2l.creature.arbiter.FocusTracker;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
+import br.cefetmg.lsi.l2l.creature.bd.DecisionPerceptState;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.PlannerValueState;
 import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
 import br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
+import br.cefetmg.lsi.l2l.stimuli.MechanicalStimulus;
 import br.cefetmg.lsi.l2l.world.FruitType;
 import org.junit.jupiter.api.Test;
 
@@ -94,6 +96,46 @@ class ScenePlannerFunctionalTest {
         for (PlannerValueState r : chosen) assertTrue(allowed.contains(r.getReason()), r.getReason());
     }
 
+    /** The red apple seen and touched (one object, two entries) and the green apple seen, every cycle. */
+    private static TestingHarness runWithTouch(PlannerSettings planner, int cycles) {
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(planner)).position(CREATURE_AT)
+                .worldBoundaries(BOUNDS).seed(SEED).build();
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
+        for (int i = 0; i < cycles; i++) {
+            harness.creature().setPosition(CREATURE_AT);
+            harness.injectMechanical(new MechanicalStimulus(new SequentialId(42L), new SequentialId(46L), FruitType.RED_APPLE));
+            harness.injectLuminous(
+                    new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE, new Point(CREATURE_AT.x + near, CREATURE_AT.y)),
+                    new LuminousStimulus(new SequentialId(44L), new SequentialId(45L), FruitType.GREEN_APPLE, new Point(CREATURE_AT.x + 50, CREATURE_AT.y)));
+            harness.tick();
+        }
+        return harness;
+    }
+
+    @Test
+    void theObjectSlotModelsPlanAndTheChosenRowIsTheExecutedEntry() {
+        for (String model : List.of("v5", "v6")) {
+            TestingHarness harness = runWithTouch(new PlannerSettings(model, 4, 2, 0.95), 12);
+            List<DecisionStepState> steps = harness.bdSink().ofType(DecisionStepState.class);
+            List<PlannerValueState> rows = harness.bdSink().ofType(PlannerValueState.class);
+            assertFalse(rows.isEmpty(), model);
+            List<String> senses = harness.bdSink().ofType(DecisionPerceptState.class).stream().map(DecisionPerceptState::getSense).toList();
+            assertTrue(senses.contains("TOUCHING") && senses.contains("SEEING"), model + ": the apple is reported by two senses " + senses);
+            Map<Long, List<PlannerValueState>> chosenByCycle = rows.stream().filter(PlannerValueState::isChosen)
+                    .collect(Collectors.groupingBy(PlannerValueState::getCycle));
+            assertEquals(steps.size(), chosenByCycle.size(), model + ": a plan row chosen at every decision");
+            assertTrue(rows.stream().filter(row -> !row.isCached()).allMatch(row -> Double.isFinite(row.getQ())), model);
+            for (DecisionStepState step : steps) {
+                List<PlannerValueState> chosen = chosenByCycle.get(step.getCycle());
+                assertEquals(1, chosen.size(), model + " cycle " + step.getCycle());
+                if (chosen.get(0).getAction().equals(step.getAction())) {
+                    assertEquals(chosen.get(0).getTargetRank(), step.getTargetRank(), model + ": executed on the planned entry");
+                }
+            }
+        }
+    }
+
     @Test
     void theSameSeedGivesTheSameRun() {
         PlannerSettings settings = new PlannerSettings("v4", 5, 2, 0.95);
@@ -102,7 +144,9 @@ class ScenePlannerFunctionalTest {
 
     @Test
     void settingsAreValidated() {
-        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v5", 10, 2, 0.95));
+        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v7", 10, 2, 0.95));
+        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("", 10, 2, 0.95));
+        for (String model : List.of("v3", "v4", "v5", "v6")) assertEquals(model, new PlannerSettings(model, 10, 2, 0.95).model());
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 0, 2, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 0, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 2, 0.0));

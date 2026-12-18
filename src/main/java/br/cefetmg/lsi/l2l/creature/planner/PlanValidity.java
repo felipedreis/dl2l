@@ -3,6 +3,7 @@ package br.cefetmg.lsi.l2l.creature.planner;
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
+import br.cefetmg.lsi.l2l.creature.ml.ObjectSceneEncoding;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelScales;
 
 import java.util.List;
@@ -39,13 +40,22 @@ final class PlanValidity {
 
     static Check check(PlanStep step, SceneState start, List<Perception> candidates, double[] levels, List<Action> possible,
                        SceneModelScales scales, double correlationThreshold) {
-        int targetRank = rankOf(step.target(), candidates);
+        int targetRank = rankOf(step.target(), candidates, start.objects.objectSlots());
         if (targetRank < 0) return new Check(targetRank, PlanReason.TARGET_GONE, PredictionMatch.NONE);
         if (!isAllowed(step, candidates.get(targetRank), possible)) {
             return new Check(targetRank, PlanReason.ACT_UNAVAILABLE, PredictionMatch.NONE);
         }
         PredictionMatch match = PredictionComparison.compare(start, step.expectedScene(), candidates, levels, scales);
         return new Check(targetRank, dropReason(match, correlationThreshold), match);
+    }
+
+    /**
+     * The rank of the entry an act on {@code target} is executed on: for v5/v6 ({@code objectSlots}) the object's execution entry
+     * ({@link ObjectSceneEncoding#executionRankOf}: its first sight or smell entry, else its first entry), for v3/v4 its first entry;
+     * -1 when the object is not in the list (or no id).
+     */
+    static int rankOf(SequentialId target, List<Perception> candidates, boolean objectSlots) {
+        return objectSlots ? ObjectSceneEncoding.executionRankOf(target, candidates) : rankOf(target, candidates);
     }
 
     /** The rank of the first candidate with this id, -1 when none (or no id). */
