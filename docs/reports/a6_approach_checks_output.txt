@@ -1,0 +1,53 @@
+decisions 2,812,976; trials 24; creatures 120
+
+P1 runs of consecutive APPROACH decisions on the same target (number of runs of at least L decisions)
+  density         >=1      >=2      >=3      >=5     >=10     >=20     >=30     >=40   longest
+  dense        166308    68975    59955    50416    32411     8028     4882     1784   47
+  mid           72551    29077    24490    20343    12711     3310     2111      786   47
+  sparse        31049    12233     9948     8128     4313      858      544      214   46
+  all          269908   110285    94393    78887    49435    12196     7537     2784   47
+  runs >= 10 per trial (min, median, max): 331 1313.5 5383
+  creatures with at least one run >= 10: 120 of 120
+  a6_collect2 train trials 1-6 (no device): {1: 173111, 2: 10571, 3: 828, 5: 8, 10: 0, 20: 0, 30: 0, 40: 0} longest 6
+
+P2 forced cycles and how commitments end
+  dense   forced share of decisions 0.327, of APPROACH decisions 0.667
+  mid     forced share of decisions 0.279, of APPROACH decisions 0.596
+  sparse  forced share of decisions 0.214, of APPROACH decisions 0.505
+  all     forced share of decisions 0.302, of APPROACH decisions 0.633
+  executed_source counts: {'CHOSEN': 1824371, 'OTHER_CANDIDATE': 849803, 'VALUE_OF': 138802}
+  committed runs 102,278 of 269,908 runs; length median 9, mean 11.4, max 47; forced cycles per committed run median 6, max 44
+  end of the committed runs by density:
+end        contact  maximum  no next decision  target left
+condition                                                 
+dense        59141     1417                13         4012
+mid          25480      628                12          482
+sparse       10669      167                 6          251
+  all: {'contact': 95290, 'target left': 4745, 'maximum': 2212, 'no next decision': 31}
+  'other' ends (target present, no contact, run < 40): next action {}
+  runs >= 10: 49,435, of which with forced cycles 49,350; their ends: {'contact': 45102, 'maximum': 2212, 'target left': 2027, 'no next decision': 9}
+
+P3 target types of the committed approaches (share of committed runs; share of forced cycles)
+  committed runs: {'CACTUS': 0.52, 'GRAY_APPLE': 0.196, 'ALOE': 0.126, 'GREEN_APPLE': 0.079, 'RED_APPLE': 0.078}
+  runs >= 10: {'CACTUS': 0.39, 'GRAY_APPLE': 0.229, 'ALOE': 0.163, 'GREEN_APPLE': 0.109, 'RED_APPLE': 0.109}
+  forced cycles: {'CACTUS': 0.311, 'GRAY_APPLE': 0.251, 'ALOE': 0.185, 'RED_APPLE': 0.126, 'GREEN_APPLE': 0.126}
+  end by type:
+end          contact  maximum  no next decision  target left
+object_type                                                 
+ALOE           11627      489                 5          813
+CACTUS         51359      398                22         1425
+GRAY_APPLE     18213      602                 1         1201
+GREEN_APPLE     7071      347                 0          684
+RED_APPLE       7020      376                 3          622
+
+P4 survival and feeding
+  dense   creatures 40, died 21; cycles mean 43896 (median 53490, 6000-54291); EAT decisions per 1000 cycles 46.6 (share 0.0466); eaten {'GRAY_APPLE': 0.338, 'ALOE': 0.2, 'GREEN_APPLE': 0.188, 'RED_APPLE': 0.178, 'CACTUS': 0.095}
+  mid     creatures 40, died 39; cycles mean 18850 (median 12770, 5200-54276); EAT decisions per 1000 cycles 32.0 (share 0.0320); eaten {'ALOE': 0.276, 'GRAY_APPLE': 0.262, 'CACTUS': 0.214, 'GREEN_APPLE': 0.13, 'RED_APPLE': 0.118}
+  sparse  creatures 40, died 40; cycles mean 7578 (median 6690, 4760-13380); EAT decisions per 1000 cycles 23.8 (share 0.0238); eaten {'CACTUS': 0.38, 'ALOE': 0.316, 'GRAY_APPLE': 0.141, 'GREEN_APPLE': 0.085, 'RED_APPLE': 0.078}
+  acts %: {'APPROACH': 47.7, 'WANDER': 12.3, 'AVOID': 11.2, 'SLEEP': 10.7, 'OBSERVE': 9.9, 'ESCAPE': 4.1, 'EAT': 4.0}
+
+P5 hunger coverage (share of decisions at hunger >= 4 / >= 6)
+  dense   0.045 / 0.010 (1,755,820 decisions)
+  mid     0.183 / 0.040 (754,016 decisions)
+  sparse  0.346 / 0.110 (303,140 decisions)
+  all     0.114 / 0.029 (2,812,976 decisions)
