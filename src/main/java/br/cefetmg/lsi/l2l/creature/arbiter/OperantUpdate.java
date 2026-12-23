@@ -8,10 +8,10 @@ package br.cefetmg.lsi.l2l.creature.arbiter;
  * @param prior    the cell's estimate just before the update (what it predicted for this outcome), which calibration
  *                 needs without reconstructing the drift; {@code null} when the learner does not report it
  */
-public record OperantUpdate(double n, Estimate estimate, Estimate prior) {
+public record OperantUpdate(double count, Estimate estimate, Estimate prior) {
 
     /** An update without a reported prior. */
-    public OperantUpdate(double n, Estimate estimate) {
-        this(n, estimate, null);
+    public OperantUpdate(double count, Estimate estimate) {
+        this(count, estimate, null);
     }
 }

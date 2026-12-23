@@ -12,23 +12,23 @@ class EstimateTest {
 
     @Test
     void acceptsValidValuesAndExposesAccessors() {
-        Estimate e = new Estimate(1.5, 0.2, 0.7);
-        assertEquals(1.5, e.q(), 0.0);
-        assertEquals(0.2, e.se(), 0.0);
-        assertEquals(0.7, e.sigma(), 0.0);
+        Estimate estimate = new Estimate(1.5, 0.2, 0.7);
+        assertEquals(1.5, estimate.qValue(), 0.0);
+        assertEquals(0.2, estimate.se(), 0.0);
+        assertEquals(0.7, estimate.sigma(), 0.0);
     }
 
     @Test
     void zeroSpreadsAreValid() {
-        Estimate e = new Estimate(0.0, 0.0, 0.0);
-        assertEquals(0.0, e.se(), 0.0);
-        assertEquals(0.0, e.sigma(), 0.0);
+        Estimate estimate = new Estimate(0.0, 0.0, 0.0);
+        assertEquals(0.0, estimate.se(), 0.0);
+        assertEquals(0.0, estimate.sigma(), 0.0);
     }
 
     @Test
     void negativeQIsAllowed() {
-        Estimate e = new Estimate(-3.25, 0.1, 0.1);
-        assertEquals(-3.25, e.q(), 0.0);
+        Estimate estimate = new Estimate(-3.25, 0.1, 0.1);
+        assertEquals(-3.25, estimate.qValue(), 0.0);
     }
 
     @Test
@@ -65,11 +65,11 @@ class EstimateTest {
 
     @Test
     void withSeScaledMultipliesOnlySe() {
-        Estimate e = new Estimate(1.5, 0.4, 0.7);
-        Estimate scaled = e.withSeScaled(2.5);
+        Estimate estimate = new Estimate(1.5, 0.4, 0.7);
+        Estimate scaled = estimate.withSeScaled(2.5);
         assertEquals(new Estimate(1.5, 1.0, 0.7), scaled);
         // The receiver is immutable and unchanged.
-        assertEquals(0.4, e.se(), 0.0);
+        assertEquals(0.4, estimate.se(), 0.0);
     }
 
     @Test
@@ -79,10 +79,10 @@ class EstimateTest {
 
     @Test
     void withSeScaledRejectsInvalidFactor() {
-        Estimate e = new Estimate(1, 1, 1);
-        assertThrows(IllegalArgumentException.class, () -> e.withSeScaled(-0.5));
-        assertThrows(IllegalArgumentException.class, () -> e.withSeScaled(Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> e.withSeScaled(Double.POSITIVE_INFINITY));
+        Estimate estimate = new Estimate(1, 1, 1);
+        assertThrows(IllegalArgumentException.class, () -> estimate.withSeScaled(-0.5));
+        assertThrows(IllegalArgumentException.class, () -> estimate.withSeScaled(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> estimate.withSeScaled(Double.POSITIVE_INFINITY));
     }
 
     // ---- Basis and abstention (docs/plans/operant-kalman-and-stop-rule.md) ----
@@ -91,9 +91,9 @@ class EstimateTest {
     void anEstimateIsObservedByDefaultAndAbstainIsTheOnlyNonFiniteOne() {
         assertEquals(Estimate.Basis.OBSERVED, new Estimate(0.1, 0.2, 0.3).basis());
         assertEquals(Estimate.Basis.OBSERVED, new Estimate(0.1, 0.2, 0.3, 4.0).basis());
-        Estimate a = Estimate.abstain();
-        assertTrue(a.abstains());
-        assertTrue(Double.isNaN(a.q()) && Double.isNaN(a.sigma()) && a.se() == Double.POSITIVE_INFINITY);
+        Estimate estimate = Estimate.abstain();
+        assertTrue(estimate.abstains());
+        assertTrue(Double.isNaN(estimate.qValue()) && Double.isNaN(estimate.sigma()) && estimate.se() == Double.POSITIVE_INFINITY);
         assertThrows(IllegalArgumentException.class, () -> new Estimate(Double.NaN, 0.2, 0.3));
         assertThrows(IllegalArgumentException.class, () -> new Estimate(0.1, Double.POSITIVE_INFINITY, 0.3));
     }

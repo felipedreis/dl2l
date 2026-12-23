@@ -47,7 +47,7 @@ public class Main {
 
             File configFile = new File(commandLine.getOptionValue("simulation"));
             String[] roles = Arrays.stream(commandLine.getOptionValues("roles"))
-                    .flatMap(r -> Arrays.stream(r.split(",")))
+                    .flatMap(roleArgument -> Arrays.stream(roleArgument.split(",")))
                     .toArray(String[]::new);
 
             Config simulationConfig = ConfigFactory.parseFile(configFile);
@@ -107,8 +107,8 @@ public class Main {
                 }
                 Thread.sleep(500);
             }
-        } catch (ParseException e) {
-            e.printStackTrace();
+        } catch (ParseException exception) {
+            exception.printStackTrace();
         }
     }
 

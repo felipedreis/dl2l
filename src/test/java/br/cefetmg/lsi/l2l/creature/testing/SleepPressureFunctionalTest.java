@@ -32,40 +32,40 @@ class SleepPressureFunctionalTest {
 
     @Test
     void body_does_not_emit_cholinergic_on_zero_speed() {
-        TestingHarness h = TestingHarness.builder().learningSettings(DEFAULT).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(DEFAULT).build();
 
         // Inject a stationary MuscularStimulus (speed=0, the old trigger for CholinergicStimulus).
-        h.inject(Body.class, new MuscularStimulus(
-                h.creature().id(), h.creature().id().next(), 0.0, 0.0));
+        harness.inject(Body.class, new MuscularStimulus(
+                harness.creature().id(), harness.creature().id().next(), 0.0, 0.0));
 
-        assertFalse(h.homeostaticRecorder().hasAny(CholinergicStimulus.class),
+        assertFalse(harness.homeostaticRecorder().hasAny(CholinergicStimulus.class),
                 "Body must NOT emit CholinergicStimulus on speed=0 — sleep recovery is now gated to SLEEP actions only");
     }
 
     @Test
     void body_does_not_emit_cholinergic_on_nonzero_speed() {
-        TestingHarness h = TestingHarness.builder().learningSettings(DEFAULT).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(DEFAULT).build();
 
-        h.inject(Body.class, new MuscularStimulus(
-                h.creature().id(), h.creature().id().next(), 5.0, 0.5));
+        harness.inject(Body.class, new MuscularStimulus(
+                harness.creature().id(), harness.creature().id().next(), 5.0, 0.5));
 
-        assertFalse(h.homeostaticRecorder().hasAny(CholinergicStimulus.class),
+        assertFalse(harness.homeostaticRecorder().hasAny(CholinergicStimulus.class),
                 "Body must never emit CholinergicStimulus");
     }
 
     @Test
     void sleep_pressure_accumulates_without_being_cancelled_by_eating() {
-        TestingHarness h = TestingHarness.builder().learningSettings(DEFAULT).build();
-        double sleepBefore = h.creature().emotions().getLevel(Constants.SLEEP);
+        TestingHarness harness = TestingHarness.builder().learningSettings(DEFAULT).build();
+        double sleepBefore = harness.creature().emotions().getLevel(Constants.SLEEP);
 
         // Inject N adenosinergic stimuli (circadian sleep drive) with no sleep action.
         for (int i = 0; i < 20; i++) {
-            h.inject(HomeostaticRegulation.class,
-                    new AdenosinergicStimulus(h.creature().id(), h.creature().id().next(),
+            harness.inject(HomeostaticRegulation.class,
+                    new AdenosinergicStimulus(harness.creature().id(), harness.creature().id().next(),
                             Constants.BASE_SLEEP_DRIVE));
         }
 
-        double sleepAfter = h.creature().emotions().getLevel(Constants.SLEEP);
+        double sleepAfter = harness.creature().emotions().getLevel(Constants.SLEEP);
         assertTrue(sleepAfter > sleepBefore,
                 "Sleep pressure must accumulate from AdenosinergicStimulus without spurious clearing");
         assertEquals(sleepBefore + 20 * Constants.BASE_SLEEP_DRIVE, sleepAfter, 1e-6,

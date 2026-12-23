@@ -1,0 +1,300 @@
+{
+ "P1": {
+  "dense": {
+   "at_least": {
+    "1": 166308,
+    "2": 68975,
+    "3": 59955,
+    "5": 50416,
+    "10": 32411,
+    "20": 8028,
+    "30": 4882,
+    "40": 1784
+   },
+   "longest": 47
+  },
+  "mid": {
+   "at_least": {
+    "1": 72551,
+    "2": 29077,
+    "3": 24490,
+    "5": 20343,
+    "10": 12711,
+    "20": 3310,
+    "30": 2111,
+    "40": 786
+   },
+   "longest": 47
+  },
+  "sparse": {
+   "at_least": {
+    "1": 31049,
+    "2": 12233,
+    "3": 9948,
+    "5": 8128,
+    "10": 4313,
+    "20": 858,
+    "30": 544,
+    "40": 214
+   },
+   "longest": 46
+  },
+  "all": {
+   "at_least": {
+    "1": 269908,
+    "2": 110285,
+    "3": 94393,
+    "5": 78887,
+    "10": 49435,
+    "20": 12196,
+    "30": 7537,
+    "40": 2784
+   },
+   "longest": 47
+  },
+  "runs_ge10_per_trial": {
+   "dense/1": 4792,
+   "dense/2": 4093,
+   "dense/3": 4761,
+   "dense/4": 3172,
+   "dense/5": 2069,
+   "dense/6": 3493,
+   "dense/7": 5383,
+   "dense/8": 4648,
+   "mid/1": 584,
+   "mid/2": 1421,
+   "mid/3": 1206,
+   "mid/4": 2509,
+   "mid/5": 1670,
+   "mid/6": 496,
+   "mid/7": 4295,
+   "mid/8": 530,
+   "sparse/1": 430,
+   "sparse/2": 437,
+   "sparse/3": 358,
+   "sparse/4": 449,
+   "sparse/5": 331,
+   "sparse/6": 502,
+   "sparse/7": 857,
+   "sparse/8": 949
+  },
+  "creatures_with_run_ge10": 120,
+  "a6_collect2_train": {
+   "1": 173111,
+   "2": 10571,
+   "3": 828,
+   "5": 8,
+   "10": 0,
+   "20": 0,
+   "30": 0,
+   "40": 0
+  }
+ },
+ "P2": {
+  "forced_share": {
+   "dense": {
+    "of_decisions": 0.3273661309245822,
+    "of_approach": 0.6670202161448331
+   },
+   "mid": {
+    "of_decisions": 0.2785776429147392,
+    "of_approach": 0.5963083456823769
+   },
+   "sparse": {
+    "of_decisions": 0.21427393283631324,
+    "of_approach": 0.5051247355978599
+   },
+   "all": {
+    "of_decisions": 0.30210104885359845,
+    "of_approach": 0.6329612396403053
+   }
+  },
+  "sources": {
+   "CHOSEN": 1824371,
+   "OTHER_CANDIDATE": 849803,
+   "VALUE_OF": 138802
+  },
+  "committed_runs": 102278,
+  "ends": {
+   "dense": {
+    "contact": 59141,
+    "maximum": 1417,
+    "no next decision": 13,
+    "target left": 4012
+   },
+   "mid": {
+    "contact": 25480,
+    "maximum": 628,
+    "no next decision": 12,
+    "target left": 482
+   },
+   "sparse": {
+    "contact": 10669,
+    "maximum": 167,
+    "no next decision": 6,
+    "target left": 251
+   }
+  },
+  "ends_all": {
+   "contact": 95290,
+   "target left": 4745,
+   "maximum": 2212,
+   "no next decision": 31
+  },
+  "runs_ge10_with_forced": 49350,
+  "ends_runs_ge10": {
+   "contact": 45102,
+   "maximum": 2212,
+   "target left": 2027,
+   "no next decision": 9
+  },
+  "other_next_action": {},
+  "approach_sources": {
+   "OTHER_CANDIDATE": 849803,
+   "CHOSEN": 353978,
+   "VALUE_OF": 138802
+  }
+ },
+ "P3": {
+  "committed_runs": {
+   "CACTUS": 0.52,
+   "GRAY_APPLE": 0.196,
+   "ALOE": 0.126,
+   "GREEN_APPLE": 0.079,
+   "RED_APPLE": 0.078
+  },
+  "forced_cycles": {
+   "CACTUS": 0.311,
+   "GRAY_APPLE": 0.251,
+   "ALOE": 0.185,
+   "RED_APPLE": 0.126,
+   "GREEN_APPLE": 0.126
+  },
+  "runs_ge10": {
+   "CACTUS": 0.39,
+   "GRAY_APPLE": 0.229,
+   "ALOE": 0.163,
+   "GREEN_APPLE": 0.109,
+   "RED_APPLE": 0.109
+  },
+  "end_by_type": {
+   "ALOE": {
+    "contact": 11627,
+    "maximum": 489,
+    "no next decision": 5,
+    "target left": 813
+   },
+   "CACTUS": {
+    "contact": 51359,
+    "maximum": 398,
+    "no next decision": 22,
+    "target left": 1425
+   },
+   "GRAY_APPLE": {
+    "contact": 18213,
+    "maximum": 602,
+    "no next decision": 1,
+    "target left": 1201
+   },
+   "GREEN_APPLE": {
+    "contact": 7071,
+    "maximum": 347,
+    "no next decision": 0,
+    "target left": 684
+   },
+   "RED_APPLE": {
+    "contact": 7020,
+    "maximum": 376,
+    "no next decision": 3,
+    "target left": 622
+   }
+  }
+ },
+ "P4": {
+  "dense": {
+   "creatures": 40,
+   "cycles_mean": 43895.5,
+   "cycles_min": 6000,
+   "cycles_max": 54291,
+   "cycles_median": 53490.0,
+   "died": 21,
+   "lifetime_s_mean": 1144.3473333333334,
+   "eat_decisions_per_1000_cycles": 46.58564089713069,
+   "eat_share": 0.04658564089713069,
+   "eaten": {
+    "GRAY_APPLE": 0.338,
+    "ALOE": 0.2,
+    "GREEN_APPLE": 0.188,
+    "RED_APPLE": 0.178,
+    "CACTUS": 0.095
+   }
+  },
+  "mid": {
+   "creatures": 40,
+   "cycles_mean": 18850.4,
+   "cycles_min": 5200,
+   "cycles_max": 54276,
+   "cycles_median": 12770.0,
+   "died": 39,
+   "lifetime_s_mean": 597.2325641025641,
+   "eat_decisions_per_1000_cycles": 32.0046258965327,
+   "eat_share": 0.0320046258965327,
+   "eaten": {
+    "ALOE": 0.276,
+    "GRAY_APPLE": 0.262,
+    "CACTUS": 0.214,
+    "GREEN_APPLE": 0.13,
+    "RED_APPLE": 0.118
+   }
+  },
+  "sparse": {
+   "creatures": 40,
+   "cycles_mean": 7578.5,
+   "cycles_min": 4760,
+   "cycles_max": 13380,
+   "cycles_median": 6690.0,
+   "died": 40,
+   "lifetime_s_mean": 255.21937499999999,
+   "eat_decisions_per_1000_cycles": 23.76459721580788,
+   "eat_share": 0.023764597215807877,
+   "eaten": {
+    "CACTUS": 0.38,
+    "ALOE": 0.316,
+    "GRAY_APPLE": 0.141,
+    "GREEN_APPLE": 0.085,
+    "RED_APPLE": 0.078
+   }
+  },
+  "acts_percent": {
+   "APPROACH": 47.7,
+   "WANDER": 12.3,
+   "AVOID": 11.2,
+   "SLEEP": 10.7,
+   "OBSERVE": 9.9,
+   "ESCAPE": 4.1,
+   "EAT": 4.0
+  }
+ },
+ "P5": {
+  "dense": {
+   "ge4": 0.04488842819879031,
+   "ge6": 0.010196375482680457,
+   "decisions": 1755820
+  },
+  "mid": {
+   "ge4": 0.18276137376395196,
+   "ge6": 0.040118512074014345,
+   "decisions": 754016
+  },
+  "sparse": {
+   "ge4": 0.3459919509137692,
+   "ge6": 0.10994589958435047,
+   "decisions": 303140
+  },
+  "all": {
+   "ge4": 0.11429354534130401,
+   "ge6": 0.028966475362747497,
+   "decisions": 2812976
+  }
+ }
+}

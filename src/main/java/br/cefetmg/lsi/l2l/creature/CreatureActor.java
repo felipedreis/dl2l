@@ -32,6 +32,7 @@ import br.cefetmg.lsi.l2l.creature.memory.MemorySystem;
 import br.cefetmg.lsi.l2l.creature.memory.MemorySystemActor;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
 import br.cefetmg.lsi.l2l.creature.ml.MemoryConsolidator;
 import br.cefetmg.lsi.l2l.creature.ml.MemoryTraceConsolidator;
 import br.cefetmg.lsi.l2l.metrics.MetricsExtension;
@@ -83,6 +84,8 @@ public class CreatureActor implements Creature {
     private ExpectancyPredictor expectancy;
 
     private MemorySystem memory;
+    /** Issue #141 debugging log: ticks so far, carried by each detector query. */
+    private long queryTick;
 
     /** Learning operant table behind a facade; null unless operantEstimatorEnabled. */
     private OperantStore operantStore;
@@ -149,13 +152,15 @@ public class CreatureActor implements Creature {
                 .typedActorOf(new TypedProps<>(OperantConditioning.class, OperantConditioningActor::new),
                         "operantConditioning");
 
-        memory = TypedActor.get(TypedActor.context())
-                .typedActorOf(new TypedProps<>(MemorySystem.class,
-                        (Creator<MemorySystemActor>) () -> new MemorySystemActor(id, metricsExt)), "memorySystem");
-
         // Resolve effective settings: per-creature override if provided, else global.
         SimulationSettingsExtension.Impl ext = SimulationSettingsExtension.of(context.system());
         final LearningSettings effective = (learningSettings != null) ? learningSettings : ext.learningSettings();
+
+        // Plan A.3: the BDActor ref for cycle_outcomes, only with transition logging on (null otherwise).
+        final ComponentRef transitionSink = effective.isTransitionLoggingEnabled() ? bd() : null;
+        memory = TypedActor.get(TypedActor.context())
+                .typedActorOf(new TypedProps<>(MemorySystem.class,
+                        (Creator<MemorySystemActor>) () -> new MemorySystemActor(id, metricsExt, transitionSink)), "memorySystem");
         // Register under this creature's key so components can find it via learningSettings(id.key).
         ext.configure(id.key, effective);
 
@@ -225,8 +230,12 @@ public class CreatureActor implements Creature {
         final MLServiceExtension.Impl mlExt = worldModelInUse
                 ? MLServiceExtension.of(context.system()) : null;
 
+        // Same rule: the scene models (shadow mode) are touched only when the run asks for them.
+        final SceneModelExtension.Impl sceneExt = effective.getSceneShadowModels().isBlank() && effective.getPlanner() == null
+                ? null : SceneModelExtension.of(context.system());
+
         SequentialId componentId = id;
-        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, wmFilterRef, ext.seed()).entrySet()) {
+        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed(), ext.maxDecisionCycles()).entrySet()) {
             componentId = componentId.next();
             final SequentialId cid = componentId;
             final Class<?> componentType = entry.getKey();
@@ -272,8 +281,8 @@ public class CreatureActor implements Creature {
     }
 
     private LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> componentFactories(
-            LearningSettings effective, MLServiceExtension.Impl mlExt,
-            AtomicReference<WorldModelFilter> wmFilterRef, long seed) {
+            LearningSettings effective, MLServiceExtension.Impl mlExt, SceneModelExtension.Impl sceneExt,
+            AtomicReference<WorldModelFilter> wmFilterRef, long seed, int maxDecisionCycles) {
         LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> factories = new LinkedHashMap<>();
         factories.put(Eye.class,                   Eye::new);
         factories.put(Body.class,                  Body::new);
@@ -281,8 +290,12 @@ public class CreatureActor implements Creature {
         factories.put(Nose.class,                  Nose::new);
         factories.put(SensoryCortex.class,         SensoryCortex::new);
         factories.put(EffectorCortex.class,        EffectorCortex::new);
-        factories.put(PartialAppraisal.class,      id -> new PartialAppraisal(id, effective));
-        factories.put(FullAppraisal.class,         id -> new FullAppraisal(id, effective, mlExt, wmFilterRef, seed));
+        factories.put(PartialAppraisal.class,      id -> new PartialAppraisal(id, effective, maxDecisionCycles));
+        factories.put(FullAppraisal.class,         id -> {
+            FullAppraisal full = new FullAppraisal(id, effective, mlExt, wmFilterRef, seed);
+            full.setSceneModelExtension(sceneExt);
+            return full;
+        });
         factories.put(HomeostaticRegulation.class, id -> new HomeostaticRegulation(id, effective));
         factories.put(Valuation.class,             id -> new Valuation(id, effective));
         factories.put(NeuromodulatorSystem.class,  NeuromodulatorSystem::new);
@@ -296,12 +309,12 @@ public class CreatureActor implements Creature {
      * ceiling, the others are unchanged.
      */
     private double[] lethalDeviation() {
-        double[] k = new double[FocusTracker.DRIVES.size()];
-        int i = FocusTracker.DRIVES.indexOf(emotionalSystem.getMaxDriveArousal().getName());
-        if (i >= 0) {
-            k[i] = Constants.MAX_AROUSAL_LEVEL;
+        double[] deviation = new double[FocusTracker.DRIVES.size()];
+        int dominant = FocusTracker.DRIVES.indexOf(emotionalSystem.getMaxDriveArousal().getName());
+        if (dominant >= 0) {
+            deviation[dominant] = Constants.MAX_AROUSAL_LEVEL;
         }
-        return k;
+        return deviation;
     }
 
     public void kill() {
@@ -319,8 +332,8 @@ public class CreatureActor implements Creature {
                 valuation.tell(
                         new CreatureDied((int) memory.currentDecisionCycle(), lethalDeviation()),
                         ActorRef.noSender());
-            } catch (RuntimeException e) {
-                logger.warning("Creature " + id + ": death close-out skipped: " + e);
+            } catch (RuntimeException exception) {
+                logger.warning("Creature " + id + ": death close-out skipped: " + exception);
             }
         }
 
@@ -374,6 +387,7 @@ public class CreatureActor implements Creature {
      */
     @Override
     public void tick() {
+        queryTick++;
         componentRef(PartialAppraisal.class).tell(new CognitiveTick(id, id.next()), ActorRef.noSender());
         updatePositioningAttribute();
     }
@@ -393,7 +407,7 @@ public class CreatureActor implements Creature {
                 TypedActor.context().self(),
                 componentRef(Body.class), componentRef(Eye.class), componentRef(Nose.class), componentRef(Mouth.class),
                 position, Arc.startAngleFor(visionFieldPosition, visionFieldOpening), visionFieldOpening,
-                olfactoryFieldRadius, false, false);
+                olfactoryFieldRadius, false, false, queryTick, memory != null ? memory.currentDecisionCycle() : 0);
     }
 
     private SequentialId componentId(Class componentClass) {
@@ -481,23 +495,23 @@ public class CreatureActor implements Creature {
     // coalesce into the one positioning send the next tick makes - see
     // docs/plans/issue-79-decouple-biological-clock.md's Phase B section.
     public void  setPosition(Point point) {
-        double x, y;
+        double wrappedX, wrappedY;
 
         if (point.x > worldBoundaries.x)
-            x = 0;
+            wrappedX = 0;
         else if (point.x < 0)
-            x = worldBoundaries.x;
+            wrappedX = worldBoundaries.x;
         else
-            x = point.x;
+            wrappedX = point.x;
 
         if(point.y > worldBoundaries.y)
-            y = 0;
+            wrappedY = 0;
         else if (point.y < 0)
-            y = worldBoundaries.y;
+            wrappedY = worldBoundaries.y;
         else
-            y = point.y;
+            wrappedY = point.y;
 
-        this.position = new Point(x, y);
+        this.position = new Point(wrappedX, wrappedY);
     }
 
     public void setVisionFieldOpening(double opening) {

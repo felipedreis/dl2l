@@ -27,14 +27,14 @@ public class OperantConditioningActor implements OperantConditioning {
     @Override
     public void varyProbability(WorldObjectType target, ActionType action, double delta, boolean valence) {
         Optional<ProbabilityBasedExperience> found = experiences.stream()
-                .filter(e -> e.target.equals(target))
+                .filter(entry -> entry.target.equals(target))
                 .findAny();
         if (found.isEmpty()) return;
         ProbabilityBasedExperience experience = found.get();
 
         ActionProbability actionProbability = experience.actionsProbability
                 .stream()
-                .filter(a -> a.getAction().equals(action))
+                .filter(probability -> probability.getAction().equals(action))
                 .findAny()
                 .orElseThrow(() -> {
                     return new IllegalArgumentException("Unknown action " + action + " for target " + target);
@@ -53,8 +53,8 @@ public class OperantConditioningActor implements OperantConditioning {
     @Override
     public Optional<List<ActionProbability>> getProbabilities(WorldObjectType target) {
         return experiences.stream()
-                .filter(e -> e.target.equals(target))
-                .map(e -> e.actionsProbability)
+                .filter(entry -> entry.target.equals(target))
+                .map(entry -> entry.actionsProbability)
                 .findAny();
     }
 }

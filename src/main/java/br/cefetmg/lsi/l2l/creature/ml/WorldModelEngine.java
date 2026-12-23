@@ -60,13 +60,13 @@ public class WorldModelEngine implements AutoCloseable {
                         + "' but ACTION_ORDER has '" + ACTION_ORDER[i].name() + "'");
         }
 
-        MLServiceExtension.LoadedModels m = mlExt.models();
-        this.encoderPredictor           = m.encoder().newPredictor();
+        MLServiceExtension.LoadedModels models = mlExt.models();
+        this.encoderPredictor           = models.encoder().newPredictor();
         this.adapterPredictor           = mlExt.getOrCreateAdapter(creatureKey).newPredictor();
-        this.predictorPredictor         = m.predictor()        != null ? m.predictor().newPredictor()        : null;
-        this.criticPredictor            = m.critic()           != null ? m.critic().newPredictor()           : null;
-        this.internalEncoderPredictor   = m.internalEncoder()  != null ? m.internalEncoder().newPredictor()  : null;
-        this.unifiedPredictorPredictor  = m.unifiedPredictor() != null ? m.unifiedPredictor().newPredictor() : null;
+        this.predictorPredictor         = models.predictor()        != null ? models.predictor().newPredictor()        : null;
+        this.criticPredictor            = models.critic()           != null ? models.critic().newPredictor()           : null;
+        this.internalEncoderPredictor   = models.internalEncoder()  != null ? models.internalEncoder().newPredictor()  : null;
+        this.unifiedPredictorPredictor  = models.unifiedPredictor() != null ? models.unifiedPredictor().newPredictor() : null;
         this.strategy                   = ModelVariantStrategyFactory.forContract(this.contract);
 
         this.latentPredErrorEma = contract.baselinePredError;
@@ -131,8 +131,8 @@ public class WorldModelEngine implements AutoCloseable {
                         new NDList(criticIn, actionHot)).singletonOrThrow().toFloatArray();
             }
             return buildState(deltas);
-        } catch (TranslateException e) {
-            logger.log(Level.WARNING, "WorldModelEngine: inference failed, returning null", e);
+        } catch (TranslateException exception) {
+            logger.log(Level.WARNING, "WorldModelEngine: inference failed, returning null", exception);
             return null;
         }
     }
@@ -193,7 +193,7 @@ public class WorldModelEngine implements AutoCloseable {
         return new PredictedEmotionalState(levels);
     }
 
-    private static void closeSilently(AutoCloseable c) {
-        if (c != null) try { c.close(); } catch (Exception ignored) {}
+    private static void closeSilently(AutoCloseable closeable) {
+        if (closeable != null) try { closeable.close(); } catch (Exception ignored) {}
     }
 }

@@ -12,7 +12,7 @@ public class ObjectGeometryTest {
 
     @Test
     public void testBoundingBox() {
-        WorldObjectPositioningAttr attr = new WorldObjectPositioningAttr(new SequentialId(), Point.O, FruitType.GRAY_APPLE);
+        WorldObjectPositioningAttr attr = new WorldObjectPositioningAttr(new SequentialId(), Point.origin, FruitType.GRAY_APPLE);
 
         ObjectGeometry objectGeometry = new ObjectGeometry(attr);
 

@@ -121,7 +121,7 @@ public class MemoryFilterTest {
                     actions(approach(RED_NEAR), eat(RED_NEAR), approach(GREEN_NEAR)), HUNGER);
 
             WorldObjectType chosen = result.get(0).getTarget();
-            assertTrue(result.stream().allMatch(a -> a.getTarget() == chosen),
+            assertTrue(result.stream().allMatch(action -> action.getTarget() == chosen),
                     "the surviving actions must all target one object");
             assertEquals(chosen == FruitType.RED_APPLE ? 2 : 1, result.size(),
                     "every candidate action on the chosen object must survive");
@@ -186,7 +186,7 @@ public class MemoryFilterTest {
         for (int i = 0; i < DRAWS; i++) {
             List<Action> result = filter.filter(actions(wander, sleep, approach(RED_NEAR)), HUNGER);
             if (result.size() == 2) {
-                assertTrue(result.stream().allMatch(a -> a.getTarget() == null));
+                assertTrue(result.stream().allMatch(action -> action.getTarget() == null));
                 bothReturned++;
             }
         }
@@ -319,12 +319,12 @@ public class MemoryFilterTest {
 
         filter.filter(actions(approach(RED_NEAR), eat(RED_NEAR)), HUNGER);   // one object only
 
-        MemoryFilter.Decision d = filter.takeLastDecision().orElseThrow();
-        assertFalse(d.decided());
-        assertEquals(d.candidates(), d.returned(), "a pass-through narrows nothing");
-        assertNull(d.objectType());
-        assertNull(d.target());
-        assertTrue(Double.isNaN(d.winningScore()));
+        MemoryFilter.Decision decision = filter.takeLastDecision().orElseThrow();
+        assertFalse(decision.decided());
+        assertEquals(decision.candidates(), decision.returned(), "a pass-through narrows nothing");
+        assertNull(decision.objectType());
+        assertNull(decision.target());
+        assertTrue(Double.isNaN(decision.winningScore()));
     }
 
     @Test
@@ -336,17 +336,17 @@ public class MemoryFilterTest {
         List<Action> result = filter.filter(
                 actions(approach(RED_NEAR), eat(RED_NEAR), approach(GREEN_NEAR)), HUNGER);
 
-        MemoryFilter.Decision d = filter.takeLastDecision().orElseThrow();
-        assertTrue(d.decided());
-        assertEquals(3, d.candidates());
-        assertEquals(result.size(), d.returned());
-        assertTrue(d.returned() < d.candidates());
-        assertEquals(2, d.objects(), "APPROACH/EAT on RED plus APPROACH on GREEN is two objects");
-        assertEquals(2, d.scored(), "both visible objects had engram evidence");
-        assertEquals(result.get(0).getTarget(), d.objectType());
-        assertNotNull(d.target());
-        assertFalse(Double.isNaN(d.winningScore()));
-        assertFalse(Double.isNaN(d.runnerUpScore()), "the object passed over was also known");
+        MemoryFilter.Decision decision = filter.takeLastDecision().orElseThrow();
+        assertTrue(decision.decided());
+        assertEquals(3, decision.candidates());
+        assertEquals(result.size(), decision.returned());
+        assertTrue(decision.returned() < decision.candidates());
+        assertEquals(2, decision.objects(), "APPROACH/EAT on RED plus APPROACH on GREEN is two objects");
+        assertEquals(2, decision.scored(), "both visible objects had engram evidence");
+        assertEquals(result.get(0).getTarget(), decision.objectType());
+        assertNotNull(decision.target());
+        assertFalse(Double.isNaN(decision.winningScore()));
+        assertFalse(Double.isNaN(decision.runnerUpScore()), "the object passed over was also known");
     }
 
     @Test
@@ -356,11 +356,11 @@ public class MemoryFilterTest {
 
         filter.filter(actions(approach(RED_NEAR), approach(GREEN_NEAR)), HUNGER);
 
-        MemoryFilter.Decision d = filter.takeLastDecision().orElseThrow();
-        assertEquals(2, d.objects());
-        assertEquals(1, d.scored());
-        boolean choseRed = d.objectType() == FruitType.RED_APPLE;
-        assertTrue(choseRed ? Double.isNaN(d.runnerUpScore()) : Double.isNaN(d.winningScore()));
+        MemoryFilter.Decision decision = filter.takeLastDecision().orElseThrow();
+        assertEquals(2, decision.objects());
+        assertEquals(1, decision.scored());
+        boolean choseRed = decision.objectType() == FruitType.RED_APPLE;
+        assertTrue(choseRed ? Double.isNaN(decision.runnerUpScore()) : Double.isNaN(decision.winningScore()));
     }
 
     @Test
@@ -419,28 +419,28 @@ public class MemoryFilterTest {
     }
 
     private static Emotion emotion(String name, double level) {
-        Emotion e = new Emotion(name);
-        e.setLevel(level);
-        return e;
+        Emotion emotion = new Emotion(name);
+        emotion.setLevel(level);
+        return emotion;
     }
 
     private static Engram engram(ActionType action, FruitType objectType, double emotionDelta, double eligibility) {
-        Perception p = new Perception(objectType, new SequentialId(99), 10, 0);
-        Emotion e = emotion("hunger", 3.0);
-        return new Engram(action, new SequentialId(99), e, p, 1L, emotionDelta, eligibility, 1L);
+        Perception perception = new Perception(objectType, new SequentialId(99), 10, 0);
+        Emotion emotion = emotion("hunger", 3.0);
+        return new Engram(action, new SequentialId(99), emotion, perception, 1L, emotionDelta, eligibility, 1L);
     }
 
     // Simple in-memory stub — no Akka, no DB.
     private static class ListMemorySystem implements MemorySystem {
         private final List<Engram> engrams = new ArrayList<>();
 
-        void add(Engram e) { engrams.add(e); }
+        void add(Engram engram) { engrams.add(engram); }
 
         // Episode buffer (issue #110): not used by the memory filter.
         @Override public void enableEpisodes(br.cefetmg.lsi.l2l.creature.ComponentRef valuation) { }
         @Override public void recordDecision(br.cefetmg.lsi.l2l.creature.arbiter.DecisionRecord decision) { }
         @Override public void recordFocusEvents(List<br.cefetmg.lsi.l2l.creature.arbiter.FocusEvent> events) { }
-        @Override public void recordOutcome(double[] k) { }
+        @Override public void recordOutcome(double[] outcome) { }
         @Override public List<br.cefetmg.lsi.l2l.creature.arbiter.ClosedStep> closeOnDeath(int cycle, double[] lethalDeviation) {
             return List.of();
         }
@@ -450,10 +450,10 @@ public class MemoryFilterTest {
         }
 
         @Override public List<Engram> getRecentConsummatoryEngrams(int windowSize) {
-            List<Engram> c = engrams.stream()
-                    .filter(e -> e.actionType() != null && e.actionType().isConsummatory())
+            List<Engram> consummatory = engrams.stream()
+                    .filter(engram -> engram.actionType() != null && engram.actionType().isConsummatory())
                     .toList();
-            return last(c, windowSize);
+            return last(consummatory, windowSize);
         }
 
         private static List<Engram> last(List<Engram> src, int windowSize) {

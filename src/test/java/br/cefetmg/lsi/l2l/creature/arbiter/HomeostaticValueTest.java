@@ -14,22 +14,22 @@ class HomeostaticValueTest {
 
     /** Two-drive instance matching the arbitration paper's worked example. */
     private static HomeostaticValue twoDrives(double... weights) {
-        double[] w = weights.length == 0 ? new double[]{1, 1} : weights;
-        return new HomeostaticValue(new double[]{H_STAR, H_STAR}, w);
+        double[] driveWeights = weights.length == 0 ? new double[]{1, 1} : weights;
+        return new HomeostaticValue(new double[]{H_STAR, H_STAR}, driveWeights);
     }
 
     @Test
     void paperExampleTwoDrives() {
-        HomeostaticValue v = twoDrives();
-        double[] k = {-2, 0};
-        assertEquals(1.95, v.value(k, new double[]{5, 1}), TOL);
-        assertEquals(0.07, v.value(k, new double[]{1, 5}), TOL);
+        HomeostaticValue valueFunction = twoDrives();
+        double[] outcome = {-2, 0};
+        assertEquals(1.95, valueFunction.value(outcome, new double[]{5, 1}), TOL);
+        assertEquals(0.07, valueFunction.value(outcome, new double[]{1, 5}), TOL);
     }
 
     @Test
     void deficitIsZeroAtOrBelowSetPointAndIgnoresBelowSetPointDrives() {
-        HomeostaticValue v = HomeostaticValue.defaults();
-        assertEquals(0.0, v.deficit(new double[]{0.0, 0.1, H_STAR, 0.17}), 1e-12);
+        HomeostaticValue valueFunction = HomeostaticValue.defaults();
+        assertEquals(0.0, valueFunction.deficit(new double[]{0.0, 0.1, H_STAR, 0.17}), 1e-12);
         // Only the 0.5 drive is above H*, so d = 0.5 - 0.18 = 0.32 regardless of the other drive.
         assertEquals(0.32, twoDrives().deficit(new double[]{0.0, 0.5}), 1e-12);
     }
@@ -41,21 +41,21 @@ class HomeostaticValueTest {
 
     @Test
     void reliefNeverHurtsAndHarmfulOutcomeDoes() {
-        HomeostaticValue v = twoDrives();
-        double[] h = {5, 1};
-        assertTrue(v.value(new double[]{-2, 0}, h) >= 0);
-        assertTrue(v.value(new double[]{0, -0.5}, h) >= 0);
-        assertTrue(v.value(new double[]{-1, -1}, h) >= 0);
-        assertTrue(v.value(new double[]{2, 0}, h) < 0);
+        HomeostaticValue valueFunction = twoDrives();
+        double[] driveLevels = {5, 1};
+        assertTrue(valueFunction.value(new double[]{-2, 0}, driveLevels) >= 0);
+        assertTrue(valueFunction.value(new double[]{0, -0.5}, driveLevels) >= 0);
+        assertTrue(valueFunction.value(new double[]{-1, -1}, driveLevels) >= 0);
+        assertTrue(valueFunction.value(new double[]{2, 0}, driveLevels) < 0);
     }
 
     @Test
     void weightScalesReliefOfThatDrive() {
-        double[] h = {5, 1};
-        double[] k = {-2, 0};
+        double[] driveLevels = {5, 1};
+        double[] outcome = {-2, 0};
         // w = (2, 1): excess (4.82, 0.82); d = 9.6748 before, 5.6993 after -> V ~ 3.976.
-        assertEquals(3.976, twoDrives(2, 1).value(k, h), TOL);
-        assertTrue(twoDrives(2, 1).value(k, h) > twoDrives().value(k, h));
+        assertEquals(3.976, twoDrives(2, 1).value(outcome, driveLevels), TOL);
+        assertTrue(twoDrives(2, 1).value(outcome, driveLevels) > twoDrives().value(outcome, driveLevels));
     }
 
     @Test
@@ -70,21 +70,21 @@ class HomeostaticValueTest {
 
     @Test
     void dimensionMismatchIsRejected() {
-        HomeostaticValue v = twoDrives();
-        assertThrows(IllegalArgumentException.class, () -> v.deficit(new double[]{1, 2, 3}));
-        assertThrows(IllegalArgumentException.class, () -> v.value(new double[]{1}, new double[]{1, 2}));
-        assertThrows(IllegalArgumentException.class, () -> v.value(new double[]{1, 2}, new double[]{1}));
+        HomeostaticValue valueFunction = twoDrives();
+        assertThrows(IllegalArgumentException.class, () -> valueFunction.deficit(new double[]{1, 2, 3}));
+        assertThrows(IllegalArgumentException.class, () -> valueFunction.value(new double[]{1}, new double[]{1, 2}));
+        assertThrows(IllegalArgumentException.class, () -> valueFunction.value(new double[]{1, 2}, new double[]{1}));
         assertThrows(IllegalArgumentException.class,
                 () -> new HomeostaticValue(new double[]{H_STAR, H_STAR}, new double[]{1}));
     }
 
     @Test
     void nonFiniteInputsAreRejected() {
-        HomeostaticValue v = twoDrives();
-        assertThrows(IllegalArgumentException.class, () -> v.deficit(new double[]{Double.NaN, 1}));
-        assertThrows(IllegalArgumentException.class, () -> v.value(new double[]{Double.NaN, 0}, new double[]{1, 1}));
+        HomeostaticValue valueFunction = twoDrives();
+        assertThrows(IllegalArgumentException.class, () -> valueFunction.deficit(new double[]{Double.NaN, 1}));
+        assertThrows(IllegalArgumentException.class, () -> valueFunction.value(new double[]{Double.NaN, 0}, new double[]{1, 1}));
         assertThrows(IllegalArgumentException.class,
-                () -> v.value(new double[]{0, 0}, new double[]{Double.POSITIVE_INFINITY, 1}));
+                () -> valueFunction.value(new double[]{0, 0}, new double[]{Double.POSITIVE_INFINITY, 1}));
     }
 
     @Test
@@ -101,7 +101,7 @@ class HomeostaticValueTest {
     @Test
     void defaultsSetPointFollowsHomeostaticBandConstant() {
         // Deficit of a single drive sitting 1.0 above the band edge is exactly 1.0.
-        double[] h = {Constants.MIN_AROUSAL_LEVEL + 1.0, 0, 0, 0};
-        assertEquals(1.0, HomeostaticValue.defaults().deficit(h), 1e-12);
+        double[] driveLevels = {Constants.MIN_AROUSAL_LEVEL + 1.0, 0, 0, 0};
+        assertEquals(1.0, HomeostaticValue.defaults().deficit(driveLevels), 1e-12);
     }
 }

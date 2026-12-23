@@ -9,9 +9,9 @@ public class Pair <T,U> {
     public final U second;
 
 
-    public Pair(T t, U u){
-        first = t;
-        second = u;
+    public Pair(T firstValue, U secondValue){
+        first = firstValue;
+        second = secondValue;
     }
 
     @Override

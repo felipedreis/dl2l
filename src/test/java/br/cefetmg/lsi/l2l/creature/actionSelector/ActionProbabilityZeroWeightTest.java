@@ -35,7 +35,7 @@ public class ActionProbabilityZeroWeightTest {
     /** The learned red-apple table of the p107 gate: EAT 1, everything else 0. */
     private static OperantConditioning learnedRedAppleTable() {
         return new OperantConditioning() {
-            @Override public void varyProbability(WorldObjectType t, ActionType a, double d, boolean v) { }
+            @Override public void varyProbability(WorldObjectType target, ActionType action, double delta, boolean valence) { }
             @Override public Optional<List<ActionProbability>> getProbabilities(WorldObjectType target) {
                 return Optional.of(List.of(
                         new ActionProbability(ActionType.EAT, 1.0),

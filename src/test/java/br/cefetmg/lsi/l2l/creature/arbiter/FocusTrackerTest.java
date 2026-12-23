@@ -172,9 +172,9 @@ class FocusTrackerTest {
         // Two drives drifting together, never more than delta (0.3) apart: no focus trade.
         step(2.2, 2.0);
         for (int i = 0; i < 200; i++) {
-            double h = 2.5 + 1.0 * Math.sin(i / 7.0);
-            double s = h + 0.29 * Math.sin(i / 3.0);
-            var events = step(h, s);
+            double hunger = 2.5 + 1.0 * Math.sin(i / 7.0);
+            double sleep = hunger + 0.29 * Math.sin(i / 3.0);
+            var events = step(hunger, sleep);
             assertTrue(events.isEmpty(), "unexpected event at cycle " + cycle + ": " + events);
         }
         assertEquals(H, tracker.focalDrive().orElseThrow());

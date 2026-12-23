@@ -9,19 +9,19 @@ public class Vector extends Point {
         return new Vector(module * Math.cos(angle), module * Math.sin(angle));
     }
 
-    public Vector(double x, double y) {
-        super(x, y);
+    public Vector(double componentX, double componentY) {
+        super(componentX, componentY);
     }
 
-    public Vector(double x, double y, double z) {
-        super(x, y, z);
+    public Vector(double componentX, double componentY, double componentZ) {
+        super(componentX, componentY, componentZ);
     }
 
-    public double dot(Vector v) {
-        return x*v.x + y*v.y + z*v.z;
+    public double dot(Vector other) {
+        return x*other.x + y*other.y + z*other.z;
     }
 
     public double size() {
-        return distance(Point.O);
+        return distance(Point.origin);
     }
 }

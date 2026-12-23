@@ -23,28 +23,28 @@ public class EpisodicEngramState implements PersistenceState {
     private long stepsToOutcome;
     private String action;
     private String objectType;
-    private double[] h;
-    private double[] g;
+    private double[] driveLevels;
+    private double[] driveReturns;
     private double bootstrapTerm;
-    private double[] k;
+    private double[] engramKey;
 
     public EpisodicEngramState() { }
 
-    public EpisodicEngramState(long creatureKey, long seq, long timeMs, EpisodicEngram e) {
+    public EpisodicEngramState(long creatureKey, long seq, long timeMs, EpisodicEngram engram) {
         this.creatureKey = creatureKey;
         this.seq = seq;
         this.timeMs = timeMs;
-        this.episodeId = e.episodeId();
-        this.drive = e.drive();
-        this.closeType = e.closeType().name();
-        this.stepCycle = e.stepCycle();
-        this.stepsToOutcome = e.stepsToOutcome();
-        this.action = e.action().name();
-        this.objectType = e.objectType();
-        this.h = e.h();
-        this.g = e.g();
-        this.bootstrapTerm = e.bootstrapTerm();
-        this.k = e.key();
+        this.episodeId = engram.episodeId();
+        this.drive = engram.drive();
+        this.closeType = engram.closeType().name();
+        this.stepCycle = engram.stepCycle();
+        this.stepsToOutcome = engram.stepsToOutcome();
+        this.action = engram.action().name();
+        this.objectType = engram.objectType();
+        this.driveLevels = engram.driveLevels();
+        this.driveReturns = engram.driveReturns();
+        this.bootstrapTerm = engram.bootstrapTerm();
+        this.engramKey = engram.key();
     }
 
     public UUID getId() { return id; }
@@ -58,8 +58,8 @@ public class EpisodicEngramState implements PersistenceState {
     public long getStepsToOutcome() { return stepsToOutcome; }
     public String getAction() { return action; }
     public String getObjectType() { return objectType; }
-    public double getH(int i) { return h[i]; }
-    public double getG(int i) { return g[i]; }
+    public double getH(int drive) { return driveLevels[drive]; }
+    public double getG(int drive) { return driveReturns[drive]; }
     public double getBootstrapTerm() { return bootstrapTerm; }
-    public double getK(int i) { return k[i]; }
+    public double getK(int index) { return engramKey[index]; }
 }

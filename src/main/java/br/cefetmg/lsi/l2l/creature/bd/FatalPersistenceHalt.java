@@ -32,20 +32,20 @@ final class FatalPersistenceHalt {
         if (metricsExt != null) {
             try {
                 metricsExt.setGauge("dl2l_persistence_fatal", 1);
-            } catch (RuntimeException e) {
-                logger.log(Level.WARNING, "Failed to set dl2l_persistence_fatal gauge before halt", e);
+            } catch (RuntimeException exception) {
+                logger.log(Level.WARNING, "Failed to set dl2l_persistence_fatal gauge before halt", exception);
             }
         }
         if (rawDumpDir != null) {
             try {
                 Files.writeString(rawDumpDir.resolve(sentinelName), marker + "\n" + detail + "\n");
-            } catch (IOException e) {
-                logger.log(Level.WARNING, "Failed to write " + sentinelName + " sentinel before halt", e);
+            } catch (IOException exception) {
+                logger.log(Level.WARNING, "Failed to write " + sentinelName + " sentinel before halt", exception);
             }
         }
         try {
             Thread.sleep(2000);
-        } catch (InterruptedException e) {
+        } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
         Runtime.getRuntime().halt(haltCode);

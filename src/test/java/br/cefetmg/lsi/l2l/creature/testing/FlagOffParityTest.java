@@ -47,19 +47,19 @@ class FlagOffParityTest {
 
     @Test
     void theA0ChainWithTheArbiterOffChoosesWhatItChoseBeforeTheArbiter() throws Exception {
-        TestingHarness h = TestingHarness.builder().learningSettings(a0()).position(CREATURE_AT)
+        TestingHarness harness = TestingHarness.builder().learningSettings(a0()).position(CREATURE_AT)
                 .worldBoundaries(BOUNDS).seed(104L).build();
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
         for (int i = 0; i < 300; i++) {
             // An apple in view on two cycles of three, so both perceived and self-only cycles occur.
             if (i % 3 != 2) {
-                h.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L),
+                harness.injectLuminous(new LuminousStimulus(new SequentialId(42L), new SequentialId(43L),
                         FruitType.RED_APPLE, new Point(150, 100)));
             }
-            h.tick();
+            harness.tick();
         }
-        List<String> sequence = h.bdSink().ofType(ChosenActionState.class).stream()
-                .map(r -> r.getAction().name() + "/" + r.getActionSelectionType().name())
+        List<String> sequence = harness.bdSink().ofType(ChosenActionState.class).stream()
+                .map(chosenState -> chosenState.getAction().name() + "/" + chosenState.getActionSelectionType().name())
                 .toList();
 
         String joined = String.join(",", sequence);

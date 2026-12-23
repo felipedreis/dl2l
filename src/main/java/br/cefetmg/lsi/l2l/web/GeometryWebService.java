@@ -64,7 +64,7 @@ public class GeometryWebService extends AllDirectives {
     private Message toMessage(GeometryUpdate update) {
         try {
             return TextMessage.create(objectMapper.writeValueAsString(update));
-        } catch (Exception e) {
+        } catch (Exception exception) {
             return TextMessage.create("error");
         }
     }

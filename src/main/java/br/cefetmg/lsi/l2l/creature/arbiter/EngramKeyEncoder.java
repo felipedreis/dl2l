@@ -86,19 +86,19 @@ public final class EngramKeyEncoder {
 
     /**
      * @param perception the percept of the candidate or of the executed action; not null
-     * @param h          drive levels in {@link FocusTracker#DRIVES} order; finite; not mutated
+     * @param driveLevels drive levels in {@link FocusTracker#DRIVES} order; finite; not mutated
      * @return the key, {@link #KEY_DIM} entries
      * @throws IllegalArgumentException if {@code perception} is null, or {@code h} has the wrong size or a
      *                                  non-finite entry
      */
-    public double[] encode(Perception perception, double[] h) {
+    public double[] encode(Perception perception, double[] driveLevels) {
         if (perception == null) {
             throw new IllegalArgumentException("perception must not be null");
         }
-        if (h == null || h.length != INTERNAL_DIM) {
+        if (driveLevels == null || driveLevels.length != INTERNAL_DIM) {
             throw new IllegalArgumentException("h must have " + INTERNAL_DIM + " entries");
         }
-        for (double level : h) {
+        for (double level : driveLevels) {
             if (!Double.isFinite(level)) {
                 throw new IllegalArgumentException("h must be finite");
             }
@@ -106,23 +106,23 @@ public final class EngramKeyEncoder {
         WorldObjectType type = perception.objectType.getOrElse(null);
         String typeName = type == null ? null : type.name();
         double perceptScale = 1.0 / Math.sqrt(PERCEPT_DIM);
-        double[] k = new double[KEY_DIM];
+        double[] key = new double[KEY_DIM];
         for (int i = 0; i < OBJECT_TYPES.size(); i++) {
-            double x = OBJECT_TYPES.get(i).equals(typeName) ? 1 : 0;
-            k[i] = perceptScale * (x - ONE_HOT_MEAN) / ONE_HOT_SD;
+            double oneHot = OBJECT_TYPES.get(i).equals(typeName) ? 1 : 0;
+            key[i] = perceptScale * (oneHot - ONE_HOT_MEAN) / ONE_HOT_SD;
         }
         int at = OBJECT_TYPES.size();
         double ratio = Math.max(0, Math.min(1, perception.distance / Constants.DEFAULT_VISION_FIELD_RADIUS));
-        k[at++] = perceptScale * (ratio - RATIO_MEAN) / RATIO_SD;
-        k[at++] = perceptScale * (Math.sin(perception.angle) - TRIG_MEAN) / TRIG_SD;
-        k[at++] = perceptScale * (Math.cos(perception.angle) - TRIG_MEAN) / TRIG_SD;
+        key[at++] = perceptScale * (ratio - RATIO_MEAN) / RATIO_SD;
+        key[at++] = perceptScale * (Math.sin(perception.angle) - TRIG_MEAN) / TRIG_SD;
+        key[at++] = perceptScale * (Math.cos(perception.angle) - TRIG_MEAN) / TRIG_SD;
         boolean contact = type != null && !(type instanceof Self)
                 && perception.distance <= FullAppraisal.contactDistance(type);
-        k[at++] = perceptScale * ((contact ? 1 : 0) - CONTACT_MEAN) / CONTACT_SD;
+        key[at++] = perceptScale * ((contact ? 1 : 0) - CONTACT_MEAN) / CONTACT_SD;
         double internalScale = lambda / Math.sqrt(INTERNAL_DIM);
-        for (double level : h) {
-            k[at++] = internalScale * (level - LEVEL_MEAN) / LEVEL_SD;
+        for (double level : driveLevels) {
+            key[at++] = internalScale * (level - LEVEL_MEAN) / LEVEL_SD;
         }
-        return k;
+        return key;
     }
 }

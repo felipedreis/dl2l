@@ -27,9 +27,9 @@ public class EmotionalSystemActorTest {
     @Test
     void pain_decreases_after_analgesic_stimulus() {
         emotions.regulate(Constants.PAIN, 0.5);
-        double after_hit = emotions.getLevel(Constants.PAIN);
+        double afterHit = emotions.getLevel(Constants.PAIN);
         emotions.regulate(Constants.PAIN, -0.2);
-        assertTrue(emotions.getLevel(Constants.PAIN) < after_hit);
+        assertTrue(emotions.getLevel(Constants.PAIN) < afterHit);
     }
 
     @Test

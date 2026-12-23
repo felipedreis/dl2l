@@ -34,11 +34,11 @@ public class SequentialId implements Serializable {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof SequentialId)) return false;
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof SequentialId)) return false;
 
-        SequentialId that = (SequentialId) o;
+        SequentialId that = (SequentialId) other;
 
         if (key != that.key) return false;
         return sequential == that.sequential;

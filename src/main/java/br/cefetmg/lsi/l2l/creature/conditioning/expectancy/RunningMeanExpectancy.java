@@ -36,9 +36,9 @@ public abstract class RunningMeanExpectancy implements ExpectancyPredictor {
 
     @Override
     public void observe(ExpectancyContext ctx, WorldObjectType target, ActionType action, double reward) {
-        String k = key(ctx, target, action);
-        double v = values.getOrDefault(k, Constants.EXPECTANCY_NEUTRAL_PRIOR);
-        values.put(k, v + alpha * (reward - v));
+        String cellKey = key(ctx, target, action);
+        double expectancy = values.getOrDefault(cellKey, Constants.EXPECTANCY_NEUTRAL_PRIOR);
+        values.put(cellKey, expectancy + alpha * (reward - expectancy));
     }
 
     /** Stable string for a possibly-null target, so keys survive across instances. */

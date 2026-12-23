@@ -33,15 +33,15 @@ public class ComponentMailboxTest {
         Config config = ConfigFactory.parseString("max-batch-size = 2");
         ComponentMessageQueue queue = createQueue(config);
 
-        FakeState a = new FakeState();
-        FakeState b = new FakeState();
-        FakeState c = new FakeState();
-        queue.enqueue(ActorRef.noSender(), Envelope.apply(a, ActorRef.noSender()));
-        queue.enqueue(ActorRef.noSender(), Envelope.apply(b, ActorRef.noSender()));
-        queue.enqueue(ActorRef.noSender(), Envelope.apply(c, ActorRef.noSender()));
+        FakeState stateA = new FakeState();
+        FakeState stateB = new FakeState();
+        FakeState stateC = new FakeState();
+        queue.enqueue(ActorRef.noSender(), Envelope.apply(stateA, ActorRef.noSender()));
+        queue.enqueue(ActorRef.noSender(), Envelope.apply(stateB, ActorRef.noSender()));
+        queue.enqueue(ActorRef.noSender(), Envelope.apply(stateC, ActorRef.noSender()));
 
         List<?> firstBatch = (List<?>) queue.dequeue().message();
-        assertEquals(List.of(a, b), firstBatch);
+        assertEquals(List.of(stateA, stateB), firstBatch);
         assertTrue(queue.hasMessages());
     }
 
@@ -50,13 +50,13 @@ public class ComponentMailboxTest {
         Config config = ConfigFactory.empty();
         ComponentMessageQueue queue = createQueue(config);
 
-        int n = 5_000;
-        for (int i = 0; i < n; i++) {
+        int messages = 5_000;
+        for (int i = 0; i < messages; i++) {
             queue.enqueue(ActorRef.noSender(), Envelope.apply(new FakeState(), ActorRef.noSender()));
         }
 
         List<?> batch = (List<?>) queue.dequeue().message();
-        assertEquals(n, batch.size());
+        assertEquals(messages, batch.size());
     }
 
     @Test
@@ -86,12 +86,12 @@ public class ComponentMailboxTest {
         Config config = ConfigFactory.parseString("max-batch-size = 5000");
         ComponentMessageQueue queue = createQueue(config);
 
-        int n = 5_000;
-        for (int i = 0; i < n; i++) {
+        int messages = 5_000;
+        for (int i = 0; i < messages; i++) {
             queue.enqueue(ActorRef.noSender(), Envelope.apply(new FakeState(), ActorRef.noSender()));
         }
 
         List<?> batch = (List<?>) queue.dequeue().message();
-        assertEquals(n, batch.size());
+        assertEquals(messages, batch.size());
     }
 }

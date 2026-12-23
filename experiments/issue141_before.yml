@@ -1,0 +1,11 @@
+# Issue #141 debugging run, before the fix (docs/plans/issue-141-vision-detection.md). Not an experiment: no upload.
+name: issue141_before
+trials: 1
+seeds: [14100]
+conditions:
+- {key: standard, simulation: simulations/issue141_perception.conf, label: 'standard creature, detection before the fix', color: '#2a6fb0'}
+image:
+  source: build
+data_dir: ml/data_issue141_before
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: false}

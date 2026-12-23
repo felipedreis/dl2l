@@ -83,20 +83,20 @@ public class FocusTracker {
 
     public List<FocusEvent> update(int cycle, Map<String, Double> levels) {
         List<FocusEvent> events = new ArrayList<>();
-        Map<String, Double> u = urgencies(levels);
+        Map<String, Double> urgencyByDrive = urgencies(levels);
 
-        expireSuspended(cycle, u, events);
+        expireSuspended(cycle, urgencyByDrive, events);
 
         if (focal != null) {
             focalEpisode.activeCycles++;
-            double fu = u.get(focal);
+            double fu = urgencyByDrive.get(focal);
             if (fu <= params.thetaOff()) {
                 close(cycle, FocusEvent.Outcome.REGULATED, events);
             } else if (focalEpisode.activeCycles > params.tMax()) {
                 close(cycle, FocusEvent.Outcome.TIMED_OUT, events);
                 return events;
             } else {
-                String challenger = challenger(u, fu);
+                String challenger = challenger(urgencyByDrive, fu);
                 if (challenger != null) {
                     preempt(cycle, challenger, events);
                 }
@@ -106,7 +106,7 @@ public class FocusTracker {
 
         String best = null;
         for (String d : DRIVES) {
-            if (u.get(d) >= params.thetaOn() && (best == null || u.get(d) > u.get(best))) {
+            if (urgencyByDrive.get(d) >= params.thetaOn() && (best == null || urgencyByDrive.get(d) > urgencyByDrive.get(best))) {
                 best = d;
             }
         }
@@ -122,46 +122,46 @@ public class FocusTracker {
         if (focal != null) {
             close(cycle, FocusEvent.Outcome.DEATH, events);
         }
-        suspended.keySet().forEach(d -> events.add(new FocusEvent.Closed(cycle, d, FocusEvent.Outcome.DEATH)));
+        suspended.keySet().forEach(drive -> events.add(new FocusEvent.Closed(cycle, drive, FocusEvent.Outcome.DEATH)));
         suspended.clear();
         return events;
     }
 
     private Map<String, Double> urgencies(Map<String, Double> levels) {
-        Map<String, Double> u = new LinkedHashMap<>();
+        Map<String, Double> urgencyByDrive = new LinkedHashMap<>();
         for (String d : DRIVES) {
-            double h = levels.getOrDefault(d, params.hStar());
-            u.put(d, Math.max(0, h - params.hStar()) / params.scale());
+            double level = levels.getOrDefault(d, params.hStar());
+            urgencyByDrive.put(d, Math.max(0, level - params.hStar()) / params.scale());
         }
-        return u;
+        return urgencyByDrive;
     }
 
-    private void expireSuspended(int cycle, Map<String, Double> u, List<FocusEvent> events) {
+    private void expireSuspended(int cycle, Map<String, Double> urgencyByDrive, List<FocusEvent> events) {
         var it = suspended.entrySet().iterator();
         while (it.hasNext()) {
-            var e = it.next();
-            if (u.get(e.getKey()) <= params.thetaOff()) {
-                events.add(new FocusEvent.Closed(cycle, e.getKey(), FocusEvent.Outcome.REGULATED));
+            var entry = it.next();
+            if (urgencyByDrive.get(entry.getKey()) <= params.thetaOff()) {
+                events.add(new FocusEvent.Closed(cycle, entry.getKey(), FocusEvent.Outcome.REGULATED));
                 it.remove();
-            } else if (cycle > e.getValue().deadline) {
-                events.add(new FocusEvent.Closed(cycle, e.getKey(), FocusEvent.Outcome.TIMED_OUT));
+            } else if (cycle > entry.getValue().deadline) {
+                events.add(new FocusEvent.Closed(cycle, entry.getKey(), FocusEvent.Outcome.TIMED_OUT));
                 it.remove();
             }
         }
     }
 
     /** The drive that should take focus from the incumbent, or null. */
-    private String challenger(Map<String, Double> u, double focalUrgency) {
+    private String challenger(Map<String, Double> urgencyByDrive, double focalUrgency) {
         boolean emergency = focalUrgency < params.thetaCrit();
         String best = null;
         for (String d : DRIVES) {
             if (d.equals(focal)) {
                 continue;
             }
-            double ud = u.get(d);
+            double ud = urgencyByDrive.get(d);
             boolean qualifies = emergency && ud >= params.thetaCrit()
                     || ud > focalUrgency + params.delta();
-            if (qualifies && (best == null || ud > u.get(best))) {
+            if (qualifies && (best == null || ud > urgencyByDrive.get(best))) {
                 best = d;
             }
         }

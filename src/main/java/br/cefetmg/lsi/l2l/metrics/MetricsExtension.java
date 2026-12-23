@@ -104,7 +104,7 @@ public class MetricsExtension extends AbstractExtensionId<MetricsExtension.Impl>
          * and AtomicReference are both thread-safe.
          */
         public void setGauge(String name, String creatureId, double value) {
-            gaugeHolders.computeIfAbsent(name + "|" + creatureId, k ->
+            gaugeHolders.computeIfAbsent(name + "|" + creatureId, holderKey ->
                     registry.gauge(name, Tags.of("creature", creatureId),
                             new AtomicReference<>(value), AtomicReference::get)
             ).set(value);
@@ -124,7 +124,7 @@ public class MetricsExtension extends AbstractExtensionId<MetricsExtension.Impl>
          * unbounded like an object id.
          */
         public void setGauge(String name, String creatureId, String tagKey, String tagValue, double value) {
-            gaugeHolders.computeIfAbsent(name + "|" + creatureId + "|" + tagKey + "=" + tagValue, k ->
+            gaugeHolders.computeIfAbsent(name + "|" + creatureId + "|" + tagKey + "=" + tagValue, holderKey ->
                     registry.gauge(name, Tags.of("creature", creatureId, tagKey, tagValue),
                             new AtomicReference<>(value), AtomicReference::get)
             ).set(value);
@@ -135,7 +135,7 @@ public class MetricsExtension extends AbstractExtensionId<MetricsExtension.Impl>
          * (simulation lifecycle, live population count, ...) and set its value.
          */
         public void setGauge(String name, double value) {
-            gaugeHolders.computeIfAbsent(name, k ->
+            gaugeHolders.computeIfAbsent(name, holderKey ->
                     registry.gauge(name, new AtomicReference<>(value), AtomicReference::get)
             ).set(value);
         }

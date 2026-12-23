@@ -1,0 +1,11 @@
+# Local pilot of the sense / executed-entry log (docs/experiments/a6_perception_log_recipe.md, epic #139): one trial of the standard creature.
+name: a6_perception_log_pilot
+trials: 1
+seeds: [20400]
+conditions:
+- {key: standard, simulation: simulations/a6_perception_log_pilot.conf, label: 'standard creature, new log', color: '#2a6fb0'}
+image:
+  source: build
+data_dir: ml/data_a6_perception_log_pilot
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_perception_log_pilot}

@@ -59,7 +59,7 @@ final class PersistenceWatchdog {
     }
 
     static long thresholdFromEnv() {
-        String v = System.getenv(QUEUE_LIMIT_ENV);
-        return v != null ? Long.parseLong(v) : DEFAULT_QUEUE_LIMIT;
+        String envValue = System.getenv(QUEUE_LIMIT_ENV);
+        return envValue != null ? Long.parseLong(envValue) : DEFAULT_QUEUE_LIMIT;
     }
 }

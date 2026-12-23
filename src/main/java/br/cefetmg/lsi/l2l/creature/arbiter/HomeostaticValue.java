@@ -72,48 +72,48 @@ public final class HomeostaticValue {
     }
 
     /**
-     * @param h drive levels, one per configured drive
+     * @param driveLevels drive levels, one per configured drive
      * @return {@code || w .* max(0, h - H*) ||_2}
      * @throws IllegalArgumentException if {@code h} does not match the configured dimension
      *                                  or holds a non-finite level
      */
-    public double deficit(double[] h) {
-        checkInput(h, "h");
-        return deficitUnchecked(h, null);
+    public double deficit(double[] driveLevels) {
+        checkInput(driveLevels, "h");
+        return deficitUnchecked(driveLevels, null);
     }
 
     /**
-     * @param k realized per-drive outcome (change in levels), one per configured drive
-     * @param h drive levels before the outcome, one per configured drive
+     * @param outcome realized per-drive outcome (change in levels), one per configured drive
+     * @param driveLevels drive levels before the outcome, one per configured drive
      * @return {@code d(h) - d(h + k)}: the deficit removed by {@code k}
      * @throws IllegalArgumentException if either array does not match the configured dimension
      *                                  or holds a non-finite entry
      */
-    public double value(double[] k, double[] h) {
-        checkInput(k, "k");
-        checkInput(h, "h");
-        return deficitUnchecked(h, null) - deficitUnchecked(h, k);
+    public double value(double[] outcome, double[] driveLevels) {
+        checkInput(outcome, "k");
+        checkInput(driveLevels, "h");
+        return deficitUnchecked(driveLevels, null) - deficitUnchecked(driveLevels, outcome);
     }
 
     /** d(h + k), or d(h) when {@code k} is null, without allocating. */
-    private double deficitUnchecked(double[] h, double[] k) {
+    private double deficitUnchecked(double[] driveLevels, double[] outcome) {
         double sum = 0;
         for (int i = 0; i < setPoint.length; i++) {
-            double level = k == null ? h[i] : h[i] + k[i];
+            double level = outcome == null ? driveLevels[i] : driveLevels[i] + outcome[i];
             double weighted = weights[i] * Math.max(0, level - setPoint[i]);
             sum += weighted * weighted;
         }
         return Math.sqrt(sum);
     }
 
-    private void checkInput(double[] v, String name) {
-        if (v == null || v.length != setPoint.length) {
+    private void checkInput(double[] vector, String name) {
+        if (vector == null || vector.length != setPoint.length) {
             throw new IllegalArgumentException(
-                    name + " must have " + setPoint.length + " entries, got " + (v == null ? "null" : v.length));
+                    name + " must have " + setPoint.length + " entries, got " + (vector == null ? "null" : vector.length));
         }
-        for (int i = 0; i < v.length; i++) {
-            if (!Double.isFinite(v[i])) {
-                throw new IllegalArgumentException(name + "[" + i + "] is not finite: " + v[i]);
+        for (int i = 0; i < vector.length; i++) {
+            if (!Double.isFinite(vector[i])) {
+                throw new IllegalArgumentException(name + "[" + i + "] is not finite: " + vector[i]);
             }
         }
     }

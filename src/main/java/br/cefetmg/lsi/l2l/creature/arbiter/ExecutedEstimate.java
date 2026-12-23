@@ -37,33 +37,33 @@ public record ExecutedEstimate(Action action, Source source, Estimate deciding,
      * Resolves the executed action against the decision. {@code valueOf} is called only when the executed action
      * is not one of the decision's candidates, which is the rare branch the old {@code executedQ} already had.
      *
-     * @param d        the decision of this cycle; not null
+     * @param decision the decision of this cycle; not null
      * @param executed the action the creature executes; not null
      * @param valueOf  a fresh estimate of one action, under the cheapest controller
      */
-    public static ExecutedEstimate of(ArbitrationDecision d, Action executed, Function<Action, Estimate> valueOf) {
-        if (d == null || executed == null || valueOf == null) {
+    public static ExecutedEstimate of(ArbitrationDecision decision, Action executed, Function<Action, Estimate> valueOf) {
+        if (decision == null || executed == null || valueOf == null) {
             throw new IllegalArgumentException("decision, executed action and valueOf must not be null");
         }
-        if (executed.equals(d.chosen())) {
-            return fromConsultations(executed, Source.CHOSEN, d.chosenIndex(), d);
+        if (executed.equals(decision.chosen())) {
+            return fromConsultations(executed, Source.CHOSEN, decision.chosenIndex(), decision);
         }
-        for (int i = 0; i < d.candidates().size(); i++) {
-            if (d.candidates().get(i).equals(executed)) {
-                return fromConsultations(executed, Source.OTHER_CANDIDATE, i, d);
+        for (int i = 0; i < decision.candidates().size(); i++) {
+            if (decision.candidates().get(i).equals(executed)) {
+                return fromConsultations(executed, Source.OTHER_CANDIDATE, i, decision);
             }
         }
         Estimate fresh = valueOf.apply(executed);
         Map<Arbiter.ControllerType, Estimate> cheapest = new HashMap<>();
-        cheapest.put(d.consultations().get(0).controller(), fresh);
+        cheapest.put(decision.consultations().get(0).controller(), fresh);
         return new ExecutedEstimate(executed, Source.VALUE_OF, fresh, cheapest);
     }
 
-    private static ExecutedEstimate fromConsultations(Action executed, Source source, int index, ArbitrationDecision d) {
+    private static ExecutedEstimate fromConsultations(Action executed, Source source, int index, ArbitrationDecision decision) {
         Map<Arbiter.ControllerType, Estimate> byController = new HashMap<>();
-        for (ArbitrationDecision.Consultation c : d.consultations()) {
+        for (ArbitrationDecision.Consultation c : decision.consultations()) {
             byController.put(c.controller(), c.estimates().get(index));
         }
-        return new ExecutedEstimate(executed, source, d.estimates().get(index), byController);
+        return new ExecutedEstimate(executed, source, decision.estimates().get(index), byController);
     }
 }

@@ -37,7 +37,7 @@ public class BoundedEngramStoreTest {
         }
 
         List<Engram> kept = store.recent(Integer.MAX_VALUE);
-        assertTrue(kept.stream().anyMatch(e -> e.actionType() == ActionType.EAT),
+        assertTrue(kept.stream().anyMatch(engram -> engram.actionType() == ActionType.EAT),
                 "the single rare EAT memory must survive 10,000 approaches — under a flat FIFO it "
                         + "would have been evicted within the first few hundred");
     }
@@ -85,7 +85,7 @@ public class BoundedEngramStoreTest {
         }
 
         assertTrue(store.recent(Integer.MAX_VALUE).stream()
-                        .anyMatch(e -> e.actionType() == ActionType.EAT),
+                        .anyMatch(engram -> engram.actionType() == ActionType.EAT),
                 "the disappointing meal must survive a flood of dramatic approaches");
     }
 
@@ -124,8 +124,8 @@ public class BoundedEngramStoreTest {
     }
 
     private static Emotion emotion() {
-        Emotion e = new Emotion("hunger");
-        e.setLevel(3.0);
-        return e;
+        Emotion emotion = new Emotion("hunger");
+        emotion.setLevel(3.0);
+        return emotion;
     }
 }

@@ -196,10 +196,10 @@ public class LearningSettingsTest {
 
     @Test
     void focus_thresholds_default_to_the_tracker_defaults_and_parse_from_config() {
-        FocusTracker.Params d = FocusTracker.Params.defaults();
-        assertEquals(d.thetaOn(), new LearningSettings().getFocusThetaOn());
-        assertEquals(d.thetaOff(), new LearningSettings().getFocusThetaOff());
-        assertEquals(d.thetaOn(), parse("circadianEnabled = false").getFocusThetaOn());
+        FocusTracker.Params params = FocusTracker.Params.defaults();
+        assertEquals(params.thetaOn(), new LearningSettings().getFocusThetaOn());
+        assertEquals(params.thetaOff(), new LearningSettings().getFocusThetaOff());
+        assertEquals(params.thetaOn(), parse("circadianEnabled = false").getFocusThetaOn());
 
         LearningSettings ls = parse("focalDriveEnabled = true\nfocusThetaOn = 0.5\nfocusThetaOff = 0.2");
         assertEquals(0.5, ls.getFocusThetaOn());
@@ -250,10 +250,10 @@ public class LearningSettingsTest {
 
     @Test
     void arbiter_selector_parses_with_the_operant_estimator_and_target_distance_only() {
-        LearningSettings a = parse(ARBITER_BASE + "enabledFilters = [TARGET_DISTANCE]");
-        assertTrue(a.isArbiterSelector());
-        assertEquals(LearningSettings.ActionSelectorMode.ARBITER, a.getActionSelector());
-        assertEquals(List.of(ActionSelectionType.TARGET_DISTANCE), a.getEnabledFilters());
+        LearningSettings settings = parse(ARBITER_BASE + "enabledFilters = [TARGET_DISTANCE]");
+        assertTrue(settings.isArbiterSelector());
+        assertEquals(LearningSettings.ActionSelectorMode.ARBITER, settings.getActionSelector());
+        assertEquals(List.of(ActionSelectionType.TARGET_DISTANCE), settings.getEnabledFilters());
     }
 
     @Test
@@ -278,9 +278,9 @@ public class LearningSettingsTest {
 
     @Test
     void a_null_selector_in_the_constructor_is_filter_based() {
-        LearningSettings s = new LearningSettings(true, true, List.of(ActionSelectionType.RANDOM),
+        LearningSettings settings = new LearningSettings(true, true, List.of(ActionSelectionType.RANDOM),
                 false, ExpectancyMode.DISCRETE, false, false, false, false, true, false, false, null);
-        assertEquals(LearningSettings.ActionSelectorMode.FILTER_BASED, s.getActionSelector());
+        assertEquals(LearningSettings.ActionSelectorMode.FILTER_BASED, settings.getActionSelector());
     }
 
     @Test
@@ -402,23 +402,23 @@ public class LearningSettingsTest {
 
     @Test
     void simulation_reads_seed_from_config_and_builds_the_same_world_from_it() {
-        Simulation a = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("  seed = 123\n")));
-        Simulation b = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("  seed = 123\n")));
-        Simulation c = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("  seed = 124\n")));
+        Simulation first = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("  seed = 123\n")));
+        Simulation sameSeed = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("  seed = 123\n")));
+        Simulation otherSeed = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("  seed = 124\n")));
 
-        assertEquals(123L, a.getSeed());
-        assertFalse(a.isSeedGenerated());
+        assertEquals(123L, first.getSeed());
+        assertFalse(first.isSeedGenerated());
         br.cefetmg.lsi.l2l.common.SequentialId id = new br.cefetmg.lsi.l2l.common.SequentialId(9);
-        assertEquals(a.getPositionFactory().positionFor(id), b.getPositionFactory().positionFor(id));
-        assertNotEquals(a.getPositionFactory().positionFor(id), c.getPositionFactory().positionFor(id));
+        assertEquals(first.getPositionFactory().positionFor(id), sameSeed.getPositionFactory().positionFor(id));
+        assertNotEquals(first.getPositionFactory().positionFor(id), otherSeed.getPositionFactory().positionFor(id));
     }
 
     @Test
     void simulation_without_seed_generates_one_and_says_so() {
-        Simulation a = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("")));
-        Simulation b = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("")));
-        assertTrue(a.isSeedGenerated());
-        assertNotEquals(a.getSeed(), b.getSeed());
+        Simulation first = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("")));
+        Simulation sameSeed = new Simulation(com.typesafe.config.ConfigFactory.parseString(hoconWithSeed("")));
+        assertTrue(first.isSeedGenerated());
+        assertNotEquals(first.getSeed(), sameSeed.getSeed());
     }
 
     // ---- Kalman operant, whole-draw stop rule, APPROACH credit, theta (docs/plans/operant-kalman-and-stop-rule.md) ----
@@ -433,12 +433,12 @@ public class LearningSettingsTest {
 
     @Test
     void the_new_arbiter_settings_default_to_todays_behaviour() {
-        LearningSettings s = new LearningSettings(false, false, List.of(), false, ExpectancyMode.DISCRETE, false, false, false, false,
+        LearningSettings settings = new LearningSettings(false, false, List.of(), false, ExpectancyMode.DISCRETE, false, false, false, false,
                 true, false, false);
-        assertEquals(LearningSettings.OperantKind.WELFORD, s.getOperantKind());
-        assertEquals(LearningSettings.ArbiterStopRule.TOP_TWO, s.getArbiterStopRule());
-        assertTrue(s.isTimeoutZeroesApproach());
-        assertEquals(0.8, s.getArbiterTheta(), 0.0);
+        assertEquals(LearningSettings.OperantKind.WELFORD, settings.getOperantKind());
+        assertEquals(LearningSettings.ArbiterStopRule.TOP_TWO, settings.getArbiterStopRule());
+        assertTrue(settings.isTimeoutZeroesApproach());
+        assertEquals(0.8, settings.getArbiterTheta(), 0.0);
     }
 
     @Test
@@ -461,6 +461,69 @@ public class LearningSettingsTest {
                 LearningSettings.OperantKind.WELFORD, LearningSettings.ArbiterStopRule.TOP_TWO, true, 0.4));
         assertThrows(IllegalArgumentException.class, () -> variant(LearningSettings.ActionSelectorMode.ARBITER, true,
                 LearningSettings.OperantKind.WELFORD, LearningSettings.ArbiterStopRule.TOP_TWO, true, 1.1));
+    }
+
+    @Test
+    void the_exploration_floor_defaults_to_the_papers_value_is_read_from_config_and_is_range_checked() {
+        com.typesafe.config.Config base = com.typesafe.config.ConfigFactory.parseFile(new java.io.File("simulations/arbiter_a3.conf")).resolve();
+        assertEquals(0.03, new Simulation(base).getLearningSettings().getArbiterEpsilon(), 0.0);
+        String hocon = "simulation.learningSettings { arbiterEpsilon = 0.15 }";
+        LearningSettings read = new Simulation(com.typesafe.config.ConfigFactory.parseString(hocon).withFallback(base).resolve())
+                .getLearningSettings();
+        assertEquals(0.15, read.getArbiterEpsilon(), 0.0);
+        for (String bad : new String[] {"-0.1", "1.5"}) {
+            com.typesafe.config.Config config = com.typesafe.config.ConfigFactory
+                    .parseString("simulation.learningSettings { arbiterEpsilon = " + bad + " }").withFallback(base).resolve();
+            assertThrows(IllegalArgumentException.class, () -> new Simulation(config).getLearningSettings());
+        }
+    }
+
+    @Test
+    void the_collection_pilot_config_is_a3_kal_with_exploration_and_the_transition_log() {
+        com.typesafe.config.Config config = com.typesafe.config.ConfigFactory
+                .parseFile(new java.io.File("simulations/a6_collect_pilot.conf")).resolve();
+        LearningSettings settings = new Simulation(config).getLearningSettings();
+        assertEquals(LearningSettings.OperantKind.KALMAN, settings.getOperantKind());
+        assertTrue(settings.isEpisodicEstimatorEnabled());
+        assertTrue(settings.isTransitionLoggingEnabled());
+        assertEquals(0.15, settings.getArbiterEpsilon(), 0.0);
+        assertFalse(settings.isActionTendencyEnabled());
+        assertFalse(settings.isSleepHysteresisEnabled());
+    }
+
+    @Test
+    void the_collection_run_densities_share_a3_kal_exploration_and_the_log_and_differ_only_in_the_apples() {
+        for (String level : new String[] {"dense", "mid", "sparse"}) {
+            com.typesafe.config.Config config = com.typesafe.config.ConfigFactory
+                    .parseFile(new java.io.File("simulations/a6_collect_" + level + ".conf")).resolve();
+            LearningSettings settings = new Simulation(config).getLearningSettings();
+            assertEquals(LearningSettings.OperantKind.KALMAN, settings.getOperantKind(), level);
+            assertTrue(settings.isTransitionLoggingEnabled(), level);
+            assertEquals(0.15, settings.getArbiterEpsilon(), 0.0, level);
+            assertFalse(settings.isActionTendencyEnabled(), level);
+            assertEquals(60, config.getInt("simulation.maxRuntimeMinutes"), level);
+        }
+    }
+
+    @Test
+    void approach_commitment_is_off_by_default_read_from_config_and_range_checked() {
+        com.typesafe.config.Config base = com.typesafe.config.ConfigFactory.parseFile(new java.io.File("simulations/a6_collect_mid.conf")).resolve();
+        LearningSettings off = new Simulation(base).getLearningSettings();
+        assertEquals(0.0, off.getApproachCommitment(), 0.0);
+        assertEquals(40, off.getApproachCommitmentMaxCycles());
+        for (String level : new String[] {"dense", "mid", "sparse", "pilot"}) {
+            com.typesafe.config.Config config = com.typesafe.config.ConfigFactory.parseFile(new java.io.File("simulations/a6_approach_" + level + ".conf")).resolve();
+            LearningSettings settings = new Simulation(config).getLearningSettings();
+            assertEquals(0.5, settings.getApproachCommitment(), 0.0, level);
+            assertEquals(40, settings.getApproachCommitmentMaxCycles(), level);
+            assertTrue(settings.isTransitionLoggingEnabled(), level);
+            assertEquals(0.15, settings.getArbiterEpsilon(), 0.0, level);
+        }
+        for (String bad : new String[] {"approachCommitment = 1.5", "approachCommitment = -0.1", "approachCommitmentMaxCycles = 0"}) {
+            com.typesafe.config.Config config = com.typesafe.config.ConfigFactory
+                    .parseString("simulation.learningSettings { " + bad + " }").withFallback(base).resolve();
+            assertThrows(IllegalArgumentException.class, () -> new Simulation(config).getLearningSettings(), bad);
+        }
     }
 
     @Test

@@ -29,10 +29,10 @@ public class EpisodicControllerIntegrationTest {
             "simulation.learningSettings.episodicEstimatorEnabled = true");
 
     private static void runAndCheck(Path saveDir, String overrides) throws Exception {
-        try (SimulationIntegrationHarness h = SimulationIntegrationHarness.boot(
+        try (SimulationIntegrationHarness harness = SimulationIntegrationHarness.boot(
                 "simulations/integration_single_creature.conf", overrides, saveDir)) {
             Thread.sleep(6000);
-            Map<String, List<Object>> decisions = h.finalizeAndRead("arbitration_decision_state");
+            Map<String, List<Object>> decisions = harness.finalizeAndRead("arbitration_decision_state");
             assertFalse(decisions.isEmpty(), "the arbiter decided: the creature booted with the episodic facade");
             int rows = decisions.get("seq").size();
             assertTrue(rows > 10, "decisions persisted: " + rows);

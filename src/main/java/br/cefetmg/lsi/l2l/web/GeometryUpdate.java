@@ -10,9 +10,9 @@ public class GeometryUpdate {
     @JsonProperty("id")
     private final String id;
     @JsonProperty("x")
-    private final double x;
+    private final double positionX;
     @JsonProperty("y")
-    private final double y;
+    private final double positionY;
     @JsonProperty("objectType")
     private final String objectType;
     @JsonProperty("angle")
@@ -44,11 +44,11 @@ public class GeometryUpdate {
         return new GeometryUpdate("remove", id, 0, 0, null, null);
     }
 
-    private GeometryUpdate(String type, String id, double x, double y, String objectType, Double angle) {
+    private GeometryUpdate(String type, String id, double positionX, double positionY, String objectType, Double angle) {
         this.type = type;
         this.id = id;
-        this.x = x;
-        this.y = y;
+        this.positionX = positionX;
+        this.positionY = positionY;
         this.objectType = objectType;
         this.angle = angle;
     }

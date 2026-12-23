@@ -195,15 +195,15 @@ public final class Arbiter {
      * Chooses one of the candidates.
      *
      * @param candidates candidate actions, in a fixed order; must not be empty and must hold no null
-     * @param h          drive levels, passed to every controller; not mutated
+     * @param driveLevels drive levels, passed to every controller; not mutated
      * @param focalDrive focal drive passed to every controller; {@code null} when no episode is open
      * @return the decision, with the chosen action and how it was chosen
      * @throws IllegalArgumentException if {@code candidates} is empty or holds a null, or {@code h} is null
      * @throws IllegalStateException    if a controller returns a list of the wrong size or with a null
      *                                  element: a bug in that controller, not a fallback case
      */
-    public ArbitrationDecision decide(List<Action> candidates, double[] h, String focalDrive) {
-        return decide(candidates, h, focalDrive, 1.0);
+    public ArbitrationDecision decide(List<Action> candidates, double[] driveLevels, String focalDrive) {
+        return decide(candidates, driveLevels, focalDrive, 1.0);
     }
 
     /**
@@ -212,11 +212,11 @@ public final class Arbiter {
      *
      * @param efficiency behavioural efficiency {@code e = E(arousal)/10} of this cycle; {@code NaN} is read as 0
      */
-    public ArbitrationDecision decide(List<Action> candidates, double[] h, String focalDrive, double efficiency) {
+    public ArbitrationDecision decide(List<Action> candidates, double[] driveLevels, String focalDrive, double efficiency) {
         if (candidates == null || candidates.isEmpty()) {
             throw new IllegalArgumentException("candidates must not be empty");
         }
-        if (h == null) {
+        if (driveLevels == null) {
             throw new IllegalArgumentException("h must not be null");
         }
         for (Action a : candidates) {
@@ -225,7 +225,7 @@ public final class Arbiter {
             }
         }
         List<Action> cands = List.copyOf(candidates);
-        int n = cands.size();
+        int candidateCount = cands.size();
 
         double budget = Double.isNaN(efficiency) ? 0.0 : efficiency;
         List<ArbitrationDecision.Consultation> consultations = new ArrayList<>();
@@ -233,29 +233,29 @@ public final class Arbiter {
         ControllerType decidingType = null;
         double bestConf = -1.0;
         for (int i = 0; i < controllers.size(); i++) {
-            Controller c = controllers.get(i);
-            if (i > 0 && budget < c.minEfficiency()) {
+            Controller controller = controllers.get(i);
+            if (i > 0 && budget < controller.minEfficiency()) {
                 break; // cannot afford to escalate
             }
-            List<Estimate> est = c.estimator().estimate(cands, h.clone(), focalDrive);
-            checkShape(c.type(), est, n);
+            List<Estimate> est = controller.estimator().estimate(cands, driveLevels.clone(), focalDrive);
+            checkShape(controller.type(), est, candidateCount);
             double conf = confidence(est);
-            consultations.add(new ArbitrationDecision.Consultation(c.type(), conf, est));
+            consultations.add(new ArbitrationDecision.Consultation(controller.type(), conf, est));
             if (mode == Mode.FIXED_ORDER) {
                 // Every affordable controller is consulted; the rule below picks the one that decides.
                 if (hasEvidence(est)) {
                     deciding = est;
-                    decidingType = c.type();
+                    decidingType = controller.type();
                 } else if (deciding == null) {
                     deciding = est;
-                    decidingType = c.type();
+                    decidingType = controller.type();
                 }
                 continue;
             }
             if (conf > bestConf) {
                 bestConf = conf;
                 deciding = est;
-                decidingType = c.type();
+                decidingType = controller.type();
             }
             if (conf >= params.theta()) {
                 break;
@@ -263,7 +263,7 @@ public final class Arbiter {
         }
 
         ControllerType affordable = mostExpensiveAffordable(budget);
-        if (n == 1) {
+        if (candidateCount == 1) {
             return new ArbitrationDecision(1, cands, deciding, consultations, decidingType, affordable, 0,
                     cands.get(0), deciding.get(0), deciding.get(0), null, 1,
                     ArbitrationDecision.ExplorationSource.SINGLE, novelty(deciding.get(0)));
@@ -280,12 +280,12 @@ public final class Arbiter {
         if (view.trained.isEmpty()) {
             // No opinion at all: the floor and the uniform pick both draw one nextInt(n) after the usual nextDouble.
             boolean floor = random.nextDouble() < params.epsilon();
-            chosenIndex = random.nextInt(n);
+            chosenIndex = random.nextInt(candidateCount);
             source = floor ? ArbitrationDecision.ExplorationSource.EPSILON
                     : ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM;
             best = deciding.get(0);
             runnerUp = null;
-            nTiedAtMax = n;
+            nTiedAtMax = candidateCount;
         } else {
             List<Estimate> trainedEstimates = new ArrayList<>();
             for (int idx : view.trained) {
@@ -294,22 +294,22 @@ public final class Arbiter {
             int bestPos = argmaxQ(trainedEstimates);
             best = trainedEstimates.get(bestPos);
             runnerUp = trainedEstimates.size() > 1 ? trainedEstimates.get(secondIndex(trainedEstimates)) : null;
-            double maxQ = best.q();
+            double maxQ = best.qValue();
             nTiedAtMax = 0;
             for (Estimate e : trainedEstimates) {
-                if (e.q() == maxQ) {
+                if (e.qValue() == maxQ) {
                     nTiedAtMax++;
                 }
             }
             if (random.nextDouble() < params.epsilon()) {
-                chosenIndex = random.nextInt(n);
+                chosenIndex = random.nextInt(candidateCount);
                 source = ArbitrationDecision.ExplorationSource.EPSILON;
             } else {
                 int winner = 0;
                 double bestDraw = Double.NEGATIVE_INFINITY;
                 for (int i = 0; i < view.estimates.size(); i++) {
-                    Estimate e = view.estimates.get(i);
-                    double draw = e.q() + novelty(e) + params.tau() * e.se() * random.nextGaussian();
+                    Estimate estimate = view.estimates.get(i);
+                    double draw = estimate.qValue() + novelty(estimate) + params.tau() * estimate.se() * random.nextGaussian();
                     if (draw > bestDraw) {
                         bestDraw = draw;
                         winner = i;
@@ -321,14 +321,14 @@ public final class Arbiter {
                 } else {
                     chosenIndex = view.map[winner];
                     // Issue #105: greedy means "as good as the best", so a pick tied at the highest Q is GREEDY too.
-                    source = deciding.get(chosenIndex).q() == maxQ
+                    source = deciding.get(chosenIndex).qValue() == maxQ
                             ? ArbitrationDecision.ExplorationSource.GREEDY
                             : ArbitrationDecision.ExplorationSource.THOMPSON;
                 }
             }
         }
 
-        return new ArbitrationDecision(n, cands, deciding, consultations, decidingType, affordable, chosenIndex,
+        return new ArbitrationDecision(candidateCount, cands, deciding, consultations, decidingType, affordable, chosenIndex,
                 cands.get(chosenIndex), deciding.get(chosenIndex), best, runnerUp, nTiedAtMax, source,
                 novelty(deciding.get(chosenIndex)));
     }
@@ -348,27 +348,27 @@ public final class Arbiter {
         int[] map;
 
         static DrawView of(List<Estimate> est) {
-            DrawView v = new DrawView();
+            DrawView view = new DrawView();
             for (int i = 0; i < est.size(); i++) {
-                (est.get(i).abstains() ? v.abstained : v.trained).add(i);
+                (est.get(i).abstains() ? view.abstained : view.trained).add(i);
             }
-            int size = v.trained.size() + (v.abstained.isEmpty() || v.trained.isEmpty() ? 0 : 1);
-            v.map = new int[size];
-            int k = 0;
+            int size = view.trained.size() + (view.abstained.isEmpty() || view.trained.isEmpty() ? 0 : 1);
+            view.map = new int[size];
+            int slot = 0;
             Estimate best = null;
-            for (int idx : v.trained) {
-                Estimate e = est.get(idx);
-                v.estimates.add(e);
-                v.map[k++] = idx;
-                if (best == null || e.q() > best.q()) {
-                    best = e;
+            for (int idx : view.trained) {
+                Estimate estimate = est.get(idx);
+                view.estimates.add(estimate);
+                view.map[slot++] = idx;
+                if (best == null || estimate.qValue() > best.qValue()) {
+                    best = estimate;
                 }
             }
-            if (!v.abstained.isEmpty() && best != null) {
-                v.estimates.add(new Estimate(0.0, best.se(), best.sigma()));
-                v.map[k] = -1;
+            if (!view.abstained.isEmpty() && best != null) {
+                view.estimates.add(new Estimate(0.0, best.se(), best.sigma()));
+                view.map[slot] = -1;
             }
-            return v;
+            return view;
         }
     }
 
@@ -395,52 +395,52 @@ public final class Arbiter {
      * candidate with zero spread is a point. One candidate gives 1. It can be below 0.5 (many close candidates).
      */
     double wholeDrawDecisiveness(List<Estimate> estimates) {
-        int m = estimates.size();
-        if (m < 2) {
+        int candidateCount = estimates.size();
+        if (candidateCount < 2) {
             return 1.0;
         }
-        double[] mean = new double[m];
-        double[] sd = new double[m];
-        int b = 0;
-        for (int i = 0; i < m; i++) {
-            Estimate e = estimates.get(i);
-            mean[i] = e.q() + novelty(e);
-            sd[i] = params.tau() * e.se();
-            if (mean[i] > mean[b]) {
-                b = i;
+        double[] mean = new double[candidateCount];
+        double[] sd = new double[candidateCount];
+        int leader = 0;
+        for (int i = 0; i < candidateCount; i++) {
+            Estimate estimate = estimates.get(i);
+            mean[i] = estimate.qValue() + novelty(estimate);
+            sd[i] = params.tau() * estimate.se();
+            if (mean[i] > mean[leader]) {
+                leader = i;
             }
         }
-        if (sd[b] == 0.0) {
-            return prodAtPoint(mean, sd, b);
+        if (sd[leader] == 0.0) {
+            return prodAtPoint(mean, sd, leader);
         }
         double dz = 2 * QUAD_LIMIT / (QUAD_POINTS - 1);
         double total = 0.0;
         double weightSum = 0.0;
         for (int g = 0; g < QUAD_POINTS; g++) {
-            double z = -QUAD_LIMIT + g * dz;
-            double w = Math.exp(-0.5 * z * z);
-            double x = mean[b] + sd[b] * z;
+            double gridPoint = -QUAD_LIMIT + g * dz;
+            double weight = Math.exp(-0.5 * gridPoint * gridPoint);
+            double leaderDraw = mean[leader] + sd[leader] * gridPoint;
             double prod = 1.0;
-            for (int j = 0; j < m && prod > 0.0; j++) {
-                if (j == b) {
+            for (int j = 0; j < candidateCount && prod > 0.0; j++) {
+                if (j == leader) {
                     continue;
                 }
-                prod *= sd[j] == 0.0 ? (x > mean[j] ? 1.0 : (x == mean[j] ? 0.5 : 0.0))
-                        : 0.5 * Erf.erfc(-(x - mean[j]) / sd[j] / Math.sqrt(2.0));
+                prod *= sd[j] == 0.0 ? (leaderDraw > mean[j] ? 1.0 : (leaderDraw == mean[j] ? 0.5 : 0.0))
+                        : 0.5 * Erf.erfc(-(leaderDraw - mean[j]) / sd[j] / Math.sqrt(2.0));
             }
-            total += w * prod;
-            weightSum += w;
+            total += weight * prod;
+            weightSum += weight;
         }
         return total / weightSum;
     }
 
     /** The best candidate's draw is a point: the product over the others of P(their draw is below it). */
-    private static double prodAtPoint(double[] mean, double[] sd, int b) {
+    private static double prodAtPoint(double[] mean, double[] sd, int leader) {
         double prod = 1.0;
         for (int j = 0; j < mean.length; j++) {
-            if (j != b) {
-                prod *= sd[j] == 0.0 ? (mean[b] > mean[j] ? 1.0 : (mean[b] == mean[j] ? 0.5 : 0.0))
-                        : 0.5 * Erf.erfc(-(mean[b] - mean[j]) / sd[j] / Math.sqrt(2.0));
+            if (j != leader) {
+                prod *= sd[j] == 0.0 ? (mean[leader] > mean[j] ? 1.0 : (mean[leader] == mean[j] ? 0.5 : 0.0))
+                        : 0.5 * Erf.erfc(-(mean[leader] - mean[j]) / sd[j] / Math.sqrt(2.0));
             }
         }
         return prod;
@@ -450,10 +450,10 @@ public final class Arbiter {
      * The most expensive controller the budget allows at efficiency {@code e} (#105, #114): the last in cost order
      * whose minimum is met, the cheapest always. It is not necessarily consulted: the stopping rule may never ask it.
      */
-    private ControllerType mostExpensiveAffordable(double e) {
+    private ControllerType mostExpensiveAffordable(double efficiency) {
         ControllerType best = controllers.get(0).type();
         for (int i = 1; i < controllers.size(); i++) {
-            if (e >= controllers.get(i).minEfficiency()) {
+            if (efficiency >= controllers.get(i).minEfficiency()) {
                 best = controllers.get(i).type();
             } else {
                 break;
@@ -463,8 +463,8 @@ public final class Arbiter {
     }
 
     /** The novelty bonus of one estimate: {@code noveltyScale / sqrt(1 + n_eff)}; 0 when it has no neighbour count. */
-    private double novelty(Estimate e) {
-        return Double.isNaN(e.nEff()) ? 0.0 : params.noveltyScale() / Math.sqrt(1.0 + e.nEff());
+    private double novelty(Estimate estimate) {
+        return Double.isNaN(estimate.nEff()) ? 0.0 : params.noveltyScale() / Math.sqrt(1.0 + estimate.nEff());
     }
 
     /** Evidence in {@link Mode#FIXED_ORDER}: every candidate backed by at least {@link #FIXED_ORDER_MIN_N_EFF} neighbours. */
@@ -497,24 +497,24 @@ public final class Arbiter {
         }
         int first = argmaxQ(estimates);
         int second = secondIndex(estimates);
-        Estimate a = estimates.get(first);
-        Estimate b = estimates.get(second);
-        if (a.q() == b.q()) {
+        Estimate firstEstimate = estimates.get(first);
+        Estimate secondEstimate = estimates.get(second);
+        if (firstEstimate.qValue() == secondEstimate.qValue()) {
             return 0.5;
         }
-        double variance = a.se() * a.se() + b.se() * b.se();
+        double variance = firstEstimate.se() * firstEstimate.se() + secondEstimate.se() * secondEstimate.se();
         if (variance == 0.0) {
             return 1.0;
         }
-        double x = (a.q() - b.q()) / Math.sqrt(variance);
-        return 0.5 * Erf.erfc(-x / Math.sqrt(2.0));
+        double zScore = (firstEstimate.qValue() - secondEstimate.qValue()) / Math.sqrt(variance);
+        return 0.5 * Erf.erfc(-zScore / Math.sqrt(2.0));
     }
 
     /** Index of the largest Q; on a tie the earlier candidate. */
     private static int argmaxQ(List<Estimate> estimates) {
         int best = 0;
         for (int i = 1; i < estimates.size(); i++) {
-            if (estimates.get(i).q() > estimates.get(best).q()) {
+            if (estimates.get(i).qValue() > estimates.get(best).qValue()) {
                 best = i;
             }
         }
@@ -530,17 +530,17 @@ public final class Arbiter {
         int second = -1;
         for (int i = 0; i < estimates.size(); i++) {
             if (i == first) continue;
-            if (second < 0 || estimates.get(i).q() > estimates.get(second).q()) {
+            if (second < 0 || estimates.get(i).qValue() > estimates.get(second).qValue()) {
                 second = i;
             }
         }
         return second;
     }
 
-    private static void checkShape(ControllerType type, List<Estimate> est, int n) {
-        if (est == null || est.size() != n) {
+    private static void checkShape(ControllerType type, List<Estimate> est, int candidateCount) {
+        if (est == null || est.size() != candidateCount) {
             throw new IllegalStateException(type + " returned " + (est == null ? "null" : est.size())
-                    + " estimates for " + n + " candidates");
+                    + " estimates for " + candidateCount + " candidates");
         }
         for (Estimate e : est) {
             if (e == null) {

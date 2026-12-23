@@ -42,10 +42,10 @@ class CircadianClockTest {
             clock.tick(NOMINAL_DT);
         }
         // After a full period the oscillator must have both a clear minimum and maximum
-        double expected_min = Constants.BASE_SLEEP_DRIVE - Constants.CIRCADIAN_AMPLITUDE;
-        double expected_max = Constants.BASE_SLEEP_DRIVE + Constants.CIRCADIAN_AMPLITUDE;
-        assertEquals(expected_min, min, 1e-6);
-        assertEquals(expected_max, max, 1e-6);
+        double expectedMin = Constants.BASE_SLEEP_DRIVE - Constants.CIRCADIAN_AMPLITUDE;
+        double expectedMax = Constants.BASE_SLEEP_DRIVE + Constants.CIRCADIAN_AMPLITUDE;
+        assertEquals(expectedMin, min, 1e-6);
+        assertEquals(expectedMax, max, 1e-6);
     }
 
     @Test

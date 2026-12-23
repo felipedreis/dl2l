@@ -94,27 +94,27 @@ public class ComponentMessageQueueTest {
 
     @Test
     public void batchesStimuli() {
-        Stimulus a = stimulus();
-        Stimulus b = stimulus();
-        enqueue(a);
-        enqueue(b);
+        Stimulus first = stimulus();
+        Stimulus second = stimulus();
+        enqueue(first);
+        enqueue(second);
 
         List<?> batch = (List<?>) queue.dequeue().message();
 
-        assertEquals(List.of(a, b), batch);
+        assertEquals(List.of(first, second), batch);
         assertFalse(queue.hasMessages());
     }
 
     @Test
     public void batchesPersistenceStates() {
-        FakeState a = new FakeState();
-        FakeState b = new FakeState();
-        enqueue(a);
-        enqueue(b);
+        FakeState stateA = new FakeState();
+        FakeState stateB = new FakeState();
+        enqueue(stateA);
+        enqueue(stateB);
 
         List<?> batch = (List<?>) queue.dequeue().message();
 
-        assertEquals(List.of(a, b), batch);
+        assertEquals(List.of(stateA, stateB), batch);
     }
 
     @Test
@@ -125,25 +125,25 @@ public class ComponentMessageQueueTest {
         // live: splitting them (an earlier version sent one .tell() per state) caused a
         // duplicate-primary-key crash when a later transaction re-inserted an
         // already-committed, now-detached referenced entity.
-        FakeState a = new FakeState();
-        FakeState b = new FakeState();
-        enqueue(new PersistenceState[]{a, b});
+        FakeState stateA = new FakeState();
+        FakeState stateB = new FakeState();
+        enqueue(new PersistenceState[]{stateA, stateB});
 
         List<?> batch = (List<?>) queue.dequeue().message();
 
-        assertEquals(List.of(a, b), batch);
+        assertEquals(List.of(stateA, stateB), batch);
         assertFalse(queue.hasMessages());
     }
 
     @Test
     public void discardsStrings() {
         enqueue("not a real message");
-        Stimulus a = stimulus();
-        enqueue(a);
+        Stimulus first = stimulus();
+        enqueue(first);
 
         List<?> batch = (List<?>) queue.dequeue().message();
 
-        assertEquals(List.of(a), batch);
+        assertEquals(List.of(first), batch);
     }
 
     @Test
@@ -157,12 +157,12 @@ public class ComponentMessageQueueTest {
 
     @Test
     public void poisonPillAfterMessagesIsHandledAfterThem() {
-        Stimulus a = stimulus();
-        enqueue(a);
+        Stimulus first = stimulus();
+        enqueue(first);
         enqueue(PoisonPill.getInstance());
 
         List<?> firstBatch = (List<?>) queue.dequeue().message();
-        assertEquals(List.of(a), firstBatch);
+        assertEquals(List.of(first), firstBatch);
 
         Envelope second = queue.dequeue();
         assertInstanceOf(PoisonPill.class, second.message());
@@ -210,16 +210,16 @@ public class ComponentMessageQueueTest {
 
     @Test
     public void unrecognizedMessageDoesNotHangAndDoesNotMergeWithAPriorBatch() {
-        Stimulus a = stimulus();
+        Stimulus first = stimulus();
         Object unrecognized = new Object();
-        enqueue(a);
+        enqueue(first);
         enqueue(unrecognized);
 
         // First dequeue() must return only the prior batch, leaving the unrecognized
         // message queued - regression test for the missing-default-branch bug where this
         // combination spun the dispatcher thread forever instead of returning at all.
         List<?> firstBatch = (List<?>) queue.dequeue().message();
-        assertEquals(List.of(a), firstBatch);
+        assertEquals(List.of(first), firstBatch);
         assertTrue(queue.hasMessages());
 
         List<?> secondBatch = (List<?>) queue.dequeue().message();
@@ -229,26 +229,26 @@ public class ComponentMessageQueueTest {
 
     // --- Bounded batch size (docs/plans/issue-77-bdactor-oom-fix.md) ---
 
-    private void enqueueOn(ComponentMessageQueue q, Object message) {
-        q.enqueue(ActorRef.noSender(), Envelope.apply(message, ActorRef.noSender()));
+    private void enqueueOn(ComponentMessageQueue queue, Object message) {
+        queue.enqueue(ActorRef.noSender(), Envelope.apply(message, ActorRef.noSender()));
     }
 
     @Test
     public void capLimitsNumberOfTopLevelEnvelopesMergedPerDequeue() {
         ComponentMessageQueue capped = new ComponentMessageQueue(2);
-        FakeState a = new FakeState();
-        FakeState b = new FakeState();
-        FakeState c = new FakeState();
-        enqueueOn(capped, a);
-        enqueueOn(capped, b);
-        enqueueOn(capped, c);
+        FakeState stateA = new FakeState();
+        FakeState stateB = new FakeState();
+        FakeState stateC = new FakeState();
+        enqueueOn(capped, stateA);
+        enqueueOn(capped, stateB);
+        enqueueOn(capped, stateC);
 
         List<?> firstBatch = (List<?>) capped.dequeue().message();
-        assertEquals(List.of(a, b), firstBatch, "first dequeue() should stop at the cap");
+        assertEquals(List.of(stateA, stateB), firstBatch, "first dequeue() should stop at the cap");
         assertTrue(capped.hasMessages(), "the remainder should stay queued, not be dropped");
 
         List<?> secondBatch = (List<?>) capped.dequeue().message();
-        assertEquals(List.of(c), secondBatch);
+        assertEquals(List.of(stateC), secondBatch);
         assertFalse(capped.hasMessages());
     }
 
@@ -281,37 +281,37 @@ public class ComponentMessageQueueTest {
         // Regression guard: component-dispatcher (unset max-batch-size, defaults to
         // Integer.MAX_VALUE) must keep today's unbounded-drain behavior.
         ComponentMessageQueue unbounded = new ComponentMessageQueue();
-        int n = 10_000;
-        for (int i = 0; i < n; i++) {
+        int messages = 10_000;
+        for (int i = 0; i < messages; i++) {
             enqueueOn(unbounded, new FakeState());
         }
 
         List<?> batch = (List<?>) unbounded.dequeue().message();
 
-        assertEquals(n, batch.size());
+        assertEquals(messages, batch.size());
         assertFalse(unbounded.hasMessages());
     }
 
     @Test
     public void flushIsOnlyReturnedAloneAfterAllPriorCappedBatchesAreDrained() {
         ComponentMessageQueue capped = new ComponentMessageQueue(2);
-        FakeState a = new FakeState();
-        FakeState b = new FakeState();
-        FakeState c = new FakeState();
-        FakeState d = new FakeState();
+        FakeState stateA = new FakeState();
+        FakeState stateB = new FakeState();
+        FakeState stateC = new FakeState();
+        FakeState stateD = new FakeState();
         Object flushLike = new Object();
-        enqueueOn(capped, a);
-        enqueueOn(capped, b);
-        enqueueOn(capped, c);
-        enqueueOn(capped, d);
+        enqueueOn(capped, stateA);
+        enqueueOn(capped, stateB);
+        enqueueOn(capped, stateC);
+        enqueueOn(capped, stateD);
         enqueueOn(capped, flushLike);
 
         List<?> firstBatch = (List<?>) capped.dequeue().message();
-        assertEquals(List.of(a, b), firstBatch);
+        assertEquals(List.of(stateA, stateB), firstBatch);
         assertTrue(capped.hasMessages());
 
         List<?> secondBatch = (List<?>) capped.dequeue().message();
-        assertEquals(List.of(c, d), secondBatch);
+        assertEquals(List.of(stateC, stateD), secondBatch);
         assertTrue(capped.hasMessages());
 
         List<?> thirdBatch = (List<?>) capped.dequeue().message();
@@ -371,14 +371,14 @@ public class ComponentMessageQueueTest {
     @Test
     public void unboundedTwoArgConstructorPreservesUnboundedBehavior() {
         ComponentMessageQueue unbounded = new ComponentMessageQueue(Integer.MAX_VALUE, Integer.MAX_VALUE);
-        int n = 10_000;
-        for (int i = 0; i < n; i++) {
+        int messages = 10_000;
+        for (int i = 0; i < messages; i++) {
             enqueueOn(unbounded, new FakeState());
         }
 
         List<?> batch = (List<?>) unbounded.dequeue().message();
 
-        assertEquals(n, batch.size());
+        assertEquals(messages, batch.size());
         assertFalse(unbounded.hasMessages());
     }
 }

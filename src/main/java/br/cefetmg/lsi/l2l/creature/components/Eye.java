@@ -6,6 +6,8 @@ import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusState;
 import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusStateBuilder;
 import br.cefetmg.lsi.l2l.creature.bd.EyeState;
 import br.cefetmg.lsi.l2l.creature.bd.ObjectSeenState;
+import br.cefetmg.lsi.l2l.creature.bd.PerceptionQueryState;
+import br.cefetmg.lsi.l2l.stimuli.DetectorReport;
 import br.cefetmg.lsi.l2l.stimuli.FocusStimulus;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
 import br.cefetmg.lsi.l2l.stimuli.Stimulus;
@@ -57,6 +59,10 @@ public class Eye extends CreatureComponent {
                         visual.distance, visual.angle, visual.direction);
 
                 persist(change, seen);
+            } else if (stimulus instanceof DetectorReport report) {
+                // Issue #141 debugging log: the detector sends this only with transitionLoggingEnabled. Persisted
+                // as it is; it reaches no other component and changes no perception.
+                persist(new PerceptionQueryState(id.key, System.currentTimeMillis(), report));
             } else if (stimulus instanceof FocusStimulus) {
                 double lastFocus = creature.getVisionFieldOpening(), lastPosition = creature.getVisionFieldPosition();
                 FocusStimulus focus = (FocusStimulus) stimulus;

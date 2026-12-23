@@ -49,18 +49,18 @@ public class PartialAppraisalTest {
     @Test
     void simple_task_efficiency_in_unit_range() {
         for (double a : new double[]{Constants.MIN_AROUSAL_LEVEL, 1.0, 3.5, Constants.MAX_AROUSAL_LEVEL}) {
-            double e = pa.normalizedBehaviouralEfficiency(a, 0);
-            assertTrue(e >= 0 && e <= 1,
-                String.format("Simple task efficiency out of [0,1] at arousal=%.2f: %.4f", a, e));
+            double efficiency = pa.normalizedBehaviouralEfficiency(a, 0);
+            assertTrue(efficiency >= 0 && efficiency <= 1,
+                String.format("Simple task efficiency out of [0,1] at arousal=%.2f: %.4f", a, efficiency));
         }
     }
 
     @Test
     void complex_task_efficiency_in_unit_range() {
         for (double a : new double[]{Constants.MIN_AROUSAL_LEVEL, 1.0, 3.5, Constants.MAX_AROUSAL_LEVEL}) {
-            double e = pa.normalizedBehaviouralEfficiency(a, 2);
-            assertTrue(e >= 0 && e <= 1,
-                String.format("Complex task efficiency out of [0,1] at arousal=%.2f: %.4f", a, e));
+            double efficiency = pa.normalizedBehaviouralEfficiency(a, 2);
+            assertTrue(efficiency >= 0 && efficiency <= 1,
+                String.format("Complex task efficiency out of [0,1] at arousal=%.2f: %.4f", a, efficiency));
         }
     }
 }

@@ -9,6 +9,8 @@ import br.cefetmg.lsi.l2l.creature.arbiter.DecisionRecord;
 import br.cefetmg.lsi.l2l.creature.arbiter.EpisodeBuffer;
 import br.cefetmg.lsi.l2l.creature.arbiter.FocusEvent;
 import br.cefetmg.lsi.l2l.creature.arbiter.HomeostaticValue;
+import br.cefetmg.lsi.l2l.creature.bd.CycleOutcomeState;
+import br.cefetmg.lsi.l2l.creature.bd.PersistenceState;
 import br.cefetmg.lsi.l2l.metrics.MetricsExtension;
 
 import java.util.*;
@@ -54,14 +56,26 @@ public class MemorySystemActor implements MemorySystem {
     }
 
     public MemorySystemActor(SequentialId creatureId, MetricsExtension.Impl metricsExt) {
+        this(creatureId, metricsExt, null);
+    }
+
+    /**
+     * @param transitionSink where {@code cycle_outcomes} rows go (BDActor), or null when transition logging is off.
+     *                       Written by this actor with a fire-and-forget {@code tell}, so the hot path never blocks.
+     */
+    public MemorySystemActor(SequentialId creatureId, MetricsExtension.Impl metricsExt, ComponentRef transitionSink) {
         this.creatureId = creatureId;
         this.metricsExt = metricsExt;
+        this.transitionSink = transitionSink;
     }
+
+    /** Plan A.3: null unless transition logging is on; then every attributed outcome is also written as a row. */
+    private final ComponentRef transitionSink;
 
     @Override
     public void addShortTermMemory(ShortTermMemory stm) {
         all.addLast(stm);
-        byId.computeIfAbsent(stm.id(), k -> new ArrayList<>()).add(stm);
+        byId.computeIfAbsent(stm.id(), stmId -> new ArrayList<>()).add(stm);
 
         if (all.size() > MAX_SIZE) {
             ShortTermMemory evicted = all.pollFirst();
@@ -154,8 +168,8 @@ public class MemorySystemActor implements MemorySystem {
     }
 
     @Override
-    public void recordDecision(DecisionRecord d) {
-        episodeCall(() -> episodes.onDecision(d.cycle(), d.action(), d.h(), d.focalDrive(), d.chosenQ()));
+    public void recordDecision(DecisionRecord decision) {
+        episodeCall(() -> episodes.onDecision(decision.cycle(), decision.action(), decision.driveLevels(), decision.focalDrive(), decision.chosenQ()));
     }
 
     @Override
@@ -164,8 +178,13 @@ public class MemorySystemActor implements MemorySystem {
     }
 
     @Override
-    public void recordOutcome(double[] k) {
-        episodeCall(() -> episodes.onOutcome((int) decisionCycle, k));
+    public void recordOutcome(double[] outcome) {
+        // Plan A.3: written before the episodes guard, so it lands even when no episode buffer is enabled.
+        if (transitionSink != null) {
+            transitionSink.tell(new PersistenceState[] {
+                    new CycleOutcomeState(creatureId.key, decisionCycle, outcome)});
+        }
+        episodeCall(() -> episodes.onOutcome((int) decisionCycle, outcome));
     }
 
     @Override
@@ -176,8 +195,8 @@ public class MemorySystemActor implements MemorySystem {
         written.clear();
         try {
             episodes.onDeath(cycle, lethalDeviation);
-        } catch (RuntimeException e) {
-            LOGGER.log(Level.WARNING, "episode buffer: death close-out failed for " + creatureId, e);
+        } catch (RuntimeException exception) {
+            LOGGER.log(Level.WARNING, "episode buffer: death close-out failed for " + creatureId, exception);
         }
         List<ClosedStep> out = List.copyOf(written);
         written.clear();
@@ -197,8 +216,8 @@ public class MemorySystemActor implements MemorySystem {
         written.clear();
         try {
             call.run();
-        } catch (RuntimeException e) {
-            LOGGER.log(Level.WARNING, "episode buffer reset for " + creatureId, e);
+        } catch (RuntimeException exception) {
+            LOGGER.log(Level.WARNING, "episode buffer reset for " + creatureId, exception);
             episodes = newEpisodeBuffer();
             written.clear();
         }

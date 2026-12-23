@@ -24,27 +24,27 @@ class BdSinkFunctionalTest {
 
     @Test
     void oneOffTransition_luminousStimulusReachesBdSink() {
-        TestingHarness h = TestingHarness.builder().build();
+        TestingHarness harness = TestingHarness.builder().build();
         SequentialId origin = new SequentialId(90_001L);
 
-        h.injectLuminous(new LuminousStimulus(origin, origin.next(), FruitType.RED_APPLE,
-                new Point(h.creature().getPosition().x + 50, h.creature().getPosition().y)));
+        harness.injectLuminous(new LuminousStimulus(origin, origin.next(), FruitType.RED_APPLE,
+                new Point(harness.creature().getPosition().x + 50, harness.creature().getPosition().y)));
 
-        assertFalse(h.bdSink().ofType(ObjectSeenState.class).isEmpty(),
+        assertFalse(harness.bdSink().ofType(ObjectSeenState.class).isEmpty(),
                 "Eye's LuminousStimulus handler should have persisted an ObjectSeenState");
-        assertFalse(h.bdSink().ofType(ChangeStimulusState.class).isEmpty(),
+        assertFalse(harness.bdSink().ofType(ChangeStimulusState.class).isEmpty(),
                 "Eye's LuminousStimulus handler should have persisted a ChangeStimulusState");
     }
 
     @Test
     void recurringLog_everyTickReachesBdSink() {
-        TestingHarness h = TestingHarness.builder().build();
+        TestingHarness harness = TestingHarness.builder().build();
 
-        h.tick();
+        harness.tick();
 
-        assertFalse(h.bdSink().ofType(BehaviouralEfficiencyState.class).isEmpty(),
+        assertFalse(harness.bdSink().ofType(BehaviouralEfficiencyState.class).isEmpty(),
                 "PartialAppraisal.persistCycle() runs unconditionally on every tick()");
-        assertFalse(h.bdSink().ofType(ChangeStimulusState.class).isEmpty(),
+        assertFalse(harness.bdSink().ofType(ChangeStimulusState.class).isEmpty(),
                 "PartialAppraisal.persistCycle() runs unconditionally on every tick()");
     }
 }

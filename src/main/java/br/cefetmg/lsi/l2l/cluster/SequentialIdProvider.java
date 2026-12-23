@@ -93,8 +93,8 @@ public class SequentialIdProvider extends AbstractActor implements Registrable {
             try {
                 ActorRef manager =  (ActorRef) Await.result(managerFuture, duration);
                 manager.tell(new Register("idProvider"), self());
-            } catch (Exception e) {
-                e.printStackTrace();
+            } catch (Exception exception) {
+                exception.printStackTrace();
             }
         }
     }

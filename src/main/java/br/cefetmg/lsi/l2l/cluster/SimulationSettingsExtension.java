@@ -44,6 +44,8 @@ public class SimulationSettingsExtension extends AbstractExtensionId<SimulationS
 
         private volatile long seed = Seeds.fresh();
 
+        private volatile int maxDecisionCycles = 0;
+
         /** Root seed for this run's random streams (issue #95); set by Holder before any creature spawns. */
         public void configureSeed(long seed) {
             this.seed = seed;
@@ -51,6 +53,15 @@ public class SimulationSettingsExtension extends AbstractExtensionId<SimulationS
 
         public long seed() {
             return seed;
+        }
+
+        /** Set by Holder before any creature spawns: decision cycles after which a creature's life ends (0 = no cap). */
+        public void configureMaxDecisionCycles(int maxDecisionCycles) {
+            this.maxDecisionCycles = maxDecisionCycles;
+        }
+
+        public int maxDecisionCycles() {
+            return maxDecisionCycles;
         }
 
         /** Called once by Holder before any creature actor is created. */

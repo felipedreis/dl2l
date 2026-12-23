@@ -45,15 +45,15 @@ class LadderConfigsTest {
     @Test
     void everyArmWithATrackerUsesTheSettledThresholdsAndTheClassicTendencies() {
         for (String name : new String[] {"p107_gate2_a1.conf", "p107_gate2_a2.conf", "arbiter_a3.conf", "arbiter_a5.conf"}) {
-            LearningSettings s = load(name);
-            assertEquals(0.4, s.getFocusThetaOn(), 0.0, name);
-            assertEquals(0.15, s.getFocusThetaOff(), 0.0, name);
-            assertEquals(LearningSettings.ActionTendencySet.CAMPOS, s.getActionTendencySet(), name);
-            assertTrue(s.isActionTendencyEnabled(), name);
-            assertFalse(s.isNeuromodulationEnabled(), name);
-            assertFalse(s.isExpectancyEnabled(), name);
-            assertFalse(s.isOrexinEnabled(), name);
-            assertFalse(s.isEndocrineEnabled(), name);
+            LearningSettings settings = load(name);
+            assertEquals(0.4, settings.getFocusThetaOn(), 0.0, name);
+            assertEquals(0.15, settings.getFocusThetaOff(), 0.0, name);
+            assertEquals(LearningSettings.ActionTendencySet.CAMPOS, settings.getActionTendencySet(), name);
+            assertTrue(settings.isActionTendencyEnabled(), name);
+            assertFalse(settings.isNeuromodulationEnabled(), name);
+            assertFalse(settings.isExpectancyEnabled(), name);
+            assertFalse(settings.isOrexinEnabled(), name);
+            assertFalse(settings.isEndocrineEnabled(), name);
         }
     }
 
@@ -64,18 +64,18 @@ class LadderConfigsTest {
         for (String[] p : pairs) {
             Simulation base = sim(p[0]);
             Simulation plants = sim(p[1]);
-            LearningSettings b = base.getLearningSettings();
-            LearningSettings x = plants.getLearningSettings();
-            assertTrue(b.isSleepHysteresisEnabled(), p[0]);
-            assertFalse(x.isSleepHysteresisEnabled(), p[1]);
-            assertTrue(b.isActionTendencyEnabled(), p[0]);
-            assertFalse(x.isActionTendencyEnabled(), p[1]);
-            assertSameApartFromEpisodic(b, x, false);
-            assertEquals(b.isEpisodicEstimatorEnabled(), x.isEpisodicEstimatorEnabled(), p[1]);
-            assertEquals(b.isArbiterFixedOrder(), x.isArbiterFixedOrder(), p[1]);
-            java.util.Map<String, Integer> w = new java.util.HashMap<>();
-            plants.getWorldObjectSettings().forEach(o -> w.put(o.getType().name(), o.getQuantity()));
-            assertEquals(java.util.Map.of("RED_APPLE", 100, "GREEN_APPLE", 100, "GRAY_APPLE", 300, "CACTUS", 140, "ALOE", 140), w, p[1]);
+            LearningSettings baseSettings = base.getLearningSettings();
+            LearningSettings plantsSettings = plants.getLearningSettings();
+            assertTrue(baseSettings.isSleepHysteresisEnabled(), p[0]);
+            assertFalse(plantsSettings.isSleepHysteresisEnabled(), p[1]);
+            assertTrue(baseSettings.isActionTendencyEnabled(), p[0]);
+            assertFalse(plantsSettings.isActionTendencyEnabled(), p[1]);
+            assertSameApartFromEpisodic(baseSettings, plantsSettings, false);
+            assertEquals(baseSettings.isEpisodicEstimatorEnabled(), plantsSettings.isEpisodicEstimatorEnabled(), p[1]);
+            assertEquals(baseSettings.isArbiterFixedOrder(), plantsSettings.isArbiterFixedOrder(), p[1]);
+            java.util.Map<String, Integer> quantities = new java.util.HashMap<>();
+            plants.getWorldObjectSettings().forEach(objectSetting -> quantities.put(objectSetting.getType().name(), objectSetting.getQuantity()));
+            assertEquals(java.util.Map.of("RED_APPLE", 100, "GREEN_APPLE", 100, "GRAY_APPLE", 300, "CACTUS", 140, "ALOE", 140), quantities, p[1]);
         }
     }
 
@@ -87,16 +87,16 @@ class LadderConfigsTest {
                 for (int tend = 0; tend <= 1; tend++) {
                     String name = "p117_fact_" + arm + "_L" + lock + "T" + tend + ".conf";
                     Simulation sim = sim(name);
-                    LearningSettings x = sim.getLearningSettings();
-                    assertEquals(lock == 1, x.isSleepHysteresisEnabled(), name);
-                    assertEquals(tend == 1, x.isActionTendencyEnabled(), name);
-                    assertEquals(base.isEpisodicEstimatorEnabled(), x.isEpisodicEstimatorEnabled(), name);
-                    assertEquals(base.isArbiterFixedOrder(), x.isArbiterFixedOrder(), name);
+                    LearningSettings armSettings = sim.getLearningSettings();
+                    assertEquals(lock == 1, armSettings.isSleepHysteresisEnabled(), name);
+                    assertEquals(tend == 1, armSettings.isActionTendencyEnabled(), name);
+                    assertEquals(base.isEpisodicEstimatorEnabled(), armSettings.isEpisodicEstimatorEnabled(), name);
+                    assertEquals(base.isArbiterFixedOrder(), armSettings.isArbiterFixedOrder(), name);
                     assertEquals(60, sim.getMaxRuntimeMinutes(), name);
-                    java.util.Map<String, Integer> w = new java.util.HashMap<>();
-                    sim.getWorldObjectSettings().forEach(o -> w.put(o.getType().name(), o.getQuantity()));
-                    assertEquals(java.util.Map.of("RED_APPLE", 100, "GREEN_APPLE", 100, "GRAY_APPLE", 300, "CACTUS", 140, "ALOE", 140), w, name);
-                    assertSameApartFromEpisodic(base, x, false);
+                    java.util.Map<String, Integer> quantities = new java.util.HashMap<>();
+                    sim.getWorldObjectSettings().forEach(objectSetting -> quantities.put(objectSetting.getType().name(), objectSetting.getQuantity()));
+                    assertEquals(java.util.Map.of("RED_APPLE", 100, "GREEN_APPLE", 100, "GRAY_APPLE", 300, "CACTUS", 140, "ALOE", 140), quantities, name);
+                    assertSameApartFromEpisodic(base, armSettings, false);
                 }
             }
         }
@@ -106,21 +106,21 @@ class LadderConfigsTest {
         return new Simulation(ConfigFactory.parseFile(new File("simulations/" + name)).resolve());
     }
 
-    private static void assertSameApartFromEpisodic(LearningSettings x, LearningSettings y) {
-        assertSameApartFromEpisodic(x, y, true);
+    private static void assertSameApartFromEpisodic(LearningSettings expected, LearningSettings actual) {
+        assertSameApartFromEpisodic(expected, actual, true);
     }
 
-    private static void assertSameApartFromEpisodic(LearningSettings x, LearningSettings y, boolean sameTendency) {
-        assertEquals(x.getActionSelector(), y.getActionSelector());
-        assertEquals(x.getEnabledFilters(), y.getEnabledFilters());
-        assertEquals(x.isFocalDriveEnabled(), y.isFocalDriveEnabled());
-        assertEquals(x.isOperantEstimatorEnabled(), y.isOperantEstimatorEnabled());
-        assertEquals(x.isOperantLearningEnabled(), y.isOperantLearningEnabled());
-        assertEquals(x.getFocusThetaOn(), y.getFocusThetaOn(), 0.0);
-        assertEquals(x.getFocusThetaOff(), y.getFocusThetaOff(), 0.0);
-        assertEquals(x.getActionTendencySet(), y.getActionTendencySet());
+    private static void assertSameApartFromEpisodic(LearningSettings expected, LearningSettings actual, boolean sameTendency) {
+        assertEquals(expected.getActionSelector(), actual.getActionSelector());
+        assertEquals(expected.getEnabledFilters(), actual.getEnabledFilters());
+        assertEquals(expected.isFocalDriveEnabled(), actual.isFocalDriveEnabled());
+        assertEquals(expected.isOperantEstimatorEnabled(), actual.isOperantEstimatorEnabled());
+        assertEquals(expected.isOperantLearningEnabled(), actual.isOperantLearningEnabled());
+        assertEquals(expected.getFocusThetaOn(), actual.getFocusThetaOn(), 0.0);
+        assertEquals(expected.getFocusThetaOff(), actual.getFocusThetaOff(), 0.0);
+        assertEquals(expected.getActionTendencySet(), actual.getActionTendencySet());
         if (sameTendency) {
-            assertEquals(x.isActionTendencyEnabled(), y.isActionTendencyEnabled());
+            assertEquals(expected.isActionTendencyEnabled(), actual.isActionTendencyEnabled());
         }
     }
 
@@ -132,10 +132,10 @@ class LadderConfigsTest {
         assertTrue(a5.isEpisodicEstimatorEnabled());
         assertFalse(a5.isActionTendencyEnabled());
         assertFalse(a5.isSleepHysteresisEnabled());
-        for (LearningSettings s : new LearningSettings[] {factorial, a5}) {
-            assertEquals(LearningSettings.OperantKind.WELFORD, s.getOperantKind());
-            assertEquals(LearningSettings.ArbiterStopRule.TOP_TWO, s.getArbiterStopRule());
-            assertTrue(s.isTimeoutZeroesApproach());
+        for (LearningSettings settings : new LearningSettings[] {factorial, a5}) {
+            assertEquals(LearningSettings.OperantKind.WELFORD, settings.getOperantKind());
+            assertEquals(LearningSettings.ArbiterStopRule.TOP_TWO, settings.getArbiterStopRule());
+            assertTrue(settings.isTimeoutZeroesApproach());
         }
     }
 
@@ -147,15 +147,15 @@ class LadderConfigsTest {
         LearningSettings kal = load("p117_kal_a3_kal.conf");
         LearningSettings all = load("p117_kal_a3_all.conf");
         // The control is the factorial cell, with today's behaviour on every new switch.
-        for (LearningSettings s : new LearningSettings[] {factorial, base}) {
-            assertEquals(LearningSettings.OperantKind.WELFORD, s.getOperantKind());
-            assertEquals(LearningSettings.ArbiterStopRule.TOP_TWO, s.getArbiterStopRule());
-            assertTrue(s.isTimeoutZeroesApproach());
-            assertEquals(0.8, s.getArbiterTheta(), 0.0);
-            assertFalse(s.isActionTendencyEnabled());
-            assertFalse(s.isSleepHysteresisEnabled());
-            assertTrue(s.isEpisodicEstimatorEnabled());
-            assertFalse(s.isArbiterFixedOrder());
+        for (LearningSettings settings : new LearningSettings[] {factorial, base}) {
+            assertEquals(LearningSettings.OperantKind.WELFORD, settings.getOperantKind());
+            assertEquals(LearningSettings.ArbiterStopRule.TOP_TWO, settings.getArbiterStopRule());
+            assertTrue(settings.isTimeoutZeroesApproach());
+            assertEquals(0.8, settings.getArbiterTheta(), 0.0);
+            assertFalse(settings.isActionTendencyEnabled());
+            assertFalse(settings.isSleepHysteresisEnabled());
+            assertTrue(settings.isEpisodicEstimatorEnabled());
+            assertFalse(settings.isArbiterFixedOrder());
         }
         assertFalse(mc.isTimeoutZeroesApproach());
         assertEquals(LearningSettings.OperantKind.WELFORD, mc.getOperantKind());
@@ -166,12 +166,12 @@ class LadderConfigsTest {
         assertFalse(all.isTimeoutZeroesApproach());
         assertEquals(LearningSettings.OperantKind.KALMAN, all.getOperantKind());
         assertEquals(LearningSettings.ArbiterStopRule.WHOLE_DRAW, all.getArbiterStopRule());
-        for (LearningSettings s : new LearningSettings[] {mc, kal, all}) {
-            assertFalse(s.isActionTendencyEnabled());
-            assertFalse(s.isSleepHysteresisEnabled());
-            assertTrue(s.isEpisodicEstimatorEnabled());
-            assertFalse(s.isArbiterFixedOrder());
-            assertEquals(0.8, s.getArbiterTheta(), 0.0);
+        for (LearningSettings settings : new LearningSettings[] {mc, kal, all}) {
+            assertFalse(settings.isActionTendencyEnabled());
+            assertFalse(settings.isSleepHysteresisEnabled());
+            assertTrue(settings.isEpisodicEstimatorEnabled());
+            assertFalse(settings.isArbiterFixedOrder());
+            assertEquals(0.8, settings.getArbiterTheta(), 0.0);
         }
     }
 }

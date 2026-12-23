@@ -126,13 +126,13 @@ public class QuadTree <T extends Geometry>{
     private void subdivide() {
         double x = bounds.getX();
         double y = bounds.getY();
-        double w = bounds.getWidth() / 2;
-        double h = bounds.getHeight() / 2;
+        double halfWidth = bounds.getWidth() / 2;
+        double halfHeight = bounds.getHeight() / 2;
 
-        nodes[0] = new QuadTree(level + 1, new Rectangle(x, y, w, h), NodePosition.NW); // NW
-        nodes[1] = new QuadTree(level + 1, new Rectangle(x + w, y, w, h), NodePosition.NE); // NE
-        nodes[2] = new QuadTree(level + 1, new Rectangle(x, y + h, w, h), NodePosition.SW); // SW
-        nodes[3] = new QuadTree(level + 1, new Rectangle(x + w, y + h, w, h), NodePosition.SE); // SE
+        nodes[0] = new QuadTree(level + 1, new Rectangle(x, y, halfWidth, halfHeight), NodePosition.NW); // NW
+        nodes[1] = new QuadTree(level + 1, new Rectangle(x + halfWidth, y, halfWidth, halfHeight), NodePosition.NE); // NE
+        nodes[2] = new QuadTree(level + 1, new Rectangle(x, y + halfHeight, halfWidth, halfHeight), NodePosition.SW); // SW
+        nodes[3] = new QuadTree(level + 1, new Rectangle(x + halfWidth, y + halfHeight, halfWidth, halfHeight), NodePosition.SE); // SE
     }
 
     private int getIndex(T obj) {

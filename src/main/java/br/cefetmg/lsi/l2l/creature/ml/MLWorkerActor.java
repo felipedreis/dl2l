@@ -73,8 +73,8 @@ public class MLWorkerActor extends UntypedActor {
             NDArray nextLatent = predictorPredictor.predict(new NDList(latent, action)).singletonOrThrow();
             return criticPredictor.predict(new NDList(nextLatent, action)).singletonOrThrow().toFloatArray();
 
-        } catch (TranslateException e) {
-            logger.log(Level.WARNING, "Inference failed, returning zero delta", e);
+        } catch (TranslateException exception) {
+            logger.log(Level.WARNING, "Inference failed, returning zero delta", exception);
             return new float[models.contract().emotionDim];
         }
     }

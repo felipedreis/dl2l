@@ -44,29 +44,29 @@ class NeuromodulationFunctionalTest {
 
     @Test
     void pacemaker_delivers_neuromodulator_messages_and_pool_publishes_state() {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings(true)).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings(true)).build();
 
-        for (int i = 0; i < 5; i++) h.tick();
+        for (int i = 0; i < 5; i++) harness.tick();
 
-        assertTrue(h.neuromodulatorRecorder().hasAny(SerotonergicStimulus.class),
+        assertTrue(harness.neuromodulatorRecorder().hasAny(SerotonergicStimulus.class),
                 "PartialAppraisal must release a SerotonergicStimulus each cycle");
-        assertTrue(h.neuromodulatorRecorder().hasAny(NeuromodulatorTick.class),
+        assertTrue(harness.neuromodulatorRecorder().hasAny(NeuromodulatorTick.class),
                 "PartialAppraisal must send a NeuromodulatorTick each cycle");
-        assertTrue(h.fullRecorder().hasAny(NeuromodulatorState.class),
+        assertTrue(harness.fullRecorder().hasAny(NeuromodulatorState.class),
                 "NeuromodulatorSystem must publish tonic NeuromodulatorState to FullAppraisal");
     }
 
     @Test
     void no_neuromodulator_messages_when_loop_disabled() {
-        TestingHarness h = TestingHarness.builder().learningSettings(loopOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(loopOff()).build();
 
-        for (int i = 0; i < 5; i++) h.tick();
+        for (int i = 0; i < 5; i++) harness.tick();
 
-        assertFalse(h.neuromodulatorRecorder().hasAny(SerotonergicStimulus.class),
+        assertFalse(harness.neuromodulatorRecorder().hasAny(SerotonergicStimulus.class),
                 "no serotonin release when the loop is disabled");
-        assertFalse(h.neuromodulatorRecorder().hasAny(NeuromodulatorTick.class),
+        assertFalse(harness.neuromodulatorRecorder().hasAny(NeuromodulatorTick.class),
                 "no neuromodulator tick when the loop is disabled");
-        assertFalse(h.fullRecorder().hasAny(NeuromodulatorState.class),
+        assertFalse(harness.fullRecorder().hasAny(NeuromodulatorState.class),
                 "no tonic state published when the loop is disabled");
     }
 
@@ -80,9 +80,9 @@ class NeuromodulationFunctionalTest {
         // cross-decision correlation), so the share is a clean Bernoulli mean. High tonic serotonin is
         // delivered through the pool (SerotonergicStimulus -> NeuromodulatorSystem -> NeuromodulatorState
         // -> FullAppraisal -> affordance filter), exercising the whole wiring.
-        int k = 2000;
-        double withSerotonin = sleepShareOfFirstDecision(true, k);
-        double baseline      = sleepShareOfFirstDecision(false, k);
+        int creatures = 2000;
+        double withSerotonin = sleepShareOfFirstDecision(true, creatures);
+        double baseline      = sleepShareOfFirstDecision(false, creatures);
 
         assertTrue(withSerotonin > baseline + 0.05,
                 "tonic serotonin should raise the SLEEP (quieting) share of the first decision; "
@@ -95,24 +95,24 @@ class NeuromodulationFunctionalTest {
      * When {@code primeSerotonin}, a large SerotonergicStimulus drives the pool's tonic serotonin high
      * before the decision.
      */
-    private static double sleepShareOfFirstDecision(boolean primeSerotonin, int k) {
+    private static double sleepShareOfFirstDecision(boolean primeSerotonin, int creatures) {
         int sleeps = 0, total = 0;
-        for (int i = 0; i < k; i++) {
-            TestingHarness h = TestingHarness.builder().learningSettings(settings(true)).build();
+        for (int i = 0; i < creatures; i++) {
+            TestingHarness harness = TestingHarness.builder().learningSettings(settings(true)).build();
             if (primeSerotonin) {
-                SequentialId s = new SequentialId(500_000L + i);
-                h.inject(br.cefetmg.lsi.l2l.creature.components.NeuromodulatorSystem.class,
-                        new SerotonergicStimulus(s, s.next(), 40.0));
+                SequentialId serotoninId = new SequentialId(500_000L + i);
+                harness.inject(br.cefetmg.lsi.l2l.creature.components.NeuromodulatorSystem.class,
+                        new SerotonergicStimulus(serotoninId, serotoninId.next(), 40.0));
             }
-            Point creaturePos = h.creature().getPosition();
-            SequentialId a = new SequentialId(100_000L + i * 2L);
-            h.injectLuminous(new LuminousStimulus(a, a.next(), FruitType.RED_APPLE,
+            Point creaturePos = harness.creature().getPosition();
+            SequentialId stimulusId = new SequentialId(100_000L + i * 2L);
+            harness.injectLuminous(new LuminousStimulus(stimulusId, stimulusId.next(), FruitType.RED_APPLE,
                     new Point(creaturePos.x + 100, creaturePos.y)));
-            h.tick();
-            CorticalStimulus c = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
-            if (c == null) continue;
+            harness.tick();
+            CorticalStimulus stimulus = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+            if (stimulus == null) continue;
             total++;
-            if (c.action == ActionType.SLEEP) sleeps++;
+            if (stimulus.action == ActionType.SLEEP) sleeps++;
         }
         return total == 0 ? 0.0 : sleeps / (double) total;
     }

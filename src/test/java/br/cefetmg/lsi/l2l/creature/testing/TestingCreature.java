@@ -45,7 +45,7 @@ public final class TestingCreature implements Creature {
 
     private final EmotionalSystem emotionalSystem = new EmotionalSystemActor();
     private final OperantConditioning operantConditioning = new OperantConditioningActor();
-    private final MemorySystem memory = new MemorySystemActor();
+    private final MemorySystem memory;
     private final ExpectancyPredictor expectancy;
 
     /** Issue #110: in-process operant estimator (no facade in the harness); null unless enabled. */
@@ -69,6 +69,7 @@ public final class TestingCreature implements Creature {
     private final Map<Class<?>, CreatureComponent> components = new LinkedHashMap<>();
 
     private boolean initialised = false;
+    private final int maxDecisionCycles;
 
     public TestingCreature(SequentialId id, Point position, Point worldBoundaries,
                            LearningSettings learningSettings) {
@@ -78,12 +79,22 @@ public final class TestingCreature implements Creature {
     /** {@code seed} is the run's root seed: same seed, same random draws per component (issue #95). */
     public TestingCreature(SequentialId id, Point position, Point worldBoundaries,
                            LearningSettings learningSettings, long seed) {
+        this(id, position, worldBoundaries, learningSettings, seed, 0);
+    }
+
+    /** {@code maxDecisionCycles}: the creature is killed after this many cognitive cycles (0 = no cap). */
+    public TestingCreature(SequentialId id, Point position, Point worldBoundaries,
+                           LearningSettings learningSettings, long seed, int maxDecisionCycles) {
+        this.maxDecisionCycles = maxDecisionCycles;
         this.seed = seed;
         this.id = id;
         this.position = position;
         this.worldBoundaries = worldBoundaries;
         this.learningSettings = learningSettings;
         this.expectancy = ExpectancyPredictors.forMode(learningSettings.getExpectancyMode());
+        // Plan A.3: with transition logging on, the memory system writes cycle_outcomes to the same bd sink.
+        this.memory = learningSettings.isTransitionLoggingEnabled()
+                ? new MemorySystemActor(id, null, bd) : new MemorySystemActor();
     }
 
     @Override
@@ -111,9 +122,13 @@ public final class TestingCreature implements Creature {
         register(cid = cid.next(), new Nose(cid));
         register(cid = cid.next(), new SensoryCortex(cid));
         register(cid = cid.next(), new EffectorCortex(cid));
-        register(cid = cid.next(), new PartialAppraisal(cid, learningSettings));
+        register(cid = cid.next(), new PartialAppraisal(cid, learningSettings, maxDecisionCycles));
         // FullAppraisal: pass null for MLServiceExtension.Impl so WORLD_MODEL is skipped.
-        register(cid = cid.next(), new FullAppraisal(cid, learningSettings, null, null, seed));
+        FullAppraisal fullAppraisal = new FullAppraisal(cid.next(), learningSettings, null, null, seed);
+        if (!learningSettings.getSceneShadowModels().isBlank() || learningSettings.getPlanner() != null) {
+            fullAppraisal.setSceneModelExtension(br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension.of(sceneSystem()));
+        }
+        register(cid = cid.next(), fullAppraisal);
         register(cid = cid.next(), new HomeostaticRegulation(cid, learningSettings));
         register(cid = cid.next(), new Valuation(cid, learningSettings));
         register(cid = cid.next(), new NeuromodulatorSystem(cid));
@@ -244,14 +259,14 @@ public final class TestingCreature implements Creature {
 
     @Override
     public void setPosition(Point point) {
-        double x, y;
-        if (point.x > worldBoundaries.x)      x = 0;
-        else if (point.x < 0)                  x = worldBoundaries.x;
-        else                                   x = point.x;
-        if (point.y > worldBoundaries.y)      y = 0;
-        else if (point.y < 0)                  y = worldBoundaries.y;
-        else                                   y = point.y;
-        this.position = new Point(x, y);
+        double wrappedX, wrappedY;
+        if (point.x > worldBoundaries.x)      wrappedX = 0;
+        else if (point.x < 0)                  wrappedX = worldBoundaries.x;
+        else                                   wrappedX = point.x;
+        if (point.y > worldBoundaries.y)      wrappedY = 0;
+        else if (point.y < 0)                  wrappedY = worldBoundaries.y;
+        else                                   wrappedY = point.y;
+        this.position = new Point(wrappedX, wrappedY);
     }
 
     @Override
@@ -271,4 +286,12 @@ public final class TestingCreature implements Creature {
     public void setOlfactoryFieldRadius(double radius) { this.olfactoryFieldRadius = radius; }
     @Override
     public double getOlfactoryFieldRadius() { return olfactoryFieldRadius; }
+
+    private static akka.actor.ActorSystem sceneSystem;
+
+    /** One actor system for the scene models of the tests that ask for shadow mode. */
+    private static synchronized akka.actor.ActorSystem sceneSystem() {
+        if (sceneSystem == null) sceneSystem = akka.actor.ActorSystem.create("testing-scene", com.typesafe.config.ConfigFactory.parseString("akka.actor.provider=local"));
+        return sceneSystem;
+    }
 }

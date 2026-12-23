@@ -88,6 +88,10 @@ Custom dispatchers defined in application.conf:
 - `collision-dispatcher` — uses `CollisionDetectorPriorityMailbox`
 - `component-dispatcher` — uses `ComponentMailbox`
 
+## Deprecated: neuromodulation
+
+The neuromodulatory layer (dopamine/serotonin RPE loop #57, orexin and cortisol/HPA endocrine #59, and the neuromodulatory expectancy modes) was tried and did not work in this architecture; it is **marked for removal** (issue #140, decision 2026-12-05). It stays default-off. Do not build on it or propose re-enabling it; expectancy for choice belongs to the planner (`docs/plans/jepa-worldmodel-design.md`).
+
 ## Persistence
 
 No database, anywhere. (This section used to document a PostgreSQL/JPA/EclipseLink setup —
@@ -291,6 +295,12 @@ Model variants (all trained on p9 data, best val L_pred):
 - `unified_critic`  — internal_critic with predictor+critic merged into one exported module (in active use)
 
 Exported artifacts live in `src/main/resources/models/{variant}/` and are bundled into the fat JAR. The Java runtime selects the variant from `model_contract.json`'s `model_variant` field.
+
+## Code conventions
+
+- Names say what the thing is: at least 2 characters, lower camelCase, for variables, parameters, lambda/catch/pattern parameters, fields, record components and statics. The only single-letter names allowed are for-loop indexes (`for (int i ...)`) and the coordinates `x`, `y`, `z` (not for catch parameters or statics). The `creature.planner` package is stricter: at least 3 characters and methods of at most 30 lines.
+- Checkstyle enforces this in the `validate` phase, so `mvn test` fails on a violation. Execution `naming-rules` (`config/checkstyle/naming-rules.xml`) covers all main and test sources. Execution `planner-rules` (`config/checkstyle/planner-rules.xml`) covers the planner.
+- Only the vendored third-party `org.newdawn.slick` library is excluded.
 
 ## Akka Actor Anti-Patterns
 

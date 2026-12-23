@@ -42,7 +42,9 @@ class TableSchemasTest {
      */
     private static final List<String> ADDED_SINCE_PORT = List.of(
             "action_probability_state", "memory_decision_state", "drive_outcome_state", "episode_return",
-            "run_info", "arbitration_decision_state", "operant_update_state", "episodic_engram");
+            "run_info", "arbitration_decision_state", "operant_update_state", "episodic_engram",
+            "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions", "planner_values",
+            "perception_queries");
 
     private static final List<String> EXPECTED_TABLE_ORDER =
             Stream.concat(PORTED_TABLE_ORDER.stream(), ADDED_SINCE_PORT.stream()).toList();
@@ -51,72 +53,73 @@ class TableSchemasTest {
     private static final Map<String, List<String>> EXPECTED_COLUMNS = expectedColumns();
 
     private static Map<String, List<String>> expectedColumns() {
-        Map<String, List<String>> t = new LinkedHashMap<>();
-        t.put("change_stimulus_state", List.of("componentclass", "time", "key", "sequential"));
-        t.put("stimulus_state", List.of("stimulusclass", "type", "componentkey", "stimulusseq",
+        Map<String, List<String>> columnsByTable = new LinkedHashMap<>();
+        columnsByTable.put("change_stimulus_state", List.of("componentclass", "time", "key", "sequential"));
+        columnsByTable.put("stimulus_state", List.of("stimulusclass", "type", "componentkey", "stimulusseq",
                 "changestimulusemitted_id", "changestimulusreceived_id"));
-        t.put("creature_state", List.of("borntime", "deadtime", "gender", "father_key", "father_sequential",
+        columnsByTable.put("creature_state", List.of("borntime", "deadtime", "gender", "father_key", "father_sequential",
                 "mother_key", "mother_sequential", "creature_key", "creature_sequential"));
-        t.put("emotional_state", List.of("apathy_arausal", "curiosity_arausal", "fear_arausal",
+        columnsByTable.put("emotional_state", List.of("apathy_arausal", "curiosity_arausal", "fear_arausal",
                 "fertility_arausal", "hunger_arausal", "pain_arausal", "sleep_arausal", "stress_arausal",
                 "tedium_arausal"));
-        t.put("internal_dynamic_state", List.of("changestimulusstate_id", "finalemotionalstate_id",
+        columnsByTable.put("internal_dynamic_state", List.of("changestimulusstate_id", "finalemotionalstate_id",
                 "initialemotionalstate_id"));
-        t.put("eye_state", List.of("finalopening", "finalstartangle", "initialopening", "initialstartangle",
+        columnsByTable.put("eye_state", List.of("finalopening", "finalstartangle", "initialopening", "initialstartangle",
                 "changestimulusstate_id"));
-        t.put("object_seen_state", List.of("angle", "direction", "distance", "type", "key", "sequential",
+        columnsByTable.put("object_seen_state", List.of("angle", "direction", "distance", "type", "key", "sequential",
                 "changestimulusstate_id"));
-        t.put("mouth_interactions_state", List.of("objecttype", "type", "key", "sequential",
+        columnsByTable.put("mouth_interactions_state", List.of("objecttype", "type", "key", "sequential",
                 "changestimulusstate_id"));
-        t.put("nose_state", List.of("key", "sequential"));
-        t.put("object_smelt_state", List.of("objecttype", "smelltype", "key", "sequential",
+        columnsByTable.put("nose_state", List.of("key", "sequential"));
+        columnsByTable.put("object_smelt_state", List.of("objecttype", "smelltype", "key", "sequential",
                 "changestimulusstate_id"));
         // focal_drive: deliberate column added by issue #99 (nullable; null when the flag is off).
-        t.put("chosen_action_state", List.of("action", "actionselectiontype", "inference_duration_ms",
+        columnsByTable.put("chosen_action_state", List.of("action", "actionselectiontype", "inference_duration_ms",
                 "focal_drive", "key", "sequential", "changestimulusstate_id"));
-        t.put("body_state", List.of("finalx", "finaly", "initialx", "initialy", "speed", "stimulusstate_id"));
-        t.put("behavioural_efficiency_state", List.of("behaviouralefficiency", "complextask", "numberofobjects",
+        columnsByTable.put("body_state", List.of("finalx", "finaly", "initialx", "initialy", "speed", "stimulusstate_id"));
+        columnsByTable.put("behavioural_efficiency_state", List.of("behaviouralefficiency", "complextask", "numberofobjects",
                 "perceivedobjects", "changestimulusstate_id"));
-        t.put("regulation_batch_stat", List.of("batchsize", "drivestouchedmask", "regulatingcount",
+        columnsByTable.put("regulation_batch_stat", List.of("batchsize", "drivestouchedmask", "regulatingcount",
                 "samedrivecollision", "changestimulusstate_id"));
-        t.put("engram_state", List.of("action_type", "creature_key", "cycle_gap", "drive", "drive_level",
+        columnsByTable.put("engram_state", List.of("action_type", "creature_key", "cycle_gap", "drive", "drive_level",
                 "eligibility", "emotion_delta", "lay_cycle", "object_type", "reinforced_cycle"));
-        t.put("sleep_episode_state", List.of("creature_key", "duration_ticks", "onset_cycle", "wake_cycle"));
-        t.put("consolidation_episode_stat", List.of("aborted", "batches_completed", "creature_key",
+        columnsByTable.put("sleep_episode_state", List.of("creature_key", "duration_ticks", "onset_cycle", "wake_cycle"));
+        columnsByTable.put("consolidation_episode_stat", List.of("aborted", "batches_completed", "creature_key",
                 "engram_count", "mean_eligibility", "onset_cycle", "std_eligibility"));
-        t.put("consolidation_batch_stat", List.of("batch_index", "batch_size", "creature_key", "loss",
+        columnsByTable.put("consolidation_batch_stat", List.of("batch_index", "batch_size", "creature_key", "loss",
                 "onset_cycle"));
-        t.put("memory_trace_stat", List.of("creature_key", "engram_count", "groups_consolidated", "onset_cycle"));
-        t.put("expectancy_state", List.of("action", "creature_key", "cycle", "drive", "drive_level", "expected",
+        columnsByTable.put("memory_trace_stat", List.of("creature_key", "engram_count", "groups_consolidated", "onset_cycle"));
+        columnsByTable.put("expectancy_state", List.of("action", "creature_key", "cycle", "drive", "drive_level", "expected",
                 "mode", "reward", "rpe", "target"));
-        t.put("neuromodulator_state_log", List.of("circadian_phase", "creature_key", "dopamine", "orexin", "seq",
+        columnsByTable.put("neuromodulator_state_log", List.of("circadian_phase", "creature_key", "dopamine", "orexin", "seq",
                 "serotonin"));
-        t.put("endocrine_state_log", List.of("cortisol_tonic", "creature_key", "seq", "stress_level"));
+        columnsByTable.put("endocrine_state_log", List.of("cortisol_tonic", "creature_key", "seq", "stress_level"));
         // Added since the port (issue #84).
-        t.put("action_probability_state", List.of("action", "creature_key", "cycle", "delta",
+        columnsByTable.put("action_probability_state", List.of("action", "creature_key", "cycle", "delta",
                 "probability", "reinforced_action", "seq", "target", "time_ms"));
-        t.put("memory_decision_state", List.of("candidates", "creature_key", "cycle",
+        columnsByTable.put("memory_decision_state", List.of("candidates", "creature_key", "cycle",
                 "decided", "engram_window", "object_type", "objects", "returned",
                 "runnerup_score", "scored", "seq", "time_ms", "winning_score", "key", "sequential"));
-        t.put("run_info", List.of("seed", "seed_generated", "trial_id", "started_at", "focus_theta_on", "focus_theta_off"));
+        columnsByTable.put("run_info", List.of("seed", "seed_generated", "trial_id", "started_at", "focus_theta_on", "focus_theta_off"));
         // Issue #100.
-        t.put("drive_outcome_state", List.of("action", "creature_key", "d_hunger", "d_pain", "d_sleep",
+        columnsByTable.put("drive_outcome_state", List.of("action", "creature_key", "d_hunger", "d_pain", "d_sleep",
                 "d_tedium", "object_type", "seq", "time_ms", "key", "sequential", "changestimulusstate_id"));
         // Issue #110.
-        t.put("episode_return", List.of("creature_key", "seq", "time_ms", "episode_id", "drive", "close_type",
+        columnsByTable.put("episode_return", List.of("creature_key", "seq", "time_ms", "episode_id", "drive", "close_type",
                 "step_cycle", "steps_to_close", "action", "object_type", "distance", "h_hunger", "h_sleep",
                 "h_pain", "h_tedium", "g_hunger", "g_sleep", "g_pain", "g_tedium", "bootstrap", "value"));
         // Issue #105: one row per arbiter decision; the controller block is generated from the enum.
-        t.put("arbitration_decision_state", List.of("creature_key", "seq", "time_ms", "cycle", "focal_drive",
+        columnsByTable.put("arbitration_decision_state", List.of("creature_key", "seq", "time_ms", "cycle", "focal_drive",
                 "efficiency", "affordable_controller", "candidate_count", "deciding_controller", "n_consulted",
                 "source", "n_tied_at_max", "chosen_action", "chosen_object_type", "chosen_q", "chosen_se",
                 "chosen_sigma", "best_q", "best_se", "best_sigma", "runnerup_q", "runnerup_se", "runnerup_sigma",
                 "executed_action", "executed_object_type", "executed_source", "executed_q", "executed_se",
                 "executed_sigma", "operant_conf", "operant_q", "operant_se", "operant_sigma", "operant_basis",
                 "episodic_conf", "episodic_q", "episodic_se", "episodic_sigma", "episodic_basis", "planner_conf",
-                "planner_q", "planner_se", "planner_sigma", "planner_basis", "novelty_bonus"));
+                "planner_q", "planner_se", "planner_sigma", "planner_basis", "novelty_bonus",
+                "h_hunger", "h_sleep", "h_pain", "h_tedium", "executed_target_key"));
         // Operant table (A2), per outcome.
-        t.put("operant_update_state", List.of("creature_key", "seq", "time_ms", "cycle", "object_type", "action",
+        columnsByTable.put("operant_update_state", List.of("creature_key", "seq", "time_ms", "cycle", "object_type", "action",
                 "sample", "n", "q", "se", "sigma", "q_prior", "se_prior", "basis_prior"));
         // Issue #111: the episodic engram; the key is k_00..k_14.
         List<String> engram = new java.util.ArrayList<>(List.of("creature_key", "seq", "time_ms", "episode_id", "drive",
@@ -125,8 +128,21 @@ class TableSchemasTest {
         for (int i = 0; i < 15; i++) {
             engram.add(String.format("k_%02d", i));
         }
-        t.put("episodic_engram", engram);
-        return t;
+        columnsByTable.put("episodic_engram", engram);
+        // Plan A.3: the per-cycle transition log (only with transitionLoggingEnabled).
+        columnsByTable.put("decision_steps", List.of("creature_key", "cycle", "action", "object_type", "target_key",
+                "target_sequential", "h_hunger", "h_sleep", "h_pain", "h_tedium", "focal_drive", "target_rank"));
+        columnsByTable.put("scene_predictions", List.of("creature_key", "cycle", "model", "action", "target_rank", "p_present", "d_dist", "d_sin", "d_cos",
+                "p_contact", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
+        columnsByTable.put("planner_values", List.of("creature_key", "cycle", "action", "target_rank", "q", "chosen", "plan_ms", "cached", "reason", "corr", "e_plan", "e_still"));
+        columnsByTable.put("cycle_outcomes", List.of("creature_key", "cycle", "d_hunger", "d_sleep", "d_pain", "d_tedium"));
+        columnsByTable.put("decision_percepts", List.of("creature_key", "cycle", "rank", "object_key", "object_sequential",
+                "object_type", "distance", "angle", "contact", "sense"));
+        // Issue #141: the per-query perception log (only with transitionLoggingEnabled).
+        columnsByTable.put("perception_queries", List.of("creature_key", "received_at", "query_tick", "decision_cycle", "x", "y",
+                "gaze_degrees", "opening", "eye_open", "olfactory_radius", "reported_seen", "reported_smelt",
+                "body_in_cone", "body_in_smell_disk"));
+        return columnsByTable;
     }
 
     private static final Map<String, Class<?>> EXPECTED_STATE_CLASS = Map.ofEntries(
@@ -159,7 +175,13 @@ class TableSchemasTest {
             Map.entry("episode_return", EpisodeReturnState.class),
             Map.entry("arbitration_decision_state", ArbitrationDecisionState.class),
             Map.entry("operant_update_state", OperantUpdateState.class),
-            Map.entry("episodic_engram", EpisodicEngramState.class));
+            Map.entry("episodic_engram", EpisodicEngramState.class),
+            Map.entry("decision_steps", DecisionStepState.class),
+            Map.entry("cycle_outcomes", CycleOutcomeState.class),
+            Map.entry("decision_percepts", DecisionPerceptState.class),
+            Map.entry("scene_predictions", ScenePredictionState.class),
+            Map.entry("planner_values", PlannerValueState.class),
+            Map.entry("perception_queries", PerceptionQueryState.class));
 
     @Test
     void tablesAreThePorted22FollowedByAnyLaterAdditions() {

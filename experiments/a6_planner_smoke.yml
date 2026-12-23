@@ -1,0 +1,11 @@
+# Smoke test: the planner (v3) inside the container image for 3 minutes. Not an experiment; nothing is uploaded.
+name: a6_planner_smoke
+trials: 1
+seeds: [20300]
+conditions:
+- {key: planner_v3, simulation: simulations/a6_planner_smoke.conf, label: 'planner v3 (smoke)', color: '#2a6fb0'}
+image:
+  source: build
+data_dir: ml/data_a6_planner_smoke
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: false}

@@ -206,8 +206,8 @@ class ModelVariantStrategyTest {
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static ModelContract contractWithVariant(String variant) {
-        ModelContract c = new ModelContract();
-        c.modelVariant = variant;
-        return c;
+        ModelContract contract = new ModelContract();
+        contract.modelVariant = variant;
+        return contract;
     }
 }

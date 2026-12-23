@@ -34,9 +34,9 @@ class FocusRegulationTest {
     }
 
     private static TestingHarness hungryCreature() {
-        TestingHarness h = TestingHarness.builder().learningSettings(tendencyOn()).build();
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        return h;
+        TestingHarness harness = TestingHarness.builder().learningSettings(tendencyOn()).build();
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        return harness;
     }
 
     @Test
@@ -81,34 +81,34 @@ class FocusRegulationTest {
 
     @Test
     void eat_focus_is_minimal() {
-        TestingHarness h = hungryCreature();
-        Point p = h.creature().getPosition();
+        TestingHarness harness = hungryCreature();
+        Point position = harness.creature().getPosition();
         // distance=0: actionsAtContact → EAT is selected deterministically with tendency on
-        SequentialId a = new SequentialId(90_001L);
-        h.injectLuminous(new LuminousStimulus(a, a.next(), FruitType.RED_APPLE,
-                new Point(p.x, p.y)));
-        h.tick();
+        SequentialId stimulusId = new SequentialId(90_001L);
+        harness.injectLuminous(new LuminousStimulus(stimulusId, stimulusId.next(), FruitType.RED_APPLE,
+                new Point(position.x, position.y)));
+        harness.tick();
 
-        CorticalStimulus c = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
-        assertNotNull(c);
-        assertEquals(ActionType.EAT, c.action, "hungry creature at contact should EAT");
-        assertEquals(Constants.MIN_VISION_FIELD_OPENING, c.focus, DELTA,
+        CorticalStimulus stimulus = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+        assertNotNull(stimulus);
+        assertEquals(ActionType.EAT, stimulus.action, "hungry creature at contact should EAT");
+        assertEquals(Constants.MIN_VISION_FIELD_OPENING, stimulus.focus, DELTA,
                 "EAT must lock focus to MIN (contact)");
     }
 
     @Test
     void sleep_focus_is_minimal() {
-        TestingHarness h = TestingHarness.builder()
+        TestingHarness harness = TestingHarness.builder()
                 .learningSettings(tendencyOn()).build();
-        h.creature().emotions().regulate(Constants.SLEEP, 5.0);
+        harness.creature().emotions().regulate(Constants.SLEEP, 5.0);
 
         // Run enough ticks to encounter at least one SLEEP action; anti-micro-nap keeps
         // SLEEP for ≥ MIN_SLEEP_TICKS consecutive cycles once it starts.
-        for (int i = 0; i < 50; i++) h.tick();
+        for (int i = 0; i < 50; i++) harness.tick();
 
-        List<CorticalStimulus> sleepCorticals = h.effectorCortexRecorder()
+        List<CorticalStimulus> sleepCorticals = harness.effectorCortexRecorder()
                 .ofType(CorticalStimulus.class).stream()
-                .filter(c -> c.action == ActionType.SLEEP)
+                .filter(stimulus -> stimulus.action == ActionType.SLEEP)
                 .toList();
 
         assertFalse(sleepCorticals.isEmpty(),
@@ -133,19 +133,19 @@ class FocusRegulationTest {
      */
     @Test
     void sleep_never_snaps_the_heading_due_east() {
-        TestingHarness h = TestingHarness.builder()
+        TestingHarness harness = TestingHarness.builder()
                 .learningSettings(tendencyOn()).build();
         // An arbitrary non-zero bearing. Nothing in the run can legitimately produce a
         // bit-exact 0.0 from here - atan2 of real positions does not, and WANDER's random
         // turn is continuous - so any exact zero below is the hardcoded constant coming back.
-        h.creature().setVisionFieldPosition(2.3);
-        h.creature().emotions().regulate(Constants.SLEEP, 5.0);
+        harness.creature().setVisionFieldPosition(2.3);
+        harness.creature().emotions().regulate(Constants.SLEEP, 5.0);
 
-        for (int i = 0; i < 50; i++) h.tick();
+        for (int i = 0; i < 50; i++) harness.tick();
 
-        List<CorticalStimulus> sleepCorticals = h.effectorCortexRecorder()
+        List<CorticalStimulus> sleepCorticals = harness.effectorCortexRecorder()
                 .ofType(CorticalStimulus.class).stream()
-                .filter(c -> c.action == ActionType.SLEEP)
+                .filter(stimulus -> stimulus.action == ActionType.SLEEP)
                 .toList();
 
         assertFalse(sleepCorticals.isEmpty(),
@@ -158,36 +158,36 @@ class FocusRegulationTest {
 
     @Test
     void eye_emits_no_visual_stimulus_when_field_is_closed() {
-        TestingHarness h = TestingHarness.builder().build();
+        TestingHarness harness = TestingHarness.builder().build();
         // Directly set the field to 0.0 (simulating SLEEP FocusStimulus having been applied).
-        h.creature().setVisionFieldOpening(0.0);
+        harness.creature().setVisionFieldOpening(0.0);
 
-        h.sensoryCortexRecorder().clear();
+        harness.sensoryCortexRecorder().clear();
 
-        SequentialId a = new SequentialId(90_001L);
-        h.injectLuminous(new LuminousStimulus(a, a.next(), FruitType.RED_APPLE,
-                new Point(h.creature().getPosition().x + 50, h.creature().getPosition().y)));
+        SequentialId stimulusId = new SequentialId(90_001L);
+        harness.injectLuminous(new LuminousStimulus(stimulusId, stimulusId.next(), FruitType.RED_APPLE,
+                new Point(harness.creature().getPosition().x + 50, harness.creature().getPosition().y)));
 
-        List<VisualStimulus> seen = h.sensoryCortexRecorder().ofType(VisualStimulus.class);
+        List<VisualStimulus> seen = harness.sensoryCortexRecorder().ofType(VisualStimulus.class);
         assertTrue(seen.isEmpty(),
                 "Eye must emit no VisualStimulus when visionFieldOpening is 0.0 (eye literally closed)");
     }
 
     @Test
     void wander_retains_arousal_scaled_wide_focus() {
-        TestingHarness h = TestingHarness.builder()
+        TestingHarness harness = TestingHarness.builder()
                 .learningSettings(tendencyOn()).build();
         // Hunger dominant → tendency filter with no objects → only WANDER passes through
         // (hunger tendency {EAT,APPROACH,WANDER} ∩ {SLEEP,WANDER,OBSERVE} = {WANDER})
-        h.creature().emotions().regulate(Constants.HUNGER, 3.0);
+        harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
 
-        h.tick(); // no objects → WANDER selected
+        harness.tick(); // no objects → WANDER selected
 
-        CorticalStimulus c = h.effectorCortexRecorder().lastOf(CorticalStimulus.class);
-        assertNotNull(c);
-        assertEquals(ActionType.WANDER, c.action,
+        CorticalStimulus stimulus = harness.effectorCortexRecorder().lastOf(CorticalStimulus.class);
+        assertNotNull(stimulus);
+        assertEquals(ActionType.WANDER, stimulus.action,
                 "hungry creature with no objects should WANDER with tendency on");
-        assertTrue(c.focus > Constants.MIN_VISION_FIELD_OPENING,
-                "WANDER must keep arousal-scaled focus wider than MIN; got " + c.focus);
+        assertTrue(stimulus.focus > Constants.MIN_VISION_FIELD_OPENING,
+                "WANDER must keep arousal-scaled focus wider than MIN; got " + stimulus.focus);
     }
 }

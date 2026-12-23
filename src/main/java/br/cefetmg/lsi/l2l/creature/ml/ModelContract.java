@@ -87,8 +87,8 @@ public class ModelContract {
         MessageDigest digest;
         try {
             digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException(e);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new RuntimeException(exception);
         }
 
         List<String> files = hasUnifiedPredictor ? MODEL_FILES_UNIFIED

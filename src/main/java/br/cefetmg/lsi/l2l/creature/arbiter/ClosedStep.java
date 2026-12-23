@@ -19,26 +19,26 @@ import br.cefetmg.lsi.l2l.creature.common.Action;
  * @param value      {@code V(G_t | H_t)}, plus {@code gamma^(closeCycle - cycle) * B} when pre-empted
  */
 public record ClosedStep(long episodeId, String drive, CloseType closeType, int cycle, int closeCycle,
-                         Action action, double[] h, double[] g, double bootstrap, double value) {
+                         Action action, double[] driveLevels, double[] driveReturns, double bootstrap, double value) {
 
     /** How the segment holding a step was closed. */
     public enum CloseType { REGULATED, PREEMPTED, TIMED_OUT, DEATH }
 
     public ClosedStep {
-        if (drive == null || closeType == null || action == null || h == null || g == null) {
+        if (drive == null || closeType == null || action == null || driveLevels == null || driveReturns == null) {
             throw new IllegalArgumentException("drive, closeType, action, h and g must not be null");
         }
-        h = h.clone();
-        g = g.clone();
+        driveLevels = driveLevels.clone();
+        driveReturns = driveReturns.clone();
     }
 
     @Override
-    public double[] h() {
-        return h.clone();
+    public double[] driveLevels() {
+        return driveLevels.clone();
     }
 
     @Override
-    public double[] g() {
-        return g.clone();
+    public double[] driveReturns() {
+        return driveReturns.clone();
     }
 }

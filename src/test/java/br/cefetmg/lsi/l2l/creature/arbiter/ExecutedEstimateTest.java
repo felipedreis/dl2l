@@ -39,12 +39,12 @@ class ExecutedEstimateTest {
 
     /** EAT has Q = 1, AVOID has Q = 0 (one cell each, two observations per cell). */
     private static OperantEstimator operant() {
-        OperantEstimator e = new OperantEstimator(1.0);
+        OperantEstimator estimator = new OperantEstimator(1.0);
         for (int i = 0; i < 20; i++) {
-            e.record(on(ActionType.EAT), 2.0);
-            e.record(on(ActionType.AVOID), 0.0);
+            estimator.record(on(ActionType.EAT), 2.0);
+            estimator.record(on(ActionType.AVOID), 0.0);
         }
-        return e;
+        return estimator;
     }
 
     private static final List<Action> CANDIDATES = List.of(on(ActionType.EAT), on(ActionType.AVOID));
@@ -56,69 +56,69 @@ class ExecutedEstimateTest {
 
     @Test
     void thePickIsResolvedFromTheDecisionWithoutAskingAgain() {
-        OperantEstimator e = operant();
-        ArbitrationDecision d = greedyDecision(List.of(new Controller(ControllerType.OPERANT, e)));
+        OperantEstimator estimator = operant();
+        ArbitrationDecision decision = greedyDecision(List.of(new Controller(ControllerType.OPERANT, estimator)));
         AtomicInteger asked = new AtomicInteger();
 
-        ExecutedEstimate x = ExecutedEstimate.of(d, on(ActionType.EAT), a -> {
+        ExecutedEstimate executed = ExecutedEstimate.of(decision, on(ActionType.EAT), action -> {
             asked.incrementAndGet();
             return null;
         });
 
-        assertEquals(ExecutedEstimate.Source.CHOSEN, x.source());
-        assertEquals(d.chosenEstimate(), x.deciding());
-        assertEquals(d.chosenEstimate(), x.byController().get(ControllerType.OPERANT));
+        assertEquals(ExecutedEstimate.Source.CHOSEN, executed.source());
+        assertEquals(decision.chosenEstimate(), executed.deciding());
+        assertEquals(decision.chosenEstimate(), executed.byController().get(ControllerType.OPERANT));
         assertEquals(0, asked.get(), "the pick is in the decision: nothing is asked");
     }
 
     @Test
     void anotherCandidateIsReadFromTheDecisionOfEachConsultedController() {
-        OperantEstimator e = operant();
-        ArbitrationDecision d = greedyDecision(List.of(new Controller(ControllerType.OPERANT, e)));
+        OperantEstimator estimator = operant();
+        ArbitrationDecision decision = greedyDecision(List.of(new Controller(ControllerType.OPERANT, estimator)));
         AtomicInteger asked = new AtomicInteger();
 
-        ExecutedEstimate x = ExecutedEstimate.of(d, on(ActionType.AVOID), a -> {
+        ExecutedEstimate executed = ExecutedEstimate.of(decision, on(ActionType.AVOID), action -> {
             asked.incrementAndGet();
             return null;
         });
 
-        assertEquals(ExecutedEstimate.Source.OTHER_CANDIDATE, x.source());
-        assertEquals(d.estimates().get(1), x.deciding());
-        assertEquals(e.estimate(CANDIDATES, H, HUNGER).get(1), x.byController().get(ControllerType.OPERANT));
+        assertEquals(ExecutedEstimate.Source.OTHER_CANDIDATE, executed.source());
+        assertEquals(decision.estimates().get(1), executed.deciding());
+        assertEquals(estimator.estimate(CANDIDATES, H, HUNGER).get(1), executed.byController().get(ControllerType.OPERANT));
         assertEquals(0, asked.get());
     }
 
     @Test
     void aNonCandidateIsAskedOnceUnderTheCheapestControllerOnly() {
-        OperantEstimator e = operant();
+        OperantEstimator estimator = operant();
         OperantEstimator other = new OperantEstimator(1.0);
         // The operant controller is decisive, so the episodic one (second, dearer) is never consulted.
         ArbiterActionSelector selector = new ArbiterActionSelector(List.of(), new Arbiter(
-                List.of(new Controller(ControllerType.OPERANT, e), new Controller(ControllerType.EPISODIC, other)),
+                List.of(new Controller(ControllerType.OPERANT, estimator), new Controller(ControllerType.EPISODIC, other)),
                 new Params(0.8, 0.0, 0.0), new Random(1)));
         SelectionContext ctx = new SelectionContext(new Emotion(HUNGER), H, null, 1.0);
         Action approach = on(ActionType.APPROACH);
         selector.selectOne(CANDIDATES, ctx);
-        ArbitrationDecision d = selector.takeLastDecision().orElseThrow();
+        ArbitrationDecision decision = selector.takeLastDecision().orElseThrow();
         AtomicInteger asked = new AtomicInteger();
 
-        ExecutedEstimate x = ExecutedEstimate.of(d, approach, a -> {
+        ExecutedEstimate executed = ExecutedEstimate.of(decision, approach, action -> {
             asked.incrementAndGet();
-            return selector.valueOf(a, ctx);
+            return selector.valueOf(action, ctx);
         });
 
-        assertEquals(ExecutedEstimate.Source.VALUE_OF, x.source());
+        assertEquals(ExecutedEstimate.Source.VALUE_OF, executed.source());
         assertEquals(1, asked.get(), "a non-candidate is estimated exactly once");
-        assertEquals(e.estimate(List.of(approach), H, HUNGER).get(0), x.deciding());
-        assertEquals(Set.of(ControllerType.OPERANT), x.byController().keySet(),
+        assertEquals(estimator.estimate(List.of(approach), H, HUNGER).get(0), executed.deciding());
+        assertEquals(Set.of(ControllerType.OPERANT), executed.byController().keySet(),
                 "only the cheapest controller answered the fresh estimate");
-        assertEquals(x.deciding(), x.byController().get(ControllerType.OPERANT));
+        assertEquals(executed.deciding(), executed.byController().get(ControllerType.OPERANT));
     }
 
     @Test
     void nullInputsAreRejected() {
-        ArbitrationDecision d = greedyDecision(List.of(new Controller(ControllerType.OPERANT, operant())));
-        assertThrows(IllegalArgumentException.class, () -> ExecutedEstimate.of(null, on(ActionType.EAT), a -> null));
-        assertThrows(IllegalArgumentException.class, () -> ExecutedEstimate.of(d, null, a -> null));
+        ArbitrationDecision decision = greedyDecision(List.of(new Controller(ControllerType.OPERANT, operant())));
+        assertThrows(IllegalArgumentException.class, () -> ExecutedEstimate.of(null, on(ActionType.EAT), action -> null));
+        assertThrows(IllegalArgumentException.class, () -> ExecutedEstimate.of(decision, null, action -> null));
     }
 }

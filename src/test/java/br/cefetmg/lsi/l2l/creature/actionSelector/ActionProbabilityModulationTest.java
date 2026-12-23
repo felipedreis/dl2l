@@ -29,7 +29,7 @@ public class ActionProbabilityModulationTest {
     // Operant table stub: EAT strongly favoured (80) over the quieting WANDER (20).
     private static OperantConditioning stub() {
         return new OperantConditioning() {
-            @Override public void varyProbability(WorldObjectType t, ActionType a, double d, boolean v) { }
+            @Override public void varyProbability(WorldObjectType target, ActionType action, double delta, boolean valence) { }
             @Override public Optional<List<ActionProbability>> getProbabilities(WorldObjectType target) {
                 return Optional.of(List.of(
                         new ActionProbability(ActionType.EAT, 80),
@@ -40,14 +40,14 @@ public class ActionProbabilityModulationTest {
 
     private static double wanderShare(ActionProbabilityFilter filter) {
         int wander = 0;
-        int n = 40000;
-        for (int i = 0; i < n; i++) {
+        int draws = 40000;
+        for (int i = 0; i < draws; i++) {
             List<Action> candidates = new java.util.ArrayList<>(List.of(
                     new Action(ActionType.EAT, APPLE), new Action(ActionType.WANDER, APPLE)));
             Action chosen = filter.filter(candidates, HUNGER).get(0);
             if (chosen.type == ActionType.WANDER) wander++;
         }
-        return wander / (double) n;
+        return wander / (double) draws;
     }
 
     @Test

@@ -1,0 +1,14 @@
+# Local pilot of the scene-model planner inside the creature (docs/experiments/a6_planner_pilot_recipe.md, epic #139): the planner with v3 and with v4,
+# against the arbiter, same world and seed.
+name: a6_planner_pilot
+trials: 1
+seeds: [20300]
+conditions:
+- {key: arbiter, simulation: simulations/a6_planner_arbiter.conf, label: 'arbiter (a3_kal)', color: '#555555'}
+- {key: planner_v3, simulation: simulations/a6_planner_v3.conf, label: 'planner v3, depth 10', color: '#2a6fb0'}
+- {key: planner_v4, simulation: simulations/a6_planner_v4.conf, label: 'planner v4, depth 10', color: '#eb6834'}
+image:
+  source: build
+data_dir: ml/data_a6_planner_pilot
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_planner_pilot_run3}   # run 1: slow libtorch (a6_planner_pilot/); run 2: libtorch 2.5.1, replans every cycle (a6_planner_pilot_run2/); run 3: plan kept while it holds

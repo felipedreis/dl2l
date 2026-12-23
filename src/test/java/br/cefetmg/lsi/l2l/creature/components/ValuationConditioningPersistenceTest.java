@@ -51,17 +51,17 @@ public class ValuationConditioningPersistenceTest {
                 hunger, arousalVariation, new ExpectancyContext(Constants.HUNGER, 6.0));
     }
 
-    private static List<ActionProbabilityState> rows(TestingHarness h) {
-        return h.bdSink().ofType(ActionProbabilityState.class);
+    private static List<ActionProbabilityState> rows(TestingHarness harness) {
+        return harness.bdSink().ofType(ActionProbabilityState.class);
     }
 
     @Test
     void legacy_path_snapshots_the_whole_table_for_the_evaluated_target() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOff()).build();
 
-        h.inject(Valuation.class, eatApple(-2.0));
+        harness.inject(Valuation.class, eatApple(-2.0));
 
-        List<ActionProbabilityState> states = rows(h);
+        List<ActionProbabilityState> states = rows(harness);
         assertFalse(states.isEmpty(),
                 "the legacy path must persist conditioning too — it writes no ExpectancyState");
 
@@ -69,21 +69,21 @@ public class ValuationConditioningPersistenceTest {
                 .map(ActionProbabilityState::getAction).collect(Collectors.toSet());
         assertEquals(6, actions.size(), "one row per action in the target's table");
 
-        assertTrue(states.stream().allMatch(s -> FruitType.RED_APPLE.name().equals(s.getTarget())),
+        assertTrue(states.stream().allMatch(probabilityState -> FruitType.RED_APPLE.name().equals(probabilityState.getTarget())),
                 "only the evaluated target is snapshotted");
-        assertTrue(states.stream().allMatch(s -> s.getReinforcedAction() == ActionType.EAT));
+        assertTrue(states.stream().allMatch(probabilityState -> probabilityState.getReinforcedAction() == ActionType.EAT));
     }
 
     @Test
     void a_pleasant_outcome_raises_the_reinforced_action_and_lowers_the_rest() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOff()).build();
 
-        h.inject(Valuation.class, eatApple(-2.0));
+        harness.inject(Valuation.class, eatApple(-2.0));
 
-        List<ActionProbabilityState> states = rows(h);
-        double eat = states.stream().filter(s -> s.getAction() == ActionType.EAT)
+        List<ActionProbabilityState> states = rows(harness);
+        double eat = states.stream().filter(probabilityState -> probabilityState.getAction() == ActionType.EAT)
                 .findFirst().orElseThrow().getProbability();
-        double approach = states.stream().filter(s -> s.getAction() == ActionType.APPROACH)
+        double approach = states.stream().filter(probabilityState -> probabilityState.getAction() == ActionType.APPROACH)
                 .findFirst().orElseThrow().getProbability();
 
         // ProbabilityBasedExperience starts EAT and APPROACH at 25; a +1 delta on EAT is
@@ -95,39 +95,39 @@ public class ValuationConditioningPersistenceTest {
 
     @Test
     void an_unpleasant_outcome_records_a_negative_delta() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOff()).build();
 
-        h.inject(Valuation.class, eatApple(+2.0));
+        harness.inject(Valuation.class, eatApple(+2.0));
 
-        List<ActionProbabilityState> states = rows(h);
+        List<ActionProbabilityState> states = rows(harness);
         assertFalse(states.isEmpty());
         assertEquals(-1.0, states.get(0).getDelta(), 1e-9);
-        double eat = states.stream().filter(s -> s.getAction() == ActionType.EAT)
+        double eat = states.stream().filter(probabilityState -> probabilityState.getAction() == ActionType.EAT)
                 .findFirst().orElseThrow().getProbability();
         assertEquals(24.0, eat, 1e-9);
     }
 
     @Test
     void expectancy_path_snapshots_the_table_as_well() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOn()).build();
 
-        h.inject(Valuation.class, eatApple(-2.0));
+        harness.inject(Valuation.class, eatApple(-2.0));
 
-        List<ActionProbabilityState> states = rows(h);
+        List<ActionProbabilityState> states = rows(harness);
         assertFalse(states.isEmpty(), "the expectancy path must persist conditioning too");
-        assertTrue(states.stream().allMatch(s -> s.getReinforcedAction() == ActionType.EAT));
+        assertTrue(states.stream().allMatch(probabilityState -> probabilityState.getReinforcedAction() == ActionType.EAT));
         // First reward: expected starts at the neutral prior 0, so rpe = reward = +2.0.
         assertEquals(2.0, states.get(0).getDelta(), 1e-9);
     }
 
     @Test
     void each_reinforcement_gets_its_own_seq() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOff()).build();
 
-        h.inject(Valuation.class, eatApple(-2.0));
-        h.inject(Valuation.class, eatApple(-2.0));
+        harness.inject(Valuation.class, eatApple(-2.0));
+        harness.inject(Valuation.class, eatApple(-2.0));
 
-        List<Long> seqs = rows(h).stream()
+        List<Long> seqs = rows(harness).stream()
                 .map(ActionProbabilityState::getSeq).distinct().sorted().toList();
         assertEquals(List.of(0L, 1L), seqs, "two reinforcements, two snapshots");
     }

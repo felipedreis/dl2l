@@ -34,55 +34,55 @@ public class HomeostaticRegulationTest {
 
     @Test
     void circadian_on_sleep_not_raised_by_adrenergic() {
-        TestingHarness h = TestingHarness.builder().learningSettings(circadianOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(circadianOn()).build();
 
-        double sleepBefore   = h.creature().emotions().getLevel(Constants.SLEEP);
-        double hungerBefore  = h.creature().emotions().getLevel(Constants.HUNGER);
-        double painBefore    = h.creature().emotions().getLevel(Constants.PAIN);
-        double tediumBefore  = h.creature().emotions().getLevel(Constants.TEDIUM);
+        double sleepBefore   = harness.creature().emotions().getLevel(Constants.SLEEP);
+        double hungerBefore  = harness.creature().emotions().getLevel(Constants.HUNGER);
+        double painBefore    = harness.creature().emotions().getLevel(Constants.PAIN);
+        double tediumBefore  = harness.creature().emotions().getLevel(Constants.TEDIUM);
 
         SequentialId sid = new SequentialId(999L);
         AdrenergicStimulus adrenergic = new AdrenergicStimulus(sid, sid.next(), Constants.DELTA);
-        h.inject(HomeostaticRegulation.class, adrenergic);
+        harness.inject(HomeostaticRegulation.class, adrenergic);
 
-        assertEquals(sleepBefore,  h.creature().emotions().getLevel(Constants.SLEEP),  1e-9,
+        assertEquals(sleepBefore,  harness.creature().emotions().getLevel(Constants.SLEEP),  1e-9,
                 "SLEEP must not be raised by metabolic drift when circadian is enabled");
-        assertTrue(h.creature().emotions().getLevel(Constants.HUNGER) > hungerBefore,
+        assertTrue(harness.creature().emotions().getLevel(Constants.HUNGER) > hungerBefore,
                 "HUNGER (a basic drive) must be raised by the metabolic drift");
-        assertEquals(painBefore, h.creature().emotions().getLevel(Constants.PAIN), 1e-9,
+        assertEquals(painBefore, harness.creature().emotions().getLevel(Constants.PAIN), 1e-9,
                 "PAIN is an affect driven by nociception, not by metabolic drift");
-        assertEquals(tediumBefore, h.creature().emotions().getLevel(Constants.TEDIUM), 1e-9,
+        assertEquals(tediumBefore, harness.creature().emotions().getLevel(Constants.TEDIUM), 1e-9,
                 "TEDIUM is an affect regulated by the reward system, not by metabolic drift");
     }
 
     @Test
     void circadian_off_sleep_raised_by_adrenergic() {
-        TestingHarness h = TestingHarness.builder().learningSettings(circadianOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(circadianOff()).build();
 
-        double sleepBefore = h.creature().emotions().getLevel(Constants.SLEEP);
+        double sleepBefore = harness.creature().emotions().getLevel(Constants.SLEEP);
 
         SequentialId sid = new SequentialId(999L);
         AdrenergicStimulus adrenergic = new AdrenergicStimulus(sid, sid.next(), Constants.DELTA);
-        h.inject(HomeostaticRegulation.class, adrenergic);
+        harness.inject(HomeostaticRegulation.class, adrenergic);
 
-        assertTrue(h.creature().emotions().getLevel(Constants.SLEEP) > sleepBefore,
+        assertTrue(harness.creature().emotions().getLevel(Constants.SLEEP) > sleepBefore,
                 "SLEEP must be raised by metabolic drift when circadian is disabled");
     }
 
     @Test
     void disabled_emotions_not_raised_by_adrenergic_regardless_of_circadian() {
         for (LearningSettings settings : List.of(circadianOn(), circadianOff())) {
-            TestingHarness h = TestingHarness.builder().learningSettings(settings).build();
+            TestingHarness harness = TestingHarness.builder().learningSettings(settings).build();
 
             SequentialId sid = new SequentialId(999L);
             AdrenergicStimulus adrenergic = new AdrenergicStimulus(sid, sid.next(), Constants.DELTA * 5000);
-            h.inject(HomeostaticRegulation.class, adrenergic);
+            harness.inject(HomeostaticRegulation.class, adrenergic);
 
-            assertEquals(Constants.MIN_AROUSAL_LEVEL, h.creature().emotions().getLevel(Constants.STRESS),    1e-9);
-            assertEquals(Constants.MIN_AROUSAL_LEVEL, h.creature().emotions().getLevel(Constants.APATHY),    1e-9);
-            assertEquals(Constants.MIN_AROUSAL_LEVEL, h.creature().emotions().getLevel(Constants.FEAR),      1e-9);
-            assertEquals(Constants.MIN_AROUSAL_LEVEL, h.creature().emotions().getLevel(Constants.CURIOSITY), 1e-9);
-            assertEquals(Constants.MIN_AROUSAL_LEVEL, h.creature().emotions().getLevel(Constants.FERTILITY), 1e-9);
+            assertEquals(Constants.MIN_AROUSAL_LEVEL, harness.creature().emotions().getLevel(Constants.STRESS),    1e-9);
+            assertEquals(Constants.MIN_AROUSAL_LEVEL, harness.creature().emotions().getLevel(Constants.APATHY),    1e-9);
+            assertEquals(Constants.MIN_AROUSAL_LEVEL, harness.creature().emotions().getLevel(Constants.FEAR),      1e-9);
+            assertEquals(Constants.MIN_AROUSAL_LEVEL, harness.creature().emotions().getLevel(Constants.CURIOSITY), 1e-9);
+            assertEquals(Constants.MIN_AROUSAL_LEVEL, harness.creature().emotions().getLevel(Constants.FERTILITY), 1e-9);
         }
     }
 
@@ -109,44 +109,44 @@ public class HomeostaticRegulationTest {
 
     @Test
     void deprivation_rpe_not_emitted_when_drive_below_equilibrium_band() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOn()).build();
         // Hunger starts at MIN_AROUSAL_LEVEL (0.18) < EQUILIBRIUM_BAND_UPPER (2.0); no RPE.
         SequentialId sid = new SequentialId(888L);
         for (int i = 0; i < Constants.DEPRIVATION_RPE_INTERVAL; i++) {
-            h.inject(HomeostaticRegulation.class, new AdrenergicStimulus(sid, sid.next(), Constants.DELTA));
+            harness.inject(HomeostaticRegulation.class, new AdrenergicStimulus(sid, sid.next(), Constants.DELTA));
         }
-        assertFalse(h.valuationRecorder().hasAny(EvaluationStimulus.class),
+        assertFalse(harness.valuationRecorder().hasAny(EvaluationStimulus.class),
                 "No deprivation EvaluationStimulus expected when drive is below EQUILIBRIUM_BAND_UPPER");
     }
 
     @Test
     void deprivation_rpe_emitted_when_drive_above_equilibrium_band() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOn()).build();
         // Push hunger well above the equilibrium band.
-        h.creature().emotions().regulate(Constants.HUNGER, Constants.EQUILIBRIUM_BAND_UPPER + 1.0);
+        harness.creature().emotions().regulate(Constants.HUNGER, Constants.EQUILIBRIUM_BAND_UPPER + 1.0);
         SequentialId sid = new SequentialId(888L);
 
         // Cycle counter starts at 0; first tick (cycle=0) satisfies 0 % INTERVAL == 0 → fires.
-        h.inject(HomeostaticRegulation.class, new AdrenergicStimulus(sid, sid.next(), 0.0));
-        assertTrue(h.valuationRecorder().hasAny(EvaluationStimulus.class),
+        harness.inject(HomeostaticRegulation.class, new AdrenergicStimulus(sid, sid.next(), 0.0));
+        assertTrue(harness.valuationRecorder().hasAny(EvaluationStimulus.class),
                 "Deprivation EvaluationStimulus must be emitted on cycle 0 when drive > EQUILIBRIUM_BAND_UPPER");
 
         // The EvaluationStimulus carries positive arousalVariation → reward = -delta < 0 → negative RPE.
-        EvaluationStimulus eval = (EvaluationStimulus) h.valuationRecorder().lastOf(EvaluationStimulus.class);
+        EvaluationStimulus eval = (EvaluationStimulus) harness.valuationRecorder().lastOf(EvaluationStimulus.class);
         assertTrue(eval.arousalVariation >= 0,
                 "arousalVariation must be non-negative (drive went up) so Valuation emits negative RPE");
     }
 
     @Test
     void deprivation_rpe_emitted_for_sleep_via_adenosinergic() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOn()).build();
-        h.creature().emotions().regulate(Constants.SLEEP, Constants.EQUILIBRIUM_BAND_UPPER + 1.0);
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOn()).build();
+        harness.creature().emotions().regulate(Constants.SLEEP, Constants.EQUILIBRIUM_BAND_UPPER + 1.0);
         SequentialId sid = new SequentialId(888L);
         for (int i = 0; i < Constants.DEPRIVATION_RPE_INTERVAL; i++) {
-            h.inject(HomeostaticRegulation.class,
+            harness.inject(HomeostaticRegulation.class,
                     new AdenosinergicStimulus(sid, sid.next(), Constants.BASE_SLEEP_DRIVE));
         }
-        assertTrue(h.valuationRecorder().hasAny(EvaluationStimulus.class),
+        assertTrue(harness.valuationRecorder().hasAny(EvaluationStimulus.class),
                 "Deprivation EvaluationStimulus must fire for SLEEP drive via AdenosinergicStimulus");
     }
 

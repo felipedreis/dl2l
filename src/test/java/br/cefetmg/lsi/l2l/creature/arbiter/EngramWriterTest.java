@@ -41,7 +41,7 @@ class EngramWriterTest {
         assertEquals(1, store.size(ActionType.EAT));
         assertEquals(4, store.size());
         List<Integer> cycles = new ArrayList<>();
-        store.of(ActionType.APPROACH).forEach(e -> cycles.add(e.stepCycle()));
+        store.of(ActionType.APPROACH).forEach(engram -> cycles.add(engram.stepCycle()));
         assertEquals(List.of(2, 3, 4), cycles, "oldest first, the two oldest were evicted");
         assertTrue(!store.of(ActionType.AVOID).iterator().hasNext());
     }
@@ -54,13 +54,13 @@ class EngramWriterTest {
 
     @Test
     void engramCopiesItsArrays() {
-        double[] g = {-1, 0, 0, 0};
-        EpisodicEngram e = new EpisodicEngram(ActionType.EAT, null, new double[EngramKeyEncoder.KEY_DIM], H, g, 0, 1,
+        double[] driveReturns = {-1, 0, 0, 0};
+        EpisodicEngram engram = new EpisodicEngram(ActionType.EAT, null, new double[EngramKeyEncoder.KEY_DIM], H, driveReturns, 0, 1,
                 "hunger", ClosedStep.CloseType.REGULATED, 1, 1);
-        g[0] = 99;
-        assertEquals(-1, e.g()[0]);
-        e.g()[1] = 5;
-        assertEquals(0, e.g()[1]);
+        driveReturns[0] = 99;
+        assertEquals(-1, engram.driveReturns()[0]);
+        engram.driveReturns()[1] = 5;
+        assertEquals(0, engram.driveReturns()[1]);
     }
 
     @Test
@@ -69,35 +69,35 @@ class EngramWriterTest {
         EngramKeyEncoder enc = new EngramKeyEncoder();
         EngramWriter writer = new EngramWriter(enc, VALUE, got::addAll);
         Action eat = act(ActionType.EAT, FruitType.GREEN_APPLE, 5);
-        double[] g = {-1.5, 0, 0, 0};
-        writer.onClosed(List.of(new ClosedStep(7, "hunger", ClosedStep.CloseType.REGULATED, 10, 13, eat, H, g,
-                Double.NaN, VALUE.value(g, H))));
+        double[] driveReturns = {-1.5, 0, 0, 0};
+        writer.onClosed(List.of(new ClosedStep(7, "hunger", ClosedStep.CloseType.REGULATED, 10, 13, eat, H, driveReturns,
+                Double.NaN, VALUE.value(driveReturns, H))));
 
         assertEquals(1, got.size());
-        EpisodicEngram e = got.get(0);
-        assertEquals(ActionType.EAT, e.action());
-        assertEquals("GREEN_APPLE", e.objectType());
-        assertEquals(7, e.episodeId());
-        assertEquals("hunger", e.drive());
-        assertEquals(10, e.stepCycle());
-        assertEquals(3, e.stepsToOutcome());
-        assertEquals(ClosedStep.CloseType.REGULATED, e.closeType());
-        assertArrayEquals(enc.encode(eat.perception, H), e.key(), 0.0);
-        assertArrayEquals(H, e.h(), 0.0);
-        assertArrayEquals(g, e.g(), 0.0);
-        assertEquals(0.0, e.bootstrapTerm(), 0.0);
+        EpisodicEngram engram = got.get(0);
+        assertEquals(ActionType.EAT, engram.action());
+        assertEquals("GREEN_APPLE", engram.objectType());
+        assertEquals(7, engram.episodeId());
+        assertEquals("hunger", engram.drive());
+        assertEquals(10, engram.stepCycle());
+        assertEquals(3, engram.stepsToOutcome());
+        assertEquals(ClosedStep.CloseType.REGULATED, engram.closeType());
+        assertArrayEquals(enc.encode(eat.perception, H), engram.key(), 0.0);
+        assertArrayEquals(H, engram.driveLevels(), 0.0);
+        assertArrayEquals(driveReturns, engram.driveReturns(), 0.0);
+        assertEquals(0.0, engram.bootstrapTerm(), 0.0);
     }
 
     @Test
     void aPreemptedStepKeepsItsBootstrapTermAsValueMinusV() {
         List<EpisodicEngram> got = new ArrayList<>();
         EngramWriter writer = new EngramWriter(new EngramKeyEncoder(), VALUE, got::addAll);
-        double[] g = {-0.5, 0, 0, 0};
-        double b = 0.8, gamma = EpisodeBuffer.DEFAULT_GAMMA;
-        double value = VALUE.value(g, H) + Math.pow(gamma, 2) * b;
+        double[] driveReturns = {-0.5, 0, 0, 0};
+        double bootstrap = 0.8, gamma = EpisodeBuffer.DEFAULT_GAMMA;
+        double value = VALUE.value(driveReturns, H) + Math.pow(gamma, 2) * bootstrap;
         writer.onClosed(List.of(new ClosedStep(1, "hunger", ClosedStep.CloseType.PREEMPTED, 4, 6,
-                act(ActionType.APPROACH, FruitType.RED_APPLE, 30), H, g, b, value)));
-        assertEquals(Math.pow(gamma, 2) * b, got.get(0).bootstrapTerm(), 1e-12);
+                act(ActionType.APPROACH, FruitType.RED_APPLE, 30), H, driveReturns, bootstrap, value)));
+        assertEquals(Math.pow(gamma, 2) * bootstrap, got.get(0).bootstrapTerm(), 1e-12);
     }
 
     @Test
@@ -106,7 +106,7 @@ class EngramWriterTest {
         EngramWriter writer = new EngramWriter(new EngramKeyEncoder(), VALUE, got::addAll);
         writer.onClosed(List.of(new ClosedStep(1, "hunger", ClosedStep.CloseType.TIMED_OUT, 4, 204,
                 act(ActionType.APPROACH, FruitType.GRAY_APPLE, 30), H, new double[4], Double.NaN, 0)));
-        assertArrayEquals(new double[4], got.get(0).g(), 0.0);
+        assertArrayEquals(new double[4], got.get(0).driveReturns(), 0.0);
         assertEquals(0.0, got.get(0).bootstrapTerm(), 0.0);
         assertEquals(200, got.get(0).stepsToOutcome());
     }
@@ -139,7 +139,7 @@ class EngramWriterTest {
         assertEquals(ActionType.APPROACH, got.get(0).action());
         assertEquals(ActionType.EAT, got.get(1).action());
         // the approach step is credited with what followed it: gamma * K
-        assertEquals(-EpisodeBuffer.DEFAULT_GAMMA, got.get(0).g()[0], 1e-12);
-        assertEquals(-1.0, got.get(1).g()[0], 1e-12);
+        assertEquals(-EpisodeBuffer.DEFAULT_GAMMA, got.get(0).driveReturns()[0], 1e-12);
+        assertEquals(-1.0, got.get(1).driveReturns()[0], 1e-12);
     }
 }

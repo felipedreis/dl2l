@@ -25,16 +25,16 @@ class ArbiterAbstentionTest {
     private static final Arbiter.Params NO_FLOOR = new Arbiter.Params(0.8, 0.0, 1.0, 0.1);
     private static final double[] H = {0, 0, 0, 0};
 
-    private static List<Action> candidates(int n) {
+    private static List<Action> candidates(int count) {
         List<Action> out = new ArrayList<>();
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < count; i++) {
             out.add(new Action(ActionType.EAT, new Perception(FruitType.RED_APPLE, new SequentialId(i + 1), 10, 0)));
         }
         return out;
     }
 
     private static Controller fixed(ControllerType type, Estimate... estimates) {
-        return new Controller(type, (c, h, d) -> List.of(estimates));
+        return new Controller(type, (candidates, driveLevels, focalDrive) -> List.of(estimates));
     }
 
     private static Arbiter arbiter(Arbiter.StopRule rule, Controller... controllers) {
@@ -43,51 +43,51 @@ class ArbiterAbstentionTest {
 
     @Test
     void aControllerWithNoOpinionOnAnyCandidateIsNeverDecisiveAndPicksUniformlyWhenAlone() {
-        Estimate a = Estimate.abstain();
-        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, a, a, a, a));
-        ArbitrationDecision d = arb.decide(candidates(4), H, null);
-        assertEquals(0.0, d.consultations().get(0).conf(), 0.0);
-        assertEquals(ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM, d.source());
-        assertTrue(d.bestEstimate().abstains());
-        assertEquals(4, d.nTiedAtMax());
+        Estimate estimate = Estimate.abstain();
+        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, estimate, estimate, estimate, estimate));
+        ArbitrationDecision decision = arb.decide(candidates(4), H, null);
+        assertEquals(0.0, decision.consultations().get(0).conf(), 0.0);
+        assertEquals(ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM, decision.source());
+        assertTrue(decision.bestEstimate().abstains());
+        assertEquals(4, decision.nTiedAtMax());
     }
 
     @Test
     void whenTheOperantAbstainsOnEverythingTheDearerControllerDecides() {
-        Estimate a = Estimate.abstain();
-        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, a, a),
+        Estimate estimate = Estimate.abstain();
+        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, estimate, estimate),
                 fixed(ControllerType.EPISODIC, new Estimate(0.1, 0.0, 0.0, 5), new Estimate(0.4, 0.0, 0.0, 5)));
-        ArbitrationDecision d = arb.decide(candidates(2), H, null);
-        assertEquals(ControllerType.EPISODIC, d.decidingController());
-        assertEquals(1, d.chosenIndex());
-        assertEquals(2, d.consultations().size());
+        ArbitrationDecision decision = arb.decide(candidates(2), H, null);
+        assertEquals(ControllerType.EPISODIC, decision.decidingController());
+        assertEquals(1, decision.chosenIndex());
+        assertEquals(2, decision.consultations().size());
     }
 
     @Test
     void anAbstainerNeverGetsADrawOfItsOwnSoACertainPositiveOpinionAlwaysWins() {
         Estimate good = new Estimate(0.5, 0.0, 0.0);
-        Estimate a = Estimate.abstain();
-        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, a, good, a, a));
+        Estimate estimate = Estimate.abstain();
+        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, estimate, good, estimate, estimate));
         for (int i = 0; i < 50; i++) {
-            ArbitrationDecision d = arb.decide(candidates(4), H, null);
-            assertEquals(1, d.chosenIndex());
-            assertEquals(ArbitrationDecision.ExplorationSource.GREEDY, d.source());
-            assertEquals(1, d.nTiedAtMax());
+            ArbitrationDecision decision = arb.decide(candidates(4), H, null);
+            assertEquals(1, decision.chosenIndex());
+            assertEquals(ArbitrationDecision.ExplorationSource.GREEDY, decision.source());
+            assertEquals(1, decision.nTiedAtMax());
         }
     }
 
     @Test
     void aCertainNegativeOpinionLosesToTheNothingClaimedPseudoCandidateAndAnAbstainedOneIsPicked() {
         Estimate bad = new Estimate(-0.5, 0.0, 0.0);
-        Estimate a = Estimate.abstain();
-        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, a, bad, a, a));
+        Estimate estimate = Estimate.abstain();
+        Arbiter arb = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, estimate, bad, estimate, estimate));
         for (int i = 0; i < 50; i++) {
-            ArbitrationDecision d = arb.decide(candidates(4), H, null);
-            assertEquals(ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM, d.source());
-            assertTrue(d.chosenIndex() == 0 || d.chosenIndex() == 2 || d.chosenIndex() == 3, "never the known-bad one");
-            assertTrue(d.chosenEstimate().abstains());
-            assertEquals(-0.5, d.bestEstimate().q(), 0.0, "the best estimate is the best opinion, not the pseudo-candidate");
-            assertEquals(null, d.runnerUpEstimate(), "one opinion only");
+            ArbitrationDecision decision = arb.decide(candidates(4), H, null);
+            assertEquals(ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM, decision.source());
+            assertTrue(decision.chosenIndex() == 0 || decision.chosenIndex() == 2 || decision.chosenIndex() == 3, "never the known-bad one");
+            assertTrue(decision.chosenEstimate().abstains());
+            assertEquals(-0.5, decision.bestEstimate().qValue(), 0.0, "the best estimate is the best opinion, not the pseudo-candidate");
+            assertEquals(null, decision.runnerUpEstimate(), "one opinion only");
         }
     }
 
@@ -100,9 +100,9 @@ class ArbiterAbstentionTest {
 
     @Test
     void wholeDrawDecisivenessOfThreeEqualCandidatesIsOneThirdNotTheTopTwoHalf() {
-        Estimate e = new Estimate(0.2, 0.5, 0.5);
-        Arbiter whole = arbiter(Arbiter.StopRule.WHOLE_DRAW, fixed(ControllerType.OPERANT, e, e, e));
-        Arbiter top2 = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, e, e, e));
+        Estimate estimate = new Estimate(0.2, 0.5, 0.5);
+        Arbiter whole = arbiter(Arbiter.StopRule.WHOLE_DRAW, fixed(ControllerType.OPERANT, estimate, estimate, estimate));
+        Arbiter top2 = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, estimate, estimate, estimate));
         assertEquals(1.0 / 3.0, whole.decide(candidates(3), H, null).consultations().get(0).conf(), 1e-4);
         assertEquals(0.5, top2.decide(candidates(3), H, null).consultations().get(0).conf(), 0.0);
     }
@@ -132,26 +132,26 @@ class ArbiterAbstentionTest {
     @Test
     void wholeDrawIncludesThePseudoCandidateInTheConfidence() {
         // One opinion (q 0.1, se 0.1) and two abstainers: the pseudo-candidate is q 0 with the same se, so the opinion wins with Phi(0.1 / (0.1 sqrt 2)).
-        Estimate a = Estimate.abstain();
-        Arbiter arb = arbiter(Arbiter.StopRule.WHOLE_DRAW, fixed(ControllerType.OPERANT, new Estimate(0.1, 0.1, 0.1), a, a));
+        Estimate estimate = Estimate.abstain();
+        Arbiter arb = arbiter(Arbiter.StopRule.WHOLE_DRAW, fixed(ControllerType.OPERANT, new Estimate(0.1, 0.1, 0.1), estimate, estimate));
         assertEquals(0.76025, arb.decide(candidates(3), H, null).consultations().get(0).conf(), 1e-4);
     }
 
     @Test
     void fixedOrderWithAnOperantThatAbstainsOnEverythingFallsToTheUniformPickWhenEpisodicLacksEvidence() {
-        Estimate a = Estimate.abstain();
-        Arbiter arb = new Arbiter(List.of(fixed(ControllerType.OPERANT, a, a),
+        Estimate estimate = Estimate.abstain();
+        Arbiter arb = new Arbiter(List.of(fixed(ControllerType.OPERANT, estimate, estimate),
                 fixed(ControllerType.EPISODIC, new Estimate(0.1, 0.0, 0.0, 1.0), new Estimate(0.4, 0.0, 0.0, 1.0))),
                 NO_FLOOR, new Random(3), Arbiter.Mode.FIXED_ORDER, Arbiter.StopRule.TOP_TWO);
-        ArbitrationDecision d = arb.decide(candidates(2), H, null, 1.0);
-        assertEquals(ControllerType.OPERANT, d.decidingController());
-        assertEquals(ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM, d.source());
+        ArbitrationDecision decision = arb.decide(candidates(2), H, null, 1.0);
+        assertEquals(ControllerType.OPERANT, decision.decidingController());
+        assertEquals(ArbitrationDecision.ExplorationSource.ABSTAIN_UNIFORM, decision.source());
     }
 
     @Test
     void fixedOrderLetsEpisodicDecideWhenItHasEvidence() {
-        Estimate a = Estimate.abstain();
-        Arbiter arb = new Arbiter(List.of(fixed(ControllerType.OPERANT, a, a),
+        Estimate estimate = Estimate.abstain();
+        Arbiter arb = new Arbiter(List.of(fixed(ControllerType.OPERANT, estimate, estimate),
                 fixed(ControllerType.EPISODIC, new Estimate(0.1, 0.0, 0.0, 5.0), new Estimate(0.4, 0.0, 0.0, 5.0))),
                 NO_FLOOR, new Random(3), Arbiter.Mode.FIXED_ORDER, Arbiter.StopRule.TOP_TWO);
         assertEquals(ControllerType.EPISODIC, arb.decide(candidates(2), H, null, 1.0).decidingController());
@@ -164,18 +164,18 @@ class ArbiterAbstentionTest {
         Arbiter a1 = arbiter(Arbiter.StopRule.TOP_TWO, fixed(ControllerType.OPERANT, est));
         Random reference = new Random(7);
         for (int i = 0; i < 20; i++) {
-            ArbitrationDecision d = a1.decide(candidates(3), H, null);
+            ArbitrationDecision decision = a1.decide(candidates(3), H, null);
             reference.nextDouble();
-            int w = 0;
+            int winner = 0;
             double best = Double.NEGATIVE_INFINITY;
             for (int j = 0; j < 3; j++) {
-                double draw = est[j].q() + 1.0 * est[j].se() * reference.nextGaussian();
+                double draw = est[j].qValue() + 1.0 * est[j].se() * reference.nextGaussian();
                 if (draw > best) {
                     best = draw;
-                    w = j;
+                    winner = j;
                 }
             }
-            assertEquals(w, d.chosenIndex());
+            assertEquals(winner, decision.chosenIndex());
         }
     }
 }

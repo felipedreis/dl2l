@@ -47,12 +47,12 @@ public class ValuationRpeTest {
 
     @Test
     void first_reward_yields_rpe_equal_to_reward_and_releases_dopamine() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOn(ExpectancyMode.DISCRETE)).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOn(ExpectancyMode.DISCRETE)).build();
 
         // arousalVariation = -2.0 → reward = +2.0; expected starts at neutral prior 0 → rpe = 2.0.
-        h.inject(Valuation.class, eatApple(-2.0, 6.0));
+        harness.inject(Valuation.class, eatApple(-2.0, 6.0));
 
-        DopaminergicStimulus da = h.neuromodulatorRecorder().lastOf(DopaminergicStimulus.class);
+        DopaminergicStimulus da = harness.neuromodulatorRecorder().lastOf(DopaminergicStimulus.class);
         assertNotNull(da, "Valuation must emit a phasic DopaminergicStimulus");
         assertEquals(2.0, da.rpe, 1e-9);
         assertEquals(ActionType.EAT, da.action);
@@ -60,25 +60,25 @@ public class ValuationRpeTest {
 
     @Test
     void repeated_identical_outcome_shrinks_the_prediction_error() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOn(ExpectancyMode.DISCRETE)).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOn(ExpectancyMode.DISCRETE)).build();
 
         for (int i = 0; i < 60; i++) {
-            h.inject(Valuation.class, eatApple(-2.0, 6.0));
+            harness.inject(Valuation.class, eatApple(-2.0, 6.0));
         }
 
         // Expectation has converged to the reward, so the latest RPE is ~0.
-        DopaminergicStimulus da = h.neuromodulatorRecorder().lastOf(DopaminergicStimulus.class);
+        DopaminergicStimulus da = harness.neuromodulatorRecorder().lastOf(DopaminergicStimulus.class);
         assertNotNull(da);
         assertEquals(0.0, da.rpe, 1e-3);
     }
 
     @Test
     void disabled_expectancy_emits_no_dopamine() {
-        TestingHarness h = TestingHarness.builder().learningSettings(expectancyOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(expectancyOff()).build();
 
-        h.inject(Valuation.class, eatApple(-2.0, 6.0));
+        harness.inject(Valuation.class, eatApple(-2.0, 6.0));
 
-        assertFalse(h.neuromodulatorRecorder().hasAny(DopaminergicStimulus.class),
+        assertFalse(harness.neuromodulatorRecorder().hasAny(DopaminergicStimulus.class),
                 "legacy valuation path must not release dopamine");
     }
 }

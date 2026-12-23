@@ -52,13 +52,13 @@ class CortisolFunctionalTest {
 
     @Test
     void endocrine_tick_delivered_each_cycle() {
-        TestingHarness h = TestingHarness.builder().learningSettings(endocrineOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(endocrineOn()).build();
 
-        h.tick();
+        harness.tick();
 
-        assertTrue(h.endocrineRecorder().hasAny(EndocrineTick.class),
+        assertTrue(harness.endocrineRecorder().hasAny(EndocrineTick.class),
                 "PartialAppraisal must deliver an EndocrineTick to EndocrineSystem each cognitive cycle");
-        assertTrue(h.fullRecorder().hasAny(EndocrineState.class),
+        assertTrue(harness.fullRecorder().hasAny(EndocrineState.class),
                 "EndocrineSystem must publish EndocrineState to FullAppraisal after processing the tick");
     }
 
@@ -68,37 +68,37 @@ class CortisolFunctionalTest {
 
     @Test
     void stressor_cortisol_emitted_after_sustain_ticks() {
-        TestingHarness h = TestingHarness.builder().learningSettings(endocrineOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(endocrineOn()).build();
 
         // Drive hunger above the stress activation threshold.
         double targetHunger = Constants.STRESS_ACTIVATION_THRESHOLD + 1.0;
-        double currentHunger = h.creature().emotions().getLevel(Constants.HUNGER);
-        h.creature().emotions().regulate(Constants.HUNGER, targetHunger - currentHunger);
+        double currentHunger = harness.creature().emotions().getLevel(Constants.HUNGER);
+        harness.creature().emotions().regulate(Constants.HUNGER, targetHunger - currentHunger);
 
         // PartialAppraisal batches AdrenergicStimuli every HOMEO_BATCH_SIZE cognitive cycles to
         // prevent queue backlog in HomeostaticRegulation. Each batch increments the stressor streak
         // by 1. Need SUSTAIN_TICKS batches, so SUSTAIN_TICKS × HOMEO_BATCH_SIZE cognitive cycles.
         int cyclesRequired = Constants.CORTISOL_STRESSOR_SUSTAIN_TICKS * Constants.HOMEO_BATCH_SIZE;
-        for (int i = 0; i < cyclesRequired; i++) h.tick();
+        for (int i = 0; i < cyclesRequired; i++) harness.tick();
 
-        assertTrue(h.endocrineRecorder().hasAny(CortisolStimulus.class),
+        assertTrue(harness.endocrineRecorder().hasAny(CortisolStimulus.class),
                 "HomeostaticRegulation must emit CortisolStimulus after "
                 + Constants.CORTISOL_STRESSOR_SUSTAIN_TICKS + " consecutive above-threshold adrenergic batches");
     }
 
     @Test
     void stressor_cortisol_not_emitted_before_sustain_ticks() {
-        TestingHarness h = TestingHarness.builder().learningSettings(endocrineOn()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(endocrineOn()).build();
 
         double targetHunger = Constants.STRESS_ACTIVATION_THRESHOLD + 1.0;
-        double currentHunger = h.creature().emotions().getLevel(Constants.HUNGER);
-        h.creature().emotions().regulate(Constants.HUNGER, targetHunger - currentHunger);
+        double currentHunger = harness.creature().emotions().getLevel(Constants.HUNGER);
+        harness.creature().emotions().regulate(Constants.HUNGER, targetHunger - currentHunger);
 
         // One fewer batch than required (SUSTAIN_TICKS × HOMEO_BATCH_SIZE − 1 cognitive cycles).
         int cyclesRequired = Constants.CORTISOL_STRESSOR_SUSTAIN_TICKS * Constants.HOMEO_BATCH_SIZE;
-        for (int i = 0; i < cyclesRequired - 1; i++) h.tick();
+        for (int i = 0; i < cyclesRequired - 1; i++) harness.tick();
 
-        assertFalse(h.endocrineRecorder().hasAny(CortisolStimulus.class),
+        assertFalse(harness.endocrineRecorder().hasAny(CortisolStimulus.class),
                 "HomeostaticRegulation must NOT emit CortisolStimulus before the sustain gate fires");
     }
 
@@ -108,13 +108,13 @@ class CortisolFunctionalTest {
 
     @Test
     void no_endocrine_messages_when_disabled() {
-        TestingHarness h = TestingHarness.builder().learningSettings(endocrineOff()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(endocrineOff()).build();
 
-        for (int i = 0; i < Constants.CIRCADIAN_PERIOD_TICKS + 5; i++) h.tick();
+        for (int i = 0; i < Constants.CIRCADIAN_PERIOD_TICKS + 5; i++) harness.tick();
 
-        assertFalse(h.endocrineRecorder().hasAny(EndocrineTick.class),
+        assertFalse(harness.endocrineRecorder().hasAny(EndocrineTick.class),
                 "no EndocrineTick should be sent when endocrineEnabled=false");
-        assertFalse(h.endocrineRecorder().hasAny(CortisolStimulus.class),
+        assertFalse(harness.endocrineRecorder().hasAny(CortisolStimulus.class),
                 "no CortisolStimulus should be emitted when endocrineEnabled=false");
     }
 }

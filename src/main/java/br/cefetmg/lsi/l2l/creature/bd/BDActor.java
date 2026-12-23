@@ -66,9 +66,9 @@ public class BDActor extends UntypedActor {
                 // process anything new.
                 try {
                     backend.flush();
-                } catch (Exception e) {
-                    logFatalWriteError("flush()", e);
-                    throw e;
+                } catch (Exception exception) {
+                    logFatalWriteError("flush()", exception);
+                    throw exception;
                 }
                 sender().tell(new FlushAck(), self());
                 return;
@@ -76,9 +76,9 @@ public class BDActor extends UntypedActor {
             if (batch.size() == 1 && batch.get(0) instanceof DumpParquet) {
                 try {
                     backend.dumpToParquet();
-                } catch (Exception e) {
-                    logFatalWriteError("dumpToParquet()", e);
-                    throw e;
+                } catch (Exception exception) {
+                    logFatalWriteError("dumpToParquet()", exception);
+                    throw exception;
                 }
                 sender().tell(new DumpParquetAck(), self());
                 return;
@@ -99,9 +99,9 @@ public class BDActor extends UntypedActor {
             long startNanos = System.nanoTime();
             try {
                 persistBatch(batch);
-            } catch (Exception e) {
-                logFatalWriteError("persistBatch(" + batch.size() + " message(s))", e);
-                throw e;
+            } catch (Exception exception) {
+                logFatalWriteError("persistBatch(" + batch.size() + " message(s))", exception);
+                throw exception;
             }
             metricsExt.setGauge("dl2l_bdactor_persist_duration_seconds",
                     (System.nanoTime() - startNanos) / 1_000_000_000.0);
@@ -121,8 +121,8 @@ public class BDActor extends UntypedActor {
      * {@link PersistenceExtension.BdActorDeathWatch}'s later, less specific
      * {@code DL2L-FATAL-PERSISTENCE-DEAD}. See docs/plans/arrow-ipc-write-path.md, W3.
      */
-    private void logFatalWriteError(String op, Exception e) {
-        logger.severe("DL2L-FATAL-PERSISTENCE-WRITE-ERROR op=" + op + " error=" + e);
+    private void logFatalWriteError(String op, Exception exception) {
+        logger.severe("DL2L-FATAL-PERSISTENCE-WRITE-ERROR op=" + op + " error=" + exception);
     }
 
     /**
@@ -143,7 +143,7 @@ public class BDActor extends UntypedActor {
 
         Map<String, List<PersistenceState>> byTable = new LinkedHashMap<>();
         for (PersistenceState ps : working) {
-            byTable.computeIfAbsent(tableFor(ps), t -> new ArrayList<>()).add(ps);
+            byTable.computeIfAbsent(tableFor(ps), table -> new ArrayList<>()).add(ps);
         }
 
         backend.persistBatch(byTable);

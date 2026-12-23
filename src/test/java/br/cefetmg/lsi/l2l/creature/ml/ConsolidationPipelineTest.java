@@ -164,28 +164,28 @@ public class ConsolidationPipelineTest {
     private float runBatch(Trainer encT, Trainer adaT, Trainer predT, Trainer critT,
                            Trainer intEncT,
                            List<Engram> batch, NDManager mgr) {
-        int n = batch.size();
-        float[] percData   = new float[n * contract.inputDim];
-        float[] actionData = new float[n * contract.actionDim];
-        float[] targetData = new float[n * contract.emotionDim];
-        float[] weights    = new float[n];
+        int batchSize = batch.size();
+        float[] percData   = new float[batchSize * contract.inputDim];
+        float[] actionData = new float[batchSize * contract.actionDim];
+        float[] targetData = new float[batchSize * contract.emotionDim];
+        float[] weights    = new float[batchSize];
 
-        for (int i = 0; i < n; i++) {
-            Engram e = batch.get(i);
-            percData[i * contract.inputDim]     = (float) e.perception().distance;
-            percData[i * contract.inputDim + 1] = (float) e.perception().angle;
-            percData[i * contract.inputDim + 2] = (float) Math.sin(e.perception().angle);
+        for (int i = 0; i < batchSize; i++) {
+            Engram engram = batch.get(i);
+            percData[i * contract.inputDim]     = (float) engram.perception().distance;
+            percData[i * contract.inputDim + 1] = (float) engram.perception().angle;
+            percData[i * contract.inputDim + 2] = (float) Math.sin(engram.perception().angle);
             percData[i * contract.inputDim + 5] = 1f;           // RED_APPLE
             actionData[i * contract.actionDim]  = 1f;           // APPROACH = index 0
-            float delta = (float) Math.tanh(e.emotionDelta());   // normalise to [-1, 1]
+            float delta = (float) Math.tanh(engram.emotionDelta());   // normalise to [-1, 1]
             Arrays.fill(targetData, i * contract.emotionDim, (i + 1) * contract.emotionDim, delta);
-            weights[i] = (float) e.eligibility();
+            weights[i] = (float) engram.eligibility();
         }
 
-        NDArray percInput   = mgr.create(percData,   new Shape(n, contract.inputDim));
-        NDArray actionBatch = mgr.create(actionData, new Shape(n, contract.actionDim));
-        NDArray target      = mgr.create(targetData, new Shape(n, contract.emotionDim));
-        NDArray weightArr   = mgr.create(weights,    new Shape(n));
+        NDArray percInput   = mgr.create(percData,   new Shape(batchSize, contract.inputDim));
+        NDArray actionBatch = mgr.create(actionData, new Shape(batchSize, contract.actionDim));
+        NDArray target      = mgr.create(targetData, new Shape(batchSize, contract.emotionDim));
+        NDArray weightArr   = mgr.create(weights,    new Shape(batchSize));
 
         zeroGradients(encT);
         zeroGradients(adaT);
@@ -196,12 +196,12 @@ public class ConsolidationPipelineTest {
 
         float lossValue;
         try (GradientCollector gc = Engine.getInstance().newGradientCollector()) {
-            NDArray z        = encT.forward(new NDList(percInput)).singletonOrThrow();
-            NDArray adaptedZ = adaT.forward(new NDList(z)).singletonOrThrow();
+            NDArray latent        = encT.forward(new NDList(percInput)).singletonOrThrow();
+            NDArray adaptedZ = adaT.forward(new NDList(latent)).singletonOrThrow();
 
             NDArray zInternal = null;
             if (strategy.requiresInternalState() && intEncT != null) {
-                NDArray hT = mgr.zeros(new Shape(n, contract.internalStateDim));
+                NDArray hT = mgr.zeros(new Shape(batchSize, contract.internalStateDim));
                 zInternal  = intEncT.forward(new NDList(hT)).singletonOrThrow();
             }
 
@@ -225,16 +225,16 @@ public class ConsolidationPipelineTest {
     /** Encoder [n, input_dim] → [n, latent_dim]. Inference only. */
     @Test
     void encoderForwardShape() throws Exception {
-        int n = 4;
+        int batchSize = 4;
         try (ZooModel<NDList, NDList> enc = loadTrainable("species_encoder");
              Trainer trainer = enc.newTrainer(frozenConfig());
              NDManager mgr = NDManager.newBaseManager()) {
 
-            NDArray input  = mgr.ones(new Shape(n, contract.inputDim));
+            NDArray input  = mgr.ones(new Shape(batchSize, contract.inputDim));
             NDArray output = trainer.forward(new NDList(input)).singletonOrThrow();
 
             assertEquals(2, output.getShape().dimension());
-            assertEquals(n, output.getShape().get(0));
+            assertEquals(batchSize, output.getShape().get(0));
             assertEquals(contract.latentDim, output.getShape().get(1));
             log.info("encoderForwardShape: " + output.getShape());
         }
@@ -243,16 +243,16 @@ public class ConsolidationPipelineTest {
     /** Adapter [n, latent_dim] → [n, latent_dim]. Shape check. */
     @Test
     void adapterForwardShape() throws Exception {
-        int n = 4;
+        int batchSize = 4;
         try (ZooModel<NDList, NDList> ada = loadTrainable("species_adapter");
              Trainer trainer = ada.newTrainer(adapterConfig());
              NDManager mgr = NDManager.newBaseManager()) {
 
-            NDArray z       = mgr.ones(new Shape(n, contract.latentDim));
-            NDArray adapted = trainer.forward(new NDList(z)).singletonOrThrow();
+            NDArray latent       = mgr.ones(new Shape(batchSize, contract.latentDim));
+            NDArray adapted = trainer.forward(new NDList(latent)).singletonOrThrow();
 
             assertEquals(2, adapted.getShape().dimension());
-            assertEquals(n, adapted.getShape().get(0));
+            assertEquals(batchSize, adapted.getShape().get(0));
             assertEquals(contract.latentDim, adapted.getShape().get(1));
             log.info("adapterForwardShape: " + adapted.getShape());
         }
@@ -268,13 +268,13 @@ public class ConsolidationPipelineTest {
      */
     @Test
     void adapterStartsAsIdentity() throws Exception {
-        int n = 8;
+        int batchSize = 8;
         try (ZooModel<NDList, NDList> ada = loadTrainable("species_adapter");
              Trainer trainer = ada.newTrainer(adapterConfig());
              NDManager mgr = NDManager.newBaseManager()) {
 
-            NDArray z      = mgr.randomNormal(new Shape(n, contract.latentDim));
-            NDArray out    = trainer.forward(new NDList(z)).singletonOrThrow();
+            NDArray latent      = mgr.randomNormal(new Shape(batchSize, contract.latentDim));
+            NDArray out    = trainer.forward(new NDList(latent)).singletonOrThrow();
             float   maxAbs = out.abs().max().getFloat();
 
             assertTrue(maxAbs < 1e-5f,
@@ -323,11 +323,11 @@ public class ConsolidationPipelineTest {
              Trainer adaT = adaModel.newTrainer(adapterConfig());
              NDManager mgr = NDManager.newBaseManager()) {
 
-            NDArray z = mgr.ones(new Shape(4, contract.latentDim));
+            NDArray latent = mgr.ones(new Shape(4, contract.latentDim));
 
             // First backward pass
             try (GradientCollector gc = Engine.getInstance().newGradientCollector()) {
-                NDArray out = adaT.forward(new NDList(z)).singletonOrThrow();
+                NDArray out = adaT.forward(new NDList(latent)).singletonOrThrow();
                 NDArray loss = out.mean();
                 gc.backward(loss);
             }

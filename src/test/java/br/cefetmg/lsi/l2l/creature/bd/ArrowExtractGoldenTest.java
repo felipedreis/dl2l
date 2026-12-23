@@ -153,24 +153,24 @@ class ArrowExtractGoldenTest {
 
     /** A greedy decision whose pick is EAT (Q 1 against AVOID's Q 0): executed action EAT, no tie. */
     private static ArbitrationDecision greedyEat() {
-        OperantEstimator e = new OperantEstimator(1.0);
+        OperantEstimator estimator = new OperantEstimator(1.0);
         for (int i = 0; i < 20; i++) {
-            e.record(on(ActionType.EAT), 2.0);
-            e.record(on(ActionType.AVOID), 0.0);
+            estimator.record(on(ActionType.EAT), 2.0);
+            estimator.record(on(ActionType.AVOID), 0.0);
         }
-        return new Arbiter(List.of(new Arbiter.Controller(Arbiter.ControllerType.OPERANT, e)),
+        return new Arbiter(List.of(new Arbiter.Controller(Arbiter.ControllerType.OPERANT, estimator)),
                 new Arbiter.Params(0.8, 0.0, 0.0), new java.util.Random(1))
                 .decide(List.of(on(ActionType.EAT), on(ActionType.AVOID)), H, Constants.HUNGER);
     }
 
     /** Creatures 1 and 2, cycles 1..4 each: one decision per cycle, all executed as EAT. */
     private static List<PersistenceState> arbitrationRows() {
-        ArbitrationDecision d = greedyEat();
+        ArbitrationDecision decision = greedyEat();
         List<PersistenceState> rows = new java.util.ArrayList<>();
         for (long key : new long[] {1L, 2L}) {
             for (long cycle = 1; cycle <= 4; cycle++) {
-                rows.add(ArbitrationDecisionState.of(key, cycle - 1, 1000 + cycle, cycle, Constants.HUNGER, 0.25, d,
-                        ExecutedEstimate.of(d, d.chosen(), a -> null)));
+                rows.add(ArbitrationDecisionState.of(key, cycle - 1, 1000 + cycle, cycle, Constants.HUNGER, 0.25, decision,
+                        ExecutedEstimate.of(decision, decision.chosen(), action -> null)));
             }
         }
         return rows;

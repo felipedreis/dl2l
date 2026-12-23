@@ -98,12 +98,12 @@ public class HomeostaticRegulation extends CreatureComponent {
     }
 
     private EmotionalState emotionalSnapshot() {
-        EmotionalState s = new EmotionalState();
-        s.setHunger(emotionalSystem.getLevel(Constants.HUNGER));
-        s.setSleep(emotionalSystem.getLevel(Constants.SLEEP));
-        s.setPain(emotionalSystem.getLevel(Constants.PAIN));
-        s.setTedium(emotionalSystem.getLevel(Constants.TEDIUM));
-        return s;
+        EmotionalState snapshot = new EmotionalState();
+        snapshot.setHunger(emotionalSystem.getLevel(Constants.HUNGER));
+        snapshot.setSleep(emotionalSystem.getLevel(Constants.SLEEP));
+        snapshot.setPain(emotionalSystem.getLevel(Constants.PAIN));
+        snapshot.setTedium(emotionalSystem.getLevel(Constants.TEDIUM));
+        return snapshot;
     }
 
     /**
@@ -121,11 +121,11 @@ public class HomeostaticRegulation extends CreatureComponent {
         ActionType action = null;
         WorldObjectType objectType = null;
         SequentialId target = null;
-        if (stimulus instanceof NutritiveStimulus n)        { action = ActionType.EAT;   objectType = n.objectType; target = n.origin; }
+        if (stimulus instanceof NutritiveStimulus nutritive)        { action = ActionType.EAT;   objectType = nutritive.objectType; target = nutritive.origin; }
         else if (stimulus instanceof CholinergicStimulus)   { action = ActionType.SLEEP; }
-        else if (stimulus instanceof NociceptiveStimulus n) { action = n.action; objectType = n.objectType; target = n.origin; }
-        else if (stimulus instanceof AnalgesicStimulus a)   { action = a.action; objectType = a.objectType; target = a.origin; }
-        else if (stimulus instanceof TediumStimulus t)      { action = t.action; }
+        else if (stimulus instanceof NociceptiveStimulus nociceptive) { action = nociceptive.action; objectType = nociceptive.objectType; target = nociceptive.origin; }
+        else if (stimulus instanceof AnalgesicStimulus analgesic)   { action = analgesic.action; objectType = analgesic.objectType; target = analgesic.origin; }
+        else if (stimulus instanceof TediumStimulus tedium)      { action = tedium.action; }
 
         // Issue #110: the attributed K goes to the memory system's episode buffer. Baseline drift is not sent.
         // Order is FocusTracker.DRIVES (hunger, sleep, pain, tedium). Nothing is sent with the flag off.
@@ -151,42 +151,42 @@ public class HomeostaticRegulation extends CreatureComponent {
         return null;
     }
 
-    private Stimulus handleAdrenergic(AdrenergicStimulus s) {
+    private Stimulus handleAdrenergic(AdrenergicStimulus stimulus) {
         // Sympathetic metabolic drift applies to basic drives only. The affects are driven by their
         // own pathways, not a metabolic clock: pain by nociception (injury), tedium by the reward
         // system (boredom = reward absence). So neither is raised here.
-        Emotion hungerAfter = emotionalSystem.regulate(Constants.HUNGER, s.delta);
+        Emotion hungerAfter = emotionalSystem.regulate(Constants.HUNGER, stimulus.delta);
         emitCortisolIfStressed(Constants.HUNGER, hungerAfter.getLevel());
-        emitDeprivationRpe(Constants.HUNGER, hungerAfter, s.delta, hungerDeprivationCycle++);
+        emitDeprivationRpe(Constants.HUNGER, hungerAfter, stimulus.delta, hungerDeprivationCycle++);
         if (!learningSettings.isCircadianEnabled()) {
             // Circadian clock owns sleep pressure via AdenosinergicStimulus when enabled; otherwise
             // sleep drifts metabolically here.
-            Emotion sleepAfter = emotionalSystem.regulate(Constants.SLEEP, s.delta);
+            Emotion sleepAfter = emotionalSystem.regulate(Constants.SLEEP, stimulus.delta);
             emitCortisolIfStressed(Constants.SLEEP, sleepAfter.getLevel());
         }
         return null;
     }
 
-    private Stimulus handleNutritive(NutritiveStimulus s) {
+    private Stimulus handleNutritive(NutritiveStimulus stimulus) {
         ExpectancyContext ctx = contextFor(Constants.HUNGER);
-        Emotion regulated = emotionalSystem.regulate(Constants.HUNGER, -s.nutritiveValue);
-        Stimulus emitted = new EvaluationStimulus(s.origin, nextStimulusId(),
-                s.origin, s.objectType, ActionType.EAT, regulated, realizedDelta(ctx, regulated), ctx);
+        Emotion regulated = emotionalSystem.regulate(Constants.HUNGER, -stimulus.nutritiveValue);
+        Stimulus emitted = new EvaluationStimulus(stimulus.origin, nextStimulusId(),
+                stimulus.origin, stimulus.objectType, ActionType.EAT, regulated, realizedDelta(ctx, regulated), ctx);
         creature.valuation().tell(emitted);
         return emitted;
     }
 
-    private Stimulus handleAdenosinergic(AdenosinergicStimulus s) {
-        Emotion sleepAfter = emotionalSystem.regulate(Constants.SLEEP, s.delta);
+    private Stimulus handleAdenosinergic(AdenosinergicStimulus stimulus) {
+        Emotion sleepAfter = emotionalSystem.regulate(Constants.SLEEP, stimulus.delta);
         emitCortisolIfStressed(Constants.SLEEP, sleepAfter.getLevel());
-        emitDeprivationRpe(Constants.SLEEP, sleepAfter, s.delta, sleepDeprivationCycle++);
+        emitDeprivationRpe(Constants.SLEEP, sleepAfter, stimulus.delta, sleepDeprivationCycle++);
         return null;
     }
 
-    private Stimulus handleCholinergic(CholinergicStimulus s) {
+    private Stimulus handleCholinergic(CholinergicStimulus stimulus) {
         ExpectancyContext ctx = contextFor(Constants.SLEEP);
-        Emotion regulated = emotionalSystem.regulate(Constants.SLEEP, -s.delta);
-        Stimulus emitted = new EvaluationStimulus(s.origin, nextStimulusId(), id, Self.get(),
+        Emotion regulated = emotionalSystem.regulate(Constants.SLEEP, -stimulus.delta);
+        Stimulus emitted = new EvaluationStimulus(stimulus.origin, nextStimulusId(), id, Self.get(),
                 ActionType.SLEEP, regulated, realizedDelta(ctx, regulated), ctx);
         creature.valuation().tell(emitted);
         if (regulated.getLevel() <= 0) {
@@ -196,35 +196,35 @@ public class HomeostaticRegulation extends CreatureComponent {
         return emitted;
     }
 
-    private Stimulus handleNociceptive(NociceptiveStimulus s) {
+    private Stimulus handleNociceptive(NociceptiveStimulus stimulus) {
         ExpectancyContext ctx = contextFor(Constants.PAIN);
-        Emotion regulated = emotionalSystem.regulate(Constants.PAIN, s.painIntensity);
+        Emotion regulated = emotionalSystem.regulate(Constants.PAIN, stimulus.painIntensity);
         emitCortisolIfStressed(Constants.PAIN, regulated.getLevel());
-        if (s.action == null) return null;
-        Stimulus emitted = new EvaluationStimulus(s.origin, nextStimulusId(),
-                s.origin, s.objectType, s.action, regulated, realizedDelta(ctx, regulated), ctx);
+        if (stimulus.action == null) return null;
+        Stimulus emitted = new EvaluationStimulus(stimulus.origin, nextStimulusId(),
+                stimulus.origin, stimulus.objectType, stimulus.action, regulated, realizedDelta(ctx, regulated), ctx);
         creature.valuation().tell(emitted);
         return emitted;
     }
 
-    private Stimulus handleAnalgesic(AnalgesicStimulus s) {
+    private Stimulus handleAnalgesic(AnalgesicStimulus stimulus) {
         ExpectancyContext ctx = contextFor(Constants.PAIN);
         double currentPain = emotionalSystem.getLevel(Constants.PAIN);
-        double effectiveDelta = Math.min(s.delta, Math.max(0, currentPain));
+        double effectiveDelta = Math.min(stimulus.delta, Math.max(0, currentPain));
         Emotion regulated = emotionalSystem.regulate(Constants.PAIN, -effectiveDelta);
-        if (s.action == null) return null;
-        Stimulus emitted = new EvaluationStimulus(s.origin, nextStimulusId(),
-                s.origin, s.objectType, s.action, regulated, realizedDelta(ctx, regulated), ctx);
+        if (stimulus.action == null) return null;
+        Stimulus emitted = new EvaluationStimulus(stimulus.origin, nextStimulusId(),
+                stimulus.origin, stimulus.objectType, stimulus.action, regulated, realizedDelta(ctx, regulated), ctx);
         creature.valuation().tell(emitted);
         return emitted;
     }
 
-    private Stimulus handleTedium(TediumStimulus s) {
+    private Stimulus handleTedium(TediumStimulus stimulus) {
         ExpectancyContext ctx = contextFor(Constants.TEDIUM);
-        Emotion regulated = emotionalSystem.regulate(Constants.TEDIUM, s.delta);
-        if (s.action != ActionType.WANDER && s.action != ActionType.OBSERVE) return null;
-        Stimulus emitted = new EvaluationStimulus(s.origin, nextStimulusId(),
-                id, Self.get(), s.action, regulated, realizedDelta(ctx, regulated), ctx);
+        Emotion regulated = emotionalSystem.regulate(Constants.TEDIUM, stimulus.delta);
+        if (stimulus.action != ActionType.WANDER && stimulus.action != ActionType.OBSERVE) return null;
+        Stimulus emitted = new EvaluationStimulus(stimulus.origin, nextStimulusId(),
+                id, Self.get(), stimulus.action, regulated, realizedDelta(ctx, regulated), ctx);
         creature.valuation().tell(emitted);
         return emitted;
     }

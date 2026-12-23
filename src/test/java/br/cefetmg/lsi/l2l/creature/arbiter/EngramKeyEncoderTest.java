@@ -24,12 +24,12 @@ class EngramKeyEncoderTest {
         return new Perception(type, new SequentialId(1), distance, angle);
     }
 
-    private static double dist(double[] a, double[] b) {
-        double s = 0;
-        for (int i = 0; i < a.length; i++) {
-            s += (a[i] - b[i]) * (a[i] - b[i]);
+    private static double dist(double[] first, double[] second) {
+        double sumSquares = 0;
+        for (int i = 0; i < first.length; i++) {
+            sumSquares += (first[i] - second[i]) * (first[i] - second[i]);
         }
-        return Math.sqrt(s);
+        return Math.sqrt(sumSquares);
     }
 
     @Test
@@ -42,13 +42,13 @@ class EngramKeyEncoderTest {
     @Test
     void featuresAreStandardisedWithTheFixedPopulationStatistics() {
         EngramKeyEncoder enc = new EngramKeyEncoder(1.0);
-        double s = 1.0 / Math.sqrt(EngramKeyEncoder.PERCEPT_DIM);
+        double perceptScale = 1.0 / Math.sqrt(EngramKeyEncoder.PERCEPT_DIM);
         // distance ratio at its population mean (0.5 of the radius) standardises to 0
         double[] mid = enc.encode(p(FruitType.RED_APPLE, 75, 0), H);
         assertEquals(0.0, mid[RATIO], TOL);
         // one population sd above the mean (0.5 + 1/sqrt(12)) standardises to 1, then block-scaled
         double oneSd = (0.5 + Math.sqrt(1.0 / 12)) * 150;
-        assertEquals(s, enc.encode(p(FruitType.RED_APPLE, oneSd, 0), H)[RATIO], TOL);
+        assertEquals(perceptScale, enc.encode(p(FruitType.RED_APPLE, oneSd, 0), H)[RATIO], TOL);
         // a drive level at the population mean (3.5) standardises to 0
         assertEquals(0.0, enc.encode(p(FruitType.RED_APPLE, 75, 0), new double[]{3.5, 3.5, 3.5, 3.5})[H0], TOL);
         // one-hot: the matching entry is above the others, equal entries elsewhere
@@ -67,12 +67,12 @@ class EngramKeyEncoderTest {
     @Test
     void bearingIsEncodedAsSineAndCosine() {
         EngramKeyEncoder enc = new EngramKeyEncoder();
-        double[] k = enc.encode(p(FruitType.RED_APPLE, 75, Math.PI / 2), H);
+        double[] outcome = enc.encode(p(FruitType.RED_APPLE, 75, Math.PI / 2), H);
         double[] zero = enc.encode(p(FruitType.RED_APPLE, 75, 0), H);
         // sin rises by 1/sd, cos falls by 1/sd, each over sqrt(n_p)
         double step = 1.0 / Math.sqrt(0.5) / Math.sqrt(EngramKeyEncoder.PERCEPT_DIM);
-        assertEquals(step, k[SIN] - zero[SIN], TOL);
-        assertEquals(-step, k[COS] - zero[COS], TOL);
+        assertEquals(step, outcome[SIN] - zero[SIN], TOL);
+        assertEquals(-step, outcome[COS] - zero[COS], TOL);
         // a bearing of +2pi is the same bearing
         assertArrayEquals(zero, enc.encode(p(FruitType.RED_APPLE, 75, 2 * Math.PI), H), 1e-9);
     }
@@ -123,10 +123,10 @@ class EngramKeyEncoderTest {
     @Test
     void sameInputsGiveTheSameKeyAndInputsAreNotMutated() {
         EngramKeyEncoder enc = new EngramKeyEncoder();
-        double[] h = H.clone();
+        double[] driveLevels = H.clone();
         Perception pc = p(PlantType.CACTUS, 33, 1.1);
-        assertArrayEquals(enc.encode(pc, h), enc.encode(pc, h), 0.0);
-        assertArrayEquals(H, h, 0.0);
+        assertArrayEquals(enc.encode(pc, driveLevels), enc.encode(pc, driveLevels), 0.0);
+        assertArrayEquals(H, driveLevels, 0.0);
     }
 
     @Test

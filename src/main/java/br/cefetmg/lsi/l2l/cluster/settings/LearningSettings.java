@@ -102,6 +102,9 @@ public class LearningSettings implements Serializable {
     private final boolean arbiterFixedOrder;
     private final double episodicKeyLambda;
 
+    // --- Per-cycle transition log (docs/plans/jepa-planner-details.md A.3) — default-off; needs the focus tracker ---
+    private final boolean transitionLoggingEnabled;
+
     // --- Sleep hysteresis gate (FullAppraisal.enforceHysteresisGate) — default ON; off is an experimental control ---
     private final boolean sleepHysteresisEnabled;
 
@@ -111,6 +114,11 @@ public class LearningSettings implements Serializable {
     private final ArbiterStopRule arbiterStopRule;
     private final boolean timeoutZeroesApproach;
     private final double arbiterTheta;
+    private final double arbiterEpsilon;
+    private final double approachCommitment;
+    private final int approachCommitmentMaxCycles;
+    private final String sceneShadowModels;
+    private final PlannerSettings planner;
 
     /** Which learner backs the operant table: the decayed Welford cells (default) or the Kalman cell (plan, section 1). */
     public enum OperantKind { WELFORD, KALMAN }
@@ -123,6 +131,13 @@ public class LearningSettings implements Serializable {
 
     /** The paper's theta (section 4.5): the decisiveness at which a controller stops the consultation. */
     public static final double DEFAULT_ARBITER_THETA = 0.8;
+
+    /** The paper's epsilon (section 4.5): the probability that the arbiter picks a candidate uniformly (the exploration floor). */
+    public static final double DEFAULT_ARBITER_EPSILON = 0.03;
+
+    /** Approach commitment is off unless configured (docs/experiments/a6_approach_recipe.md): a data-generating device, not a behaviour of the standard creature. */
+    public static final double DEFAULT_APPROACH_COMMITMENT = 0.0;
+    public static final int DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES = 40;
 
     /**
      * Which mechanism chooses the action (issue #104). {@code FILTER_BASED} is the legacy filter chain;
@@ -438,7 +453,175 @@ public class LearningSettings implements Serializable {
                             OperantKind operantKind,
                             ArbiterStopRule arbiterStopRule,
                             boolean timeoutZeroesApproach,
-                            double arbiterTheta) {
+                            double arbiterTheta,
+                            boolean transitionLoggingEnabled) {
+        this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode,
+                neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition,
+                focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff,
+                operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder,
+                episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach,
+                arbiterTheta, transitionLoggingEnabled, DEFAULT_ARBITER_EPSILON);
+    }
+
+    /**
+     * @param arbiterEpsilon probability that the arbiter picks a candidate uniformly (exploration floor), in [0, 1]
+     *                       ({@link #DEFAULT_ARBITER_EPSILON} unless configured; the JEPA collection run raises it)
+     */
+    public LearningSettings(boolean circadianEnabled,
+                            boolean consolidationEnabled,
+                            List<ActionSelectionType> enabledFilters,
+                            boolean expectancyEnabled,
+                            ExpectancyMode expectancyMode,
+                            boolean neuromodulationEnabled,
+                            boolean actionTendencyEnabled,
+                            boolean orexinEnabled,
+                            boolean endocrineEnabled,
+                            boolean tickGatedCognition,
+                            boolean focalDriveEnabled,
+                            boolean operantEstimatorEnabled,
+                            ActionSelectorMode actionSelector,
+                            double focusThetaOn,
+                            double focusThetaOff,
+                            boolean operantLearningEnabled,
+                            ActionTendencySet actionTendencySet,
+                            boolean episodicEstimatorEnabled,
+                            boolean arbiterFixedOrder,
+                            double episodicKeyLambda,
+                            boolean sleepHysteresisEnabled,
+                            OperantKind operantKind,
+                            ArbiterStopRule arbiterStopRule,
+                            boolean timeoutZeroesApproach,
+                            double arbiterTheta,
+                            boolean transitionLoggingEnabled,
+                            double arbiterEpsilon) {
+        this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode,
+                neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition,
+                focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff,
+                operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder,
+                episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach,
+                arbiterTheta, transitionLoggingEnabled, arbiterEpsilon,
+                DEFAULT_APPROACH_COMMITMENT, DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES);
+    }
+
+    public LearningSettings(boolean circadianEnabled,
+                            boolean consolidationEnabled,
+                            List<ActionSelectionType> enabledFilters,
+                            boolean expectancyEnabled,
+                            ExpectancyMode expectancyMode,
+                            boolean neuromodulationEnabled,
+                            boolean actionTendencyEnabled,
+                            boolean orexinEnabled,
+                            boolean endocrineEnabled,
+                            boolean tickGatedCognition,
+                            boolean focalDriveEnabled,
+                            boolean operantEstimatorEnabled,
+                            ActionSelectorMode actionSelector,
+                            double focusThetaOn,
+                            double focusThetaOff,
+                            boolean operantLearningEnabled,
+                            ActionTendencySet actionTendencySet,
+                            boolean episodicEstimatorEnabled,
+                            boolean arbiterFixedOrder,
+                            double episodicKeyLambda,
+                            boolean sleepHysteresisEnabled,
+                            OperantKind operantKind,
+                            ArbiterStopRule arbiterStopRule,
+                            boolean timeoutZeroesApproach,
+                            double arbiterTheta,
+                            boolean transitionLoggingEnabled,
+                            double arbiterEpsilon,
+                            double approachCommitment,
+                            int approachCommitmentMaxCycles) {
+        this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode, neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition, focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff, operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder, episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach, arbiterTheta, transitionLoggingEnabled, arbiterEpsilon, approachCommitment, approachCommitmentMaxCycles, "");
+    }
+
+    public LearningSettings(boolean circadianEnabled,
+                            boolean consolidationEnabled,
+                            List<ActionSelectionType> enabledFilters,
+                            boolean expectancyEnabled,
+                            ExpectancyMode expectancyMode,
+                            boolean neuromodulationEnabled,
+                            boolean actionTendencyEnabled,
+                            boolean orexinEnabled,
+                            boolean endocrineEnabled,
+                            boolean tickGatedCognition,
+                            boolean focalDriveEnabled,
+                            boolean operantEstimatorEnabled,
+                            ActionSelectorMode actionSelector,
+                            double focusThetaOn,
+                            double focusThetaOff,
+                            boolean operantLearningEnabled,
+                            ActionTendencySet actionTendencySet,
+                            boolean episodicEstimatorEnabled,
+                            boolean arbiterFixedOrder,
+                            double episodicKeyLambda,
+                            boolean sleepHysteresisEnabled,
+                            OperantKind operantKind,
+                            ArbiterStopRule arbiterStopRule,
+                            boolean timeoutZeroesApproach,
+                            double arbiterTheta,
+                            boolean transitionLoggingEnabled,
+                            double arbiterEpsilon,
+                            double approachCommitment,
+                            int approachCommitmentMaxCycles,
+                            String sceneShadowModels) {
+        this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode, neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition, focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff, operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder, episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach, arbiterTheta, transitionLoggingEnabled, arbiterEpsilon, approachCommitment, approachCommitmentMaxCycles, sceneShadowModels, null);
+    }
+
+    /**
+     * @param approachCommitment          probability that, after the arbiter picks APPROACH on an object, the creature commits to
+     *                                    approaching that same object every following cycle (until contact, until it leaves the
+     *                                    candidate set, or {@code approachCommitmentMaxCycles}); 0 = off (default)
+     * @param approachCommitmentMaxCycles longest commitment in cycles, at least 1
+     * @param sceneShadowModels           comma-separated names of the scene models run in shadow mode (logged next to the decision,
+     *                                    the arbiter keeps control; docs/plans/a6-scene-model-in-creature.md), empty = off (default)
+     * @param planner                     the scene-model planner that chooses the action instead of the arbiter, or null = off (default)
+     */
+    public LearningSettings(boolean circadianEnabled,
+                            boolean consolidationEnabled,
+                            List<ActionSelectionType> enabledFilters,
+                            boolean expectancyEnabled,
+                            ExpectancyMode expectancyMode,
+                            boolean neuromodulationEnabled,
+                            boolean actionTendencyEnabled,
+                            boolean orexinEnabled,
+                            boolean endocrineEnabled,
+                            boolean tickGatedCognition,
+                            boolean focalDriveEnabled,
+                            boolean operantEstimatorEnabled,
+                            ActionSelectorMode actionSelector,
+                            double focusThetaOn,
+                            double focusThetaOff,
+                            boolean operantLearningEnabled,
+                            ActionTendencySet actionTendencySet,
+                            boolean episodicEstimatorEnabled,
+                            boolean arbiterFixedOrder,
+                            double episodicKeyLambda,
+                            boolean sleepHysteresisEnabled,
+                            OperantKind operantKind,
+                            ArbiterStopRule arbiterStopRule,
+                            boolean timeoutZeroesApproach,
+                            double arbiterTheta,
+                            boolean transitionLoggingEnabled,
+                            double arbiterEpsilon,
+                            double approachCommitment,
+                            int approachCommitmentMaxCycles,
+                            String sceneShadowModels,
+                            PlannerSettings planner) {
+        this.planner = planner;
+        this.sceneShadowModels = sceneShadowModels == null ? "" : sceneShadowModels.trim();
+        if (!(approachCommitment >= 0.0 && approachCommitment <= 1.0)) {
+            throw new IllegalArgumentException("approachCommitment must be in [0, 1]: " + approachCommitment);
+        }
+        if (approachCommitmentMaxCycles < 1) {
+            throw new IllegalArgumentException("approachCommitmentMaxCycles must be at least 1: " + approachCommitmentMaxCycles);
+        }
+        this.approachCommitment = approachCommitment;
+        this.approachCommitmentMaxCycles = approachCommitmentMaxCycles;
+        if (!(arbiterEpsilon >= 0.0 && arbiterEpsilon <= 1.0)) {
+            throw new IllegalArgumentException("arbiterEpsilon must be in [0, 1]: " + arbiterEpsilon);
+        }
+        this.arbiterEpsilon = arbiterEpsilon;
         this.operantKind = operantKind == null ? OperantKind.WELFORD : operantKind;
         this.arbiterStopRule = arbiterStopRule == null ? ArbiterStopRule.TOP_TWO : arbiterStopRule;
         this.timeoutZeroesApproach = timeoutZeroesApproach;
@@ -461,6 +644,10 @@ public class LearningSettings implements Serializable {
         if (arbiterFixedOrder && !episodicEstimatorEnabled) {
             throw new IllegalArgumentException("arbiterFixedOrder requires episodicEstimatorEnabled");
         }
+        if (transitionLoggingEnabled && !focalDriveEnabled) {
+            throw new IllegalArgumentException("transitionLoggingEnabled requires focalDriveEnabled");
+        }
+        this.transitionLoggingEnabled = transitionLoggingEnabled;
         if (!Double.isFinite(episodicKeyLambda) || episodicKeyLambda < 0) {
             throw new IllegalArgumentException("episodicKeyLambda must be finite and non-negative: " + episodicKeyLambda);
         }
@@ -503,6 +690,40 @@ public class LearningSettings implements Serializable {
         this.tickGatedCognition     = tickGatedCognition;
         this.focalDriveEnabled      = focalDriveEnabled;
         this.operantEstimatorEnabled = operantEstimatorEnabled;
+    }
+
+    /** The 25-argument form, with the transition log off. Kept so existing callers and tests are unchanged. */
+    public LearningSettings(boolean circadianEnabled,
+                            boolean consolidationEnabled,
+                            List<ActionSelectionType> enabledFilters,
+                            boolean expectancyEnabled,
+                            ExpectancyMode expectancyMode,
+                            boolean neuromodulationEnabled,
+                            boolean actionTendencyEnabled,
+                            boolean orexinEnabled,
+                            boolean endocrineEnabled,
+                            boolean tickGatedCognition,
+                            boolean focalDriveEnabled,
+                            boolean operantEstimatorEnabled,
+                            ActionSelectorMode actionSelector,
+                            double focusThetaOn,
+                            double focusThetaOff,
+                            boolean operantLearningEnabled,
+                            ActionTendencySet actionTendencySet,
+                            boolean episodicEstimatorEnabled,
+                            boolean arbiterFixedOrder,
+                            double episodicKeyLambda,
+                            boolean sleepHysteresisEnabled,
+                            OperantKind operantKind,
+                            ArbiterStopRule arbiterStopRule,
+                            boolean timeoutZeroesApproach,
+                            double arbiterTheta) {
+        this(circadianEnabled, consolidationEnabled, enabledFilters, expectancyEnabled, expectancyMode,
+                neuromodulationEnabled, actionTendencyEnabled, orexinEnabled, endocrineEnabled, tickGatedCognition,
+                focalDriveEnabled, operantEstimatorEnabled, actionSelector, focusThetaOn, focusThetaOff,
+                operantLearningEnabled, actionTendencySet, episodicEstimatorEnabled, arbiterFixedOrder,
+                episodicKeyLambda, sleepHysteresisEnabled, operantKind, arbiterStopRule, timeoutZeroesApproach,
+                arbiterTheta, false);
     }
 
     /** Urgency at which a drive opens an episode (default 2.0). Only read when {@link #isFocalDriveEnabled()}. */
@@ -589,6 +810,31 @@ public class LearningSettings implements Serializable {
         return arbiterTheta;
     }
 
+    /** Probability of committing to an approach once APPROACH is picked (0 = off, the default). */
+    public double getApproachCommitment() {
+        return approachCommitment;
+    }
+
+    /** The scene-model planner, or null when the arbiter chooses (the default). */
+    public PlannerSettings getPlanner() {
+        return planner;
+    }
+
+    /** Scene models run in shadow mode, comma-separated (empty = off, the default). */
+    public String getSceneShadowModels() {
+        return sceneShadowModels;
+    }
+
+    /** Longest approach commitment in cycles. */
+    public int getApproachCommitmentMaxCycles() {
+        return approachCommitmentMaxCycles;
+    }
+
+    /** The probability that the arbiter picks a candidate uniformly ({@link #DEFAULT_ARBITER_EPSILON} unless configured). */
+    public double getArbiterEpsilon() {
+        return arbiterEpsilon;
+    }
+
     /** Whether a sleeping creature is held in SLEEP for {@code MIN_SLEEP_TICKS} cycles (true unless configured off). */
     public boolean isSleepHysteresisEnabled() {
         return sleepHysteresisEnabled;
@@ -597,6 +843,11 @@ public class LearningSettings implements Serializable {
     /** A3: the episodic controller is wired into the arbiter, and closed episodes are written as engrams. */
     public boolean isEpisodicEstimatorEnabled() {
         return episodicEstimatorEnabled;
+    }
+
+    /** Plan A.3: per-cycle rows for decision_steps, decision_percepts and cycle_outcomes. Default off; needs the focal drive. */
+    public boolean isTransitionLoggingEnabled() {
+        return transitionLoggingEnabled;
     }
 
     /** A5: the arbiter decides by position (episodic with evidence, else operant), not by decisiveness. */

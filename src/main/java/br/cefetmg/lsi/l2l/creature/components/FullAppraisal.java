@@ -23,13 +23,23 @@ import br.cefetmg.lsi.l2l.creature.actionSelector.TargetDistanceFilter;
 import br.cefetmg.lsi.l2l.creature.actionSelector.WorldModelFilter;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
 import br.cefetmg.lsi.l2l.creature.ml.ModelContract;
+import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
+import br.cefetmg.lsi.l2l.creature.ml.SceneShadow;
 import br.cefetmg.lsi.l2l.creature.ml.WorldModelEngine;
+import br.cefetmg.lsi.l2l.creature.planner.CandidateValue;
+import br.cefetmg.lsi.l2l.creature.planner.PlannerDecision;
+import br.cefetmg.lsi.l2l.creature.planner.ScenePlan;
+import br.cefetmg.lsi.l2l.creature.planner.ScenePlanner;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.ArbitrationDecisionState;
 import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusState;
 import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusStateBuilder;
 import br.cefetmg.lsi.l2l.creature.bd.ChosenActionState;
+import br.cefetmg.lsi.l2l.creature.bd.DecisionPerceptState;
+import br.cefetmg.lsi.l2l.creature.bd.PlannerValueState;
+import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.MemoryDecisionState;
+import br.cefetmg.lsi.l2l.creature.bd.PersistenceState;
 import br.cefetmg.lsi.l2l.creature.ComponentRef;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
@@ -84,6 +94,12 @@ public class FullAppraisal extends CreatureComponent {
     private long arbitrationDecisionSeq = 0;
     private MemorySystem memorySystem;
     private WorldModelEngine worldModelEngine;
+    /** Scene models in shadow mode (docs/plans/a6-scene-model-in-creature.md); null when sceneShadowModels is empty. */
+    private SceneShadow sceneShadow;
+    private SceneModelExtension.Impl sceneExt;
+    /** The scene-model planner (docs/plans/a6-planner-in-creature.md); null when the arbiter chooses. */
+    private ScenePlanner planner;
+    private PlannerDecision lastDecision;
     private WorldModelFilter worldModelFilter;
     private MemoryFilter memoryFilter;
     private ModelContract contract;
@@ -101,6 +117,11 @@ public class FullAppraisal extends CreatureComponent {
 
     private final long rootSeed;
     private Random wanderRandom;
+    // Approach commitment (docs/experiments/a6_approach_recipe.md): a data-generating device, off unless configured.
+    private Random commitRandom;
+    private SequentialId committedTarget;
+    private int commitCyclesLeft;
+    private List<Action> cycleCandidates = List.of();
 
     private long cognitiveCycle = 0;
     private final SleepEpisode sleepEpisode = new SleepEpisode();
@@ -133,6 +154,11 @@ public class FullAppraisal extends CreatureComponent {
         this.wmFilterRef = wmFilterRef;
     }
 
+    /** The per-JVM scene models; needed only when {@code sceneShadowModels} is set (the creature actor resolves it then). */
+    public void setSceneModelExtension(SceneModelExtension.Impl ext) {
+        this.sceneExt = ext;
+    }
+
     @Override
     public void preStart() throws Exception {
         super.preStart();
@@ -141,6 +167,7 @@ public class FullAppraisal extends CreatureComponent {
         // One generator per random stream, each derived from the run seed and this creature's
         // key, so a creature's draws do not depend on how many creatures or filters exist (#95).
         wanderRandom = new Random(Seeds.derive(rootSeed, "creature", id.key, "wander"));
+        commitRandom = new Random(Seeds.derive(rootSeed, "creature", id.key, "commit"));
 
         if (learningSettings.isFocalDriveEnabled()) {
             FocusTracker.Params defaults = FocusTracker.Params.defaults();
@@ -155,6 +182,18 @@ public class FullAppraisal extends CreatureComponent {
         if (worldModelAvailable) {
             contract = ModelContract.load(mlExt.modelDir());
             worldModelEngine = new WorldModelEngine(mlExt, id.key);
+        }
+
+        String shadowModels = learningSettings.getSceneShadowModels();
+        if (!shadowModels.isBlank()) {
+            if (sceneExt == null) throw new IllegalStateException("sceneShadowModels is set but no SceneModelExtension was given");
+            sceneShadow = new SceneShadow(sceneExt, id.key,
+                    Arrays.stream(shadowModels.split(",")).map(String::trim).filter(model -> !model.isEmpty()).toList());
+        }
+
+        if (learningSettings.getPlanner() != null) {
+            if (sceneExt == null) throw new IllegalStateException("planner is set but no SceneModelExtension was given");
+            planner = new ScenePlanner(sceneExt, learningSettings.getPlanner(), Seeds.derive(rootSeed, "creature", id.key, "planner"));
         }
 
         List<ActionFilter> filterList = new ArrayList<>();
@@ -177,7 +216,7 @@ public class FullAppraisal extends CreatureComponent {
             }
             arbiterSelection = new ArbiterActionSelector(filterList, new Arbiter(
                     controllers,
-                    withTheta(Arbiter.Params.defaults(), learningSettings.getArbiterTheta()),
+                    withThetaEpsilon(Arbiter.Params.defaults(), learningSettings.getArbiterTheta(), learningSettings.getArbiterEpsilon()),
                     new Random(Seeds.derive(rootSeed, "creature", id.key, "arbiter")),
                     learningSettings.isArbiterFixedOrder() ? Arbiter.Mode.FIXED_ORDER : Arbiter.Mode.ARBITRATION,
                     learningSettings.getArbiterStopRule() == LearningSettings.ArbiterStopRule.WHOLE_DRAW
@@ -217,6 +256,8 @@ public class FullAppraisal extends CreatureComponent {
     public void postStop() throws Exception {
         super.postStop();
         if (worldModelEngine != null) worldModelEngine.close();
+        if (sceneShadow != null) sceneShadow.close();
+        if (planner != null) planner.close();
     }
 
     @Override
@@ -276,6 +317,8 @@ public class FullAppraisal extends CreatureComponent {
         memorySystem.tickDecisionCycle();
 
         Action action = selectAction(emotional);
+        action = enforcePlanner(action, emotional);
+        action = enforceApproachCommitment(action);
         updateMemory(action, emotional);
         dispatchTediumStimulus(action.type);
 
@@ -313,6 +356,7 @@ public class FullAppraisal extends CreatureComponent {
             }
         }
         List<Action> possibleActions = definePossibleActions(emotional.getPerceptions());
+        cycleCandidates = possibleActions;
         Emotion toRegulate = emotionToRegulate(emotional);
         cycleContext = new SelectionContext(toRegulate, cycleLevels, focalDrive, emotional.behaviouralEfficiency);
         Action chosen = actionSelection.selectOne(possibleActions, cycleContext);
@@ -344,11 +388,11 @@ public class FullAppraisal extends CreatureComponent {
 
     /** Issue #110: drive levels in {@link FocusTracker#DRIVES} order; a drive missing from the map is at H*. */
     private static double[] levelVector(Map<String, Double> levels) {
-        double[] h = new double[FocusTracker.DRIVES.size()];
-        for (int i = 0; i < h.length; i++) {
-            h[i] = levels.getOrDefault(FocusTracker.DRIVES.get(i), Constants.MIN_AROUSAL_LEVEL);
+        double[] driveLevels = new double[FocusTracker.DRIVES.size()];
+        for (int i = 0; i < driveLevels.length; i++) {
+            driveLevels[i] = levels.getOrDefault(FocusTracker.DRIVES.get(i), Constants.MIN_AROUSAL_LEVEL);
         }
-        return h;
+        return driveLevels;
     }
 
     /**
@@ -365,7 +409,7 @@ public class FullAppraisal extends CreatureComponent {
         // persisted arbitration decision. Null outside the arbiter mode, which requires the focus tracker
         // (LearningSettings: ARBITER requires the operant estimator, which requires focalDriveEnabled).
         cycleExecuted = cycleDecision == null ? null
-                : ExecutedEstimate.of(cycleDecision, action, a -> arbiterSelection.valueOf(a, cycleContext));
+                : ExecutedEstimate.of(cycleDecision, action, candidate -> arbiterSelection.valueOf(candidate, cycleContext));
         // The decision cycle is read from the memory system, the value DecisionRecord and episode_return.step_cycle
         // carry, so the row's cycle is the join key by construction and not by two counters staying equal.
         int cycle = (int) memorySystem.currentDecisionCycle();
@@ -374,7 +418,7 @@ public class FullAppraisal extends CreatureComponent {
             memorySystem.recordFocusEvents(List.copyOf(cycleFocusEvents));
         }
         memorySystem.recordDecision(new DecisionRecord(cycle, action, cycleLevels, focalDrive,
-                cycleExecuted != null ? cycleExecuted.deciding().q() : Double.NaN));
+                cycleExecuted != null ? cycleExecuted.deciding().qValue() : Double.NaN));
     }
 
     /**
@@ -407,6 +451,65 @@ public class FullAppraisal extends CreatureComponent {
      * When the gate overrides the selected action, cortical parameters are recomputed so
      * the motor command correctly reflects the enforced SLEEP posture (speed=0, focus=0).
      */
+    /**
+     * Approach commitment (off unless {@code approachCommitment > 0}): the standard creature almost never approaches the same
+     * object for more than three cycles in a row, which leaves the world model's long rollouts untestable. With probability
+     * {@code p}, once the arbiter picks APPROACH on an object, the creature keeps approaching it each following cycle until it
+     * reaches contact, the object leaves the candidate set or the maximum is reached. The executed action replaces the arbiter's
+     * pick exactly as the sleep gate does, so the executed/chosen bookkeeping is unchanged. In the arbitration table the forced
+     * cycles read as executed source OTHER_CANDIDATE (with the sleep lock off there is no other override).
+     */
+    /**
+     * The scene-model planner (off unless {@code planner} is set): the act it takes replaces the arbiter's pick, exactly as the
+     * sleep gate and the approach commitment replace it (executed/chosen bookkeeping unchanged; the arbitration row then reads executed
+     * source OTHER_CANDIDATE when the planner's act differs). When nothing could be planned the arbiter's pick stands.
+     */
+    private Action enforcePlanner(Action action, EmotionalStimulus emotional) {
+        lastDecision = null;
+        if (planner == null || cycleLevels == null) {
+            return action;
+        }
+        List<Perception> perceptions = emotional.getPerceptions();
+        PlannerDecision decision = planner.decide(memorySystem.currentDecisionCycle(), perceptions, cycleLevels, cycleCandidates);
+        if (decision == null) {
+            return action;
+        }
+        lastDecision = decision;
+        for (Action candidate : cycleCandidates) {
+            if (candidate.type == decision.action() && candidate.perception == perceptions.get(decision.rank())) {
+                return candidate;
+            }
+        }
+        return action;
+    }
+
+    private Action enforceApproachCommitment(Action action) {
+        double commitment = learningSettings.getApproachCommitment();
+        if (commitment <= 0.0) {
+            return action;
+        }
+        if (committedTarget != null) {
+            Action forced = null;
+            for (Action candidate : cycleCandidates) {
+                if (candidate.type == ActionType.APPROACH && committedTarget.equals(candidate.perception.id)) {
+                    forced = candidate;
+                    break;
+                }
+            }
+            if (forced != null && commitCyclesLeft > 0) {
+                commitCyclesLeft--;
+                return forced;
+            }
+            committedTarget = null;
+            commitCyclesLeft = 0;
+        }
+        if (action.type == ActionType.APPROACH && action.perception.id != null && commitRandom.nextDouble() < commitment) {
+            committedTarget = action.perception.id;
+            commitCyclesLeft = learningSettings.getApproachCommitmentMaxCycles() - 1;
+        }
+        return action;
+    }
+
     private Action enforceHysteresisGate(Action action, double behaviouralEfficiency) {
         if (action.type != ActionType.SLEEP
                 && holdsSleep(learningSettings.isSleepHysteresisEnabled(), sleepEpisode.isActive(), sleepEpisode.dwellTicks)) {
@@ -476,17 +579,69 @@ public class FullAppraisal extends CreatureComponent {
         ChosenActionState chosenActionState = new ChosenActionState(change,
                 actionSelection.lastSelectionType(), action.type, action.perception.id,
                 inferenceMs, focalDrive);
+        // Plan A.3: the transition rows join this batch, so their cycle is this cycle's decision cycle.
+        List<PersistenceState> batch = new ArrayList<>(List.of(change, chosenActionState));
         if (cycleDecision != null && cycleExecuted != null) {
             // Issue #105: the arbitration row goes in the same batch as the cycle's chosen-action row (#84 atomicity).
-            persist(change, chosenActionState, ArbitrationDecisionState.of(id.key, arbitrationDecisionSeq++,
+            batch.add(ArbitrationDecisionState.of(id.key, arbitrationDecisionSeq++,
                     System.currentTimeMillis(), cycleDecisionCycle, focalDrive, cycleContext.efficiency(),
-                    cycleDecision, cycleExecuted));
-        } else {
-            persist(change, chosenActionState);
+                    cycleDecision, cycleExecuted, cycleLevels));
         }
+        if (learningSettings.isTransitionLoggingEnabled()) {
+            transitionRows(emotional, action, batch);
+        }
+        if (lastDecision != null) {
+            ScenePlan plan = lastDecision.plan();
+            String reason = lastDecision.reason().code();
+            if (plan != null) {
+                for (CandidateValue value : plan.values()) {
+                    batch.add(new PlannerValueState(id.key, cycleDecisionCycle, value.action().name(), value.rank(), value.value(),
+                            value == plan.best(), plan.millis(), false, reason, lastDecision.correlation(), lastDecision.planError(),
+                            lastDecision.stillError()));
+                }
+            } else {
+                batch.add(new PlannerValueState(id.key, cycleDecisionCycle, lastDecision.action().name(), lastDecision.rank(),
+                        Double.NaN, true, 0.0, true, reason, lastDecision.correlation(), lastDecision.planError(), lastDecision.stillError()));
+            }
+            planner.record(cycleDecisionCycle, action.type, action.perception.id, cycleLevels);
+            lastDecision = null;
+        }
+        if (sceneShadow != null && cycleLevels != null) {
+            batch.addAll(sceneShadow.predict(cycleDecisionCycle, emotional.getPerceptions(), cycleLevels,
+                    perception -> actionsForPerception(perception).stream().map(perceptionAction -> perceptionAction.type).toList()));
+            sceneShadow.record(cycleDecisionCycle, action.type, cycleLevels);
+        }
+        persist(batch.toArray(new PersistenceState[0]));
         cycleDecision = null;
         cycleExecuted = null;
         persistMemoryDecision();
+    }
+
+    /**
+     * Plan A.3 (JEPA transition log): this cycle's {@code decision_steps} row and one {@code decision_percepts} row per
+     * perception of the candidate set, appended to the decision's batch. The cycle is {@link #cycleDecisionCycle},
+     * which sendArbiterMessages sets this cycle; the flag requires the focus tracker, which is what runs it.
+     */
+    private void transitionRows(EmotionalStimulus emotional, Action action, List<PersistenceState> batch) {
+        long cycle = cycleDecisionCycle;
+        List<Perception> candidates = emotional.getPerceptions();
+        int executedRank = -1;   // the entry of the candidate set the executed act used (the same object, not an equal one)
+        for (int i = 0; i < candidates.size(); i++) {
+            if (candidates.get(i) == action.perception) { executedRank = i; break; }
+        }
+        batch.add(new DecisionStepState(id.key, cycle, action.type.name(),
+                action.getTarget() != null ? action.getTarget().name() : null,
+                action.perception.id, cycleLevels, focalDrive, executedRank));
+        for (int rank = 0; rank < candidates.size(); rank++) {
+            Perception candidate = candidates.get(rank);
+            WorldObjectType type = candidate.objectType.getOrElse(null);
+            // Contact as EngramKeyEncoder derives it: not the creature itself, and within the object's contact distance.
+            boolean contact = type != null && !(type instanceof Self) && candidate.distance <= contactDistance(type);
+            batch.add(new DecisionPerceptState(id.key, cycle, rank,
+                    candidate.id != null ? candidate.id.key : null, candidate.id != null ? candidate.id.sequential : null,
+                    type != null ? type.name() : null, candidate.distance, candidate.angle, contact,
+                    candidate.state != null ? candidate.state.name() : null));
+        }
     }
 
     /**
@@ -496,12 +651,12 @@ public class FullAppraisal extends CreatureComponent {
      */
     private void persistMemoryDecision() {
         if (memoryFilter == null) return;
-        memoryFilter.takeLastDecision().ifPresent(d -> persist(new MemoryDecisionState(
+        memoryFilter.takeLastDecision().ifPresent(decision -> persist(new MemoryDecisionState(
                 id.key, memoryDecisionSeq++, System.currentTimeMillis(),
                 memorySystem.currentDecisionCycle(),
-                d.engramWindow(), d.candidates(), d.objects(), d.scored(), d.returned(),
-                d.winningScore(), d.runnerUpScore(), d.decided(),
-                d.objectType(), d.target())));
+                decision.engramWindow(), decision.candidates(), decision.objects(), decision.scored(), decision.returned(),
+                decision.winningScore(), decision.runnerUpScore(), decision.decided(),
+                decision.objectType(), decision.target())));
     }
 
     private static final class SleepEpisode {
@@ -680,12 +835,12 @@ public class FullAppraisal extends CreatureComponent {
             actions.addAll(actionsForPerception(perception));
         }
         if (learningSettings.isOrexinEnabled() && orexinTonic >= Constants.OREXIN_SLEEP_GATE_THRESHOLD) {
-            actions.removeIf(a -> a.type == ActionType.SLEEP);
+            actions.removeIf(candidate -> candidate.type == ActionType.SLEEP);
         }
         return actions;
     }
 
-    private List<Action> actionsForPerception(Perception perception) {
+    public static List<Action> actionsForPerception(Perception perception) {
         if (!perception.objectType.isDefined()) {
             return Arrays.asList(
                 new Action(ActionType.SLEEP, perception),
@@ -722,7 +877,7 @@ public class FullAppraisal extends CreatureComponent {
         return Constants.DEFAULT_MOUTH_RADIUS + objectRadius;
     }
 
-    private List<Action> actionsAtDistance(Perception perception) {
+    public static List<Action> actionsAtDistance(Perception perception) {
         // WANDER is always available so an exploratory (bored-but-content) creature can leave a
         // perceived object and explore, rather than only staring at it (OBSERVE). Kept last so the
         // priority-first filters still see APPROACH first.
@@ -735,7 +890,7 @@ public class FullAppraisal extends CreatureComponent {
         );
     }
 
-    private List<Action> actionsAtContact(Perception perception, WorldObjectType type) {
+    public static List<Action> actionsAtContact(Perception perception, WorldObjectType type) {
         // Painful plants (no heal) trigger escape instead of rest.
         ActionType restOrEscape = (type instanceof PlantType && ((PlantType) type).healAmount == 0)
                 ? ActionType.ESCAPE : ActionType.SLEEP;
@@ -748,7 +903,7 @@ public class FullAppraisal extends CreatureComponent {
     }
 
     /** The paper's arbiter parameters with the configured theta (default 0.8, so every existing configuration is unchanged). */
-    private static Arbiter.Params withTheta(Arbiter.Params p, double theta) {
-        return new Arbiter.Params(theta, p.epsilon(), p.tau(), p.noveltyScale());
+    private static Arbiter.Params withThetaEpsilon(Arbiter.Params params, double theta, double epsilon) {
+        return new Arbiter.Params(theta, epsilon, params.tau(), params.noveltyScale());
     }
 }

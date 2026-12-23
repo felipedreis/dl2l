@@ -94,8 +94,8 @@ public class NeuromodulatorSystem extends CreatureComponent {
         creature.emotions().regulate(Constants.TEDIUM, rise);
     }
 
-    private static double clamp01(double v) {
-        return v < 0 ? 0 : (v > 1 ? 1 : v);
+    private static double clamp01(double value) {
+        return value < 0 ? 0 : (value > 1 ? 1 : value);
     }
 
     private void publishState() {
@@ -116,8 +116,8 @@ public class NeuromodulatorSystem extends CreatureComponent {
         return base + Constants.NEUROMODULATOR_CIRCADIAN_AMPLITUDE * Math.sin(circadianPhase);
     }
 
-    private static double clampFloor(double v) {
-        return Math.max(0.0, v);
+    private static double clampFloor(double value) {
+        return Math.max(0.0, value);
     }
 
     // Package-private accessors for unit tests (the production readout is the published message).

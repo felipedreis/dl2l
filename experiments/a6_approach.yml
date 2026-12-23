@@ -1,0 +1,15 @@
+# Approach-commitment collection run (docs/experiments/a6_approach_recipe.md, epic #139): a6_collect's three food densities with approach commitment,
+# 8 seeds each (20100-20107, disjoint from every earlier run), 30-minute cap. Run on CCAD:
+#   -e dl2l_image=ghcr.io/felipedreis/dl2l:preview-a6-planner   (or its sha- tag)
+name: a6_approach
+trials: 8
+seeds: [20100, 20101, 20102, 20103, 20104, 20105, 20106, 20107]
+conditions:
+- {key: dense,  simulation: simulations/a6_approach_dense.conf,  label: 'apples x1 (500) + commitment',   color: '#2a78d6'}
+- {key: mid,    simulation: simulations/a6_approach_mid.conf,    label: 'apples x0.5 (250) + commitment',  color: '#eda100'}
+- {key: sparse, simulation: simulations/a6_approach_sparse.conf, label: 'apples x0.25 (125) + commitment', color: '#eb6834'}
+image:
+  source: registry
+data_dir: ml/data_a6_approach
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_approach}

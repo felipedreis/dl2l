@@ -81,14 +81,19 @@ public class QuadTreeTest {
         assertTrue(quadTree.query(geometries.get(0).getBoundingBox()).isEmpty());
     }
 
+    /**
+     * Objects inside the creature's query box (see {@link #getCreatureGeometry()}: at (200, 200), gaze straight up, towards
+     * -y, opening 40, smell radius 50): two in the cone, two in the smell disk, one of them behind the creature. Issue
+     * #141: until then the box covered the half behind the gaze (y-up quadrants), and this list held objects behind it.
+     */
     private static List<ObjectGeometry> getObjectGeometries() {
         FruitType type = FruitType.RED_APPLE;
 
         List<ObjectGeometry> possibleCollisions = List.of(
-                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1000), new Point(150, 150), type)),
-                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1001), new Point(200, 300), type)),
-                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1002), new Point(100, 200), type)),
-                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1003), new Point(230, 300), type))
+                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1000), new Point(200, 70), type)),
+                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1001), new Point(215, 150), type)),
+                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1002), new Point(240, 200), type)),
+                new ObjectGeometry(new WorldObjectPositioningAttr(new SequentialId(1003), new Point(200, 240), type))
         );
         return possibleCollisions;
     }

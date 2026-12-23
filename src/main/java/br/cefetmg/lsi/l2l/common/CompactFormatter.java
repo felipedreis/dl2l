@@ -14,15 +14,15 @@ public class CompactFormatter extends Formatter {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
 
     @Override
-    public String format(LogRecord r) {
-        String ts = TS.format(Instant.ofEpochMilli(r.getMillis()));
+    public String format(LogRecord logRecord) {
+        String ts = TS.format(Instant.ofEpochMilli(logRecord.getMillis()));
 
-        String src = r.getSourceClassName();
+        String src = logRecord.getSourceClassName();
         if (src != null) {
             int dot = src.lastIndexOf('.');
             src = dot >= 0 ? src.substring(dot + 1) : src;
         } else {
-            src = r.getLoggerName();
+            src = logRecord.getLoggerName();
             if (src != null) {
                 int dot = src.lastIndexOf('.');
                 src = dot >= 0 ? src.substring(dot + 1) : src;
@@ -30,18 +30,18 @@ public class CompactFormatter extends Formatter {
                 src = "?";
             }
         }
-        String method = r.getSourceMethodName() != null ? r.getSourceMethodName() : "";
+        String method = logRecord.getSourceMethodName() != null ? logRecord.getSourceMethodName() : "";
 
         StringBuilder sb = new StringBuilder(128);
         sb.append(ts)
           .append(" [").append(src).append('.').append(method).append(']')
-          .append(' ').append(r.getLevel().getName())
-          .append(' ').append(formatMessage(r))
+          .append(' ').append(logRecord.getLevel().getName())
+          .append(' ').append(formatMessage(logRecord))
           .append('\n');
 
-        if (r.getThrown() != null) {
+        if (logRecord.getThrown() != null) {
             StringWriter sw = new StringWriter();
-            r.getThrown().printStackTrace(new PrintWriter(sw));
+            logRecord.getThrown().printStackTrace(new PrintWriter(sw));
             sb.append(sw);
         }
 

@@ -18,8 +18,8 @@ public class OperantUpdateState implements PersistenceState {
     private String objectType;
     private String action;
     private double sample;
-    private double n;
-    private double q;
+    private double count;
+    private double value;
     private double se;
     private double sigma;
     /** The cell's estimate just before the update (what it predicted for this sample); NaN / null when not reported or abstaining. */
@@ -31,18 +31,18 @@ public class OperantUpdateState implements PersistenceState {
 
     /** With the cell's estimate just before the update, so calibration needs no reconstruction of the drift. */
     public OperantUpdateState(long creatureKey, long seq, long timeMs, long cycle, String objectType,
-                              String action, double sample, double n, double q, double se, double sigma,
+                              String action, double sample, double count, double value, double se, double sigma,
                               br.cefetmg.lsi.l2l.creature.arbiter.Estimate prior) {
-        this(creatureKey, seq, timeMs, cycle, objectType, action, sample, n, q, se, sigma);
+        this(creatureKey, seq, timeMs, cycle, objectType, action, sample, count, value, se, sigma);
         if (prior != null) {
             this.basisPrior = prior.basis().name();
-            this.qPrior = prior.q();
+            this.qPrior = prior.qValue();
             this.sePrior = Double.isFinite(prior.se()) ? prior.se() : Double.NaN;
         }
     }
 
     public OperantUpdateState(long creatureKey, long seq, long timeMs, long cycle, String objectType,
-                              String action, double sample, double n, double q, double se, double sigma) {
+                              String action, double sample, double count, double value, double se, double sigma) {
         this.creatureKey = creatureKey;
         this.seq = seq;
         this.timeMs = timeMs;
@@ -50,8 +50,8 @@ public class OperantUpdateState implements PersistenceState {
         this.objectType = objectType;
         this.action = action;
         this.sample = sample;
-        this.n = n;
-        this.q = q;
+        this.count = count;
+        this.value = value;
         this.se = se;
         this.sigma = sigma;
     }
@@ -64,8 +64,8 @@ public class OperantUpdateState implements PersistenceState {
     public String getObjectType() { return objectType; }
     public String getAction() { return action; }
     public double getSample() { return sample; }
-    public double getN() { return n; }
-    public double getQ() { return q; }
+    public double getN() { return count; }
+    public double getQ() { return value; }
     public double getSe() { return se; }
     public double getSigma() { return sigma; }
     public double getQPrior() { return qPrior; }

@@ -361,16 +361,16 @@ public final class TableSchemas {
                         col("action", ColType.STRING, EpisodeReturnState::getAction),
                         col("object_type", ColType.STRING, EpisodeReturnState::getObjectType),
                         col("distance", ColType.DOUBLE, EpisodeReturnState::getDistance),
-                        col("h_hunger", ColType.DOUBLE, (EpisodeReturnState e) -> e.getH(0)),
-                        col("h_sleep", ColType.DOUBLE, (EpisodeReturnState e) -> e.getH(1)),
-                        col("h_pain", ColType.DOUBLE, (EpisodeReturnState e) -> e.getH(2)),
-                        col("h_tedium", ColType.DOUBLE, (EpisodeReturnState e) -> e.getH(3)),
-                        col("g_hunger", ColType.DOUBLE, (EpisodeReturnState e) -> e.getG(0)),
-                        col("g_sleep", ColType.DOUBLE, (EpisodeReturnState e) -> e.getG(1)),
-                        col("g_pain", ColType.DOUBLE, (EpisodeReturnState e) -> e.getG(2)),
-                        col("g_tedium", ColType.DOUBLE, (EpisodeReturnState e) -> e.getG(3)),
-                        col("bootstrap", ColType.DOUBLE, (EpisodeReturnState e) ->
-                                Double.isNaN(e.getBootstrap()) ? null : e.getBootstrap()),
+                        col("h_hunger", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getH(0)),
+                        col("h_sleep", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getH(1)),
+                        col("h_pain", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getH(2)),
+                        col("h_tedium", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getH(3)),
+                        col("g_hunger", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getG(0)),
+                        col("g_sleep", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getG(1)),
+                        col("g_pain", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getG(2)),
+                        col("g_tedium", ColType.DOUBLE, (EpisodeReturnState episodeReturn) -> episodeReturn.getG(3)),
+                        col("bootstrap", ColType.DOUBLE, (EpisodeReturnState episodeReturn) ->
+                                Double.isNaN(episodeReturn.getBootstrap()) ? null : episodeReturn.getBootstrap()),
                         col("value", ColType.DOUBLE, EpisodeReturnState::getValue)))));
 
                 all.add(table("run_info", RunInfoState.class, RunInfoState::getId, List.of(
@@ -400,24 +400,30 @@ public final class TableSchemas {
                                 col("n_tied_at_max", ColType.INT32, ArbitrationDecisionState::getNTiedAtMax),
                                 col("chosen_action", ColType.STRING, ArbitrationDecisionState::getChosenAction),
                                 col("chosen_object_type", ColType.STRING, ArbitrationDecisionState::getChosenObjectType),
-                                col("chosen_q", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getChosenQ())),
-                                col("chosen_se", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getChosenSe())),
-                                col("chosen_sigma", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getChosenSigma())),
-                                col("best_q", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getBestQ())),
-                                col("best_se", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getBestSe())),
-                                col("best_sigma", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getBestSigma())),
-                                col("runnerup_q", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getRunnerUpQ())),
-                                col("runnerup_se", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getRunnerUpSe())),
-                                col("runnerup_sigma", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getRunnerUpSigma())),
+                                col("chosen_q", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getChosenQ())),
+                                col("chosen_se", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getChosenSe())),
+                                col("chosen_sigma", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getChosenSigma())),
+                                col("best_q", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getBestQ())),
+                                col("best_se", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getBestSe())),
+                                col("best_sigma", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getBestSigma())),
+                                col("runnerup_q", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getRunnerUpQ())),
+                                col("runnerup_se", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getRunnerUpSe())),
+                                col("runnerup_sigma", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getRunnerUpSigma())),
                                 col("executed_action", ColType.STRING, ArbitrationDecisionState::getExecutedAction),
                                 col("executed_object_type", ColType.STRING, ArbitrationDecisionState::getExecutedObjectType),
                                 col("executed_source", ColType.STRING, ArbitrationDecisionState::getExecutedSource),
-                                col("executed_q", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getExecutedQ())),
-                                col("executed_se", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getExecutedSe())),
-                                col("executed_sigma", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getExecutedSigma()))),
+                                col("executed_q", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getExecutedQ())),
+                                col("executed_se", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getExecutedSe())),
+                                col("executed_sigma", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getExecutedSigma()))),
                         controllerColumns(),
                         List.<Column<ArbitrationDecisionState>>of(
-                                col("novelty_bonus", ColType.DOUBLE, ArbitrationDecisionState::getNoveltyBonus)))));
+                                col("novelty_bonus", ColType.DOUBLE, ArbitrationDecisionState::getNoveltyBonus),
+                                // Plan A.3: the drive levels at decision time and the executed target, for replay.
+                                col("h_hunger", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getH(0))),
+                                col("h_sleep", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getH(1))),
+                                col("h_pain", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getH(2))),
+                                col("h_tedium", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getH(3))),
+                                col("executed_target_key", ColType.INT64, ArbitrationDecisionState::getExecutedTargetKey)))));
 
         // Operant table (A2): one row per update of a (object type, action) cell.
         all.add(table("operant_update_state", OperantUpdateState.class, OperantUpdateState::getId, List.of(
@@ -432,8 +438,8 @@ public final class TableSchemas {
                 col("q", ColType.DOUBLE, OperantUpdateState::getQ),
                 col("se", ColType.DOUBLE, OperantUpdateState::getSe),
                 col("sigma", ColType.DOUBLE, OperantUpdateState::getSigma),
-                col("q_prior", ColType.DOUBLE, (OperantUpdateState s) -> nanToNull(s.getQPrior())),
-                col("se_prior", ColType.DOUBLE, (OperantUpdateState s) -> nanToNull(s.getSePrior())),
+                col("q_prior", ColType.DOUBLE, (OperantUpdateState update) -> nanToNull(update.getQPrior())),
+                col("se_prior", ColType.DOUBLE, (OperantUpdateState update) -> nanToNull(update.getSePrior())),
                 col("basis_prior", ColType.STRING, OperantUpdateState::getBasisPrior))));
 
         // Issue #111: one row per episodic engram, written when its episode closes (A3/A5). The key k is
@@ -449,22 +455,104 @@ public final class TableSchemas {
                 col("steps_to_outcome", ColType.INT64, EpisodicEngramState::getStepsToOutcome),
                 col("action", ColType.STRING, EpisodicEngramState::getAction),
                 col("object_type", ColType.STRING, EpisodicEngramState::getObjectType),
-                col("h_hunger", ColType.DOUBLE, (EpisodicEngramState e) -> e.getH(0)),
-                col("h_sleep", ColType.DOUBLE, (EpisodicEngramState e) -> e.getH(1)),
-                col("h_pain", ColType.DOUBLE, (EpisodicEngramState e) -> e.getH(2)),
-                col("h_tedium", ColType.DOUBLE, (EpisodicEngramState e) -> e.getH(3)),
-                col("g_hunger", ColType.DOUBLE, (EpisodicEngramState e) -> e.getG(0)),
-                col("g_sleep", ColType.DOUBLE, (EpisodicEngramState e) -> e.getG(1)),
-                col("g_pain", ColType.DOUBLE, (EpisodicEngramState e) -> e.getG(2)),
-                col("g_tedium", ColType.DOUBLE, (EpisodicEngramState e) -> e.getG(3)),
+                col("h_hunger", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getH(0)),
+                col("h_sleep", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getH(1)),
+                col("h_pain", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getH(2)),
+                col("h_tedium", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getH(3)),
+                col("g_hunger", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getG(0)),
+                col("g_sleep", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getG(1)),
+                col("g_pain", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getG(2)),
+                col("g_tedium", ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getG(3)),
                 col("bootstrap_term", ColType.DOUBLE, EpisodicEngramState::getBootstrapTerm));
         List<Column<EpisodicEngramState>> engramKey = new ArrayList<>();
         for (int i = 0; i < EngramKeyEncoder.KEY_DIM; i++) {
             final int at = i;
-            engramKey.add(col(String.format("k_%02d", i), ColType.DOUBLE, (EpisodicEngramState e) -> e.getK(at)));
+            engramKey.add(col(String.format("k_%02d", i), ColType.DOUBLE, (EpisodicEngramState engram) -> engram.getK(at)));
         }
         all.add(table("episodic_engram", EpisodicEngramState.class, EpisodicEngramState::getId,
                 concat(engramBase, engramKey)));
+
+        // Plan A.3 (JEPA transition log): written only with transitionLoggingEnabled, so absent from flag-off dumps.
+        all.add(table("decision_steps", DecisionStepState.class, DecisionStepState::getId, List.of(
+                col("creature_key", ColType.INT64, DecisionStepState::getCreatureKey),
+                col("cycle", ColType.INT64, DecisionStepState::getCycle),
+                col("action", ColType.STRING, DecisionStepState::getAction),
+                col("object_type", ColType.STRING, DecisionStepState::getObjectType),
+                col("target_key", ColType.INT64, DecisionStepState::getTargetKey),
+                col("target_sequential", ColType.INT64, DecisionStepState::getTargetSequential),
+                col("h_hunger", ColType.DOUBLE, (DecisionStepState step) -> step.getH(0)),
+                col("h_sleep", ColType.DOUBLE, (DecisionStepState step) -> step.getH(1)),
+                col("h_pain", ColType.DOUBLE, (DecisionStepState step) -> step.getH(2)),
+                col("h_tedium", ColType.DOUBLE, (DecisionStepState step) -> step.getH(3)),
+                col("focal_drive", ColType.STRING, DecisionStepState::getFocalDrive),
+                col("target_rank", ColType.INT32, DecisionStepState::getTargetRank))));
+
+        all.add(table("cycle_outcomes", CycleOutcomeState.class, CycleOutcomeState::getId, List.of(
+                col("creature_key", ColType.INT64, CycleOutcomeState::getCreatureKey),
+                col("cycle", ColType.INT64, CycleOutcomeState::getCycle),
+                col("d_hunger", ColType.DOUBLE, (CycleOutcomeState outcome) -> outcome.getD(0)),
+                col("d_sleep", ColType.DOUBLE, (CycleOutcomeState outcome) -> outcome.getD(1)),
+                col("d_pain", ColType.DOUBLE, (CycleOutcomeState outcome) -> outcome.getD(2)),
+                col("d_tedium", ColType.DOUBLE, (CycleOutcomeState outcome) -> outcome.getD(3)))));
+
+        all.add(table("decision_percepts", DecisionPerceptState.class, DecisionPerceptState::getId, List.of(
+                col("creature_key", ColType.INT64, DecisionPerceptState::getCreatureKey),
+                col("cycle", ColType.INT64, DecisionPerceptState::getCycle),
+                col("rank", ColType.INT32, DecisionPerceptState::getRank),
+                col("object_key", ColType.INT64, DecisionPerceptState::getObjectKey),
+                col("object_sequential", ColType.INT64, DecisionPerceptState::getObjectSequential),
+                col("object_type", ColType.STRING, DecisionPerceptState::getObjectType),
+                col("distance", ColType.DOUBLE, DecisionPerceptState::getDistance),
+                col("angle", ColType.DOUBLE, DecisionPerceptState::getAngle),
+                col("contact", ColType.BOOLEAN, DecisionPerceptState::isContact),
+                col("sense", ColType.STRING, DecisionPerceptState::getSense))));
+
+        all.add(table("scene_predictions", ScenePredictionState.class, ScenePredictionState::getId, List.of(
+                col("creature_key", ColType.INT64, ScenePredictionState::getCreatureKey),
+                col("cycle", ColType.INT64, ScenePredictionState::getCycle),
+                col("model", ColType.STRING, ScenePredictionState::getModel),
+                col("action", ColType.STRING, ScenePredictionState::getAction),
+                col("target_rank", ColType.INT32, ScenePredictionState::getTargetRank),
+                col("p_present", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(0)),
+                col("d_dist", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(1)),
+                col("d_sin", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(2)),
+                col("d_cos", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(3)),
+                col("p_contact", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(4)),
+                col("d_hunger", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(5)),
+                col("d_sleep", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(6)),
+                col("d_pain", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(7)),
+                col("d_tedium", ColType.DOUBLE, (ScenePredictionState prediction) -> prediction.getV(8)))));
+
+        all.add(table("planner_values", PlannerValueState.class, PlannerValueState::getId, List.of(
+                col("creature_key", ColType.INT64, PlannerValueState::getCreatureKey),
+                col("cycle", ColType.INT64, PlannerValueState::getCycle),
+                col("action", ColType.STRING, PlannerValueState::getAction),
+                col("target_rank", ColType.INT32, PlannerValueState::getTargetRank),
+                col("q", ColType.DOUBLE, PlannerValueState::getQ),
+                col("chosen", ColType.BOOLEAN, PlannerValueState::isChosen),
+                col("plan_ms", ColType.DOUBLE, PlannerValueState::getPlanMs),
+                col("cached", ColType.BOOLEAN, PlannerValueState::isCached),
+                col("reason", ColType.STRING, PlannerValueState::getReason),
+                col("corr", ColType.DOUBLE, PlannerValueState::getCorr),
+                col("e_plan", ColType.DOUBLE, PlannerValueState::getEPlan),
+                col("e_still", ColType.DOUBLE, PlannerValueState::getEStill))));
+
+        // Issue #141 debugging log: one row per collision-detector query (one per tick), transitionLoggingEnabled only.
+        all.add(table("perception_queries", PerceptionQueryState.class, PerceptionQueryState::getId, List.of(
+                col("creature_key", ColType.INT64, PerceptionQueryState::getCreatureKey),
+                col("received_at", ColType.INT64, PerceptionQueryState::getReceivedAt),
+                col("query_tick", ColType.INT64, PerceptionQueryState::getQueryTick),
+                col("decision_cycle", ColType.INT64, PerceptionQueryState::getDecisionCycle),
+                col("x", ColType.DOUBLE, PerceptionQueryState::getPositionX),
+                col("y", ColType.DOUBLE, PerceptionQueryState::getPositionY),
+                col("gaze_degrees", ColType.DOUBLE, PerceptionQueryState::getGazeDegrees),
+                col("opening", ColType.DOUBLE, PerceptionQueryState::getOpening),
+                col("eye_open", ColType.BOOLEAN, PerceptionQueryState::isEyeOpen),
+                col("olfactory_radius", ColType.DOUBLE, PerceptionQueryState::getOlfactoryRadius),
+                col("reported_seen", ColType.STRING, PerceptionQueryState::getReportedSeen),
+                col("reported_smelt", ColType.STRING, PerceptionQueryState::getReportedSmelt),
+                col("body_in_cone", ColType.STRING, PerceptionQueryState::getBodyInCone),
+                col("body_in_smell_disk", ColType.STRING, PerceptionQueryState::getBodyInSmellDisk))));
 
         return List.copyOf(all);
     }
@@ -474,18 +562,18 @@ public final class TableSchemas {
         List<Column<ArbitrationDecisionState>> cols = new ArrayList<>();
         for (Arbiter.ControllerType c : Arbiter.ControllerType.values()) {
             String name = c.name().toLowerCase(Locale.ROOT);
-            cols.add(col(name + "_conf", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getConf(c))));
-            cols.add(col(name + "_q", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getControllerQ(c))));
-            cols.add(col(name + "_se", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getControllerSe(c))));
-            cols.add(col(name + "_sigma", ColType.DOUBLE, (ArbitrationDecisionState s) -> nanToNull(s.getControllerSigma(c))));
-            cols.add(col(name + "_basis", ColType.STRING, (ArbitrationDecisionState s) -> s.getControllerBasis(c)));
+            cols.add(col(name + "_conf", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getConf(c))));
+            cols.add(col(name + "_q", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getControllerQ(c))));
+            cols.add(col(name + "_se", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getControllerSe(c))));
+            cols.add(col(name + "_sigma", ColType.DOUBLE, (ArbitrationDecisionState decision) -> nanToNull(decision.getControllerSigma(c))));
+            cols.add(col(name + "_basis", ColType.STRING, (ArbitrationDecisionState decision) -> decision.getControllerBasis(c)));
         }
         return cols;
     }
 
     /** {@code NaN} is the in-memory "absent" of a double; the table stores it as a null (Arrow validity bit). */
-    private static Object nanToNull(double v) {
-        return Double.isFinite(v) ? v : null;
+    private static Object nanToNull(double value) {
+        return Double.isFinite(value) ? value : null;
     }
 
     @SafeVarargs

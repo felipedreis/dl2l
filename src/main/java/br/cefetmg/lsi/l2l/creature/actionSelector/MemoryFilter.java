@@ -126,7 +126,7 @@ public class MemoryFilter implements ActionFilter {
         // is reproducible from a seeded Random regardless of hash order.
         Map<WorldObjectType, List<Action>> byObject = new LinkedHashMap<>();
         for (Action a : actions) {
-            byObject.computeIfAbsent(a.perception.objectType.getOrElse(null), k -> new ArrayList<>())
+            byObject.computeIfAbsent(a.perception.objectType.getOrElse(null), objectType -> new ArrayList<>())
                     .add(a);
         }
 
@@ -146,17 +146,17 @@ public class MemoryFilter implements ActionFilter {
         Map<WorldObjectType, Double> weights = new LinkedHashMap<>();
         double totalWeight = 0.0;
         for (WorldObjectType t : byObject.keySet()) {
-            Double s = scores.get(t);
-            double w;
-            if (s == null) {
-                w = prior;                                      // unexplored
-            } else if (s > 0) {
-                w = s;                                          // proportional to remembered value
+            Double score = scores.get(t);
+            double weight;
+            if (score == null) {
+                weight = prior;                                      // unexplored
+            } else if (score > 0) {
+                weight = score;                                          // proportional to remembered value
             } else {
-                w = Constants.MEMORY_NEGATIVE_FLOOR * prior;    // remembered as harmful
+                weight = Constants.MEMORY_NEGATIVE_FLOOR * prior;    // remembered as harmful
             }
-            weights.put(t, w);
-            totalWeight += w;
+            weights.put(t, weight);
+            totalWeight += weight;
         }
 
         // Gate 4 — nothing positive is known and there is no novelty to be drawn to
@@ -188,12 +188,12 @@ public class MemoryFilter implements ActionFilter {
         Map<WorldObjectType, double[]> totals = new HashMap<>();   // type -> {sum, count}
         for (Engram e : engrams) {
             WorldObjectType objType = e.perception().objectType.getOrElse(null);
-            double[] acc = totals.computeIfAbsent(objType, k -> new double[2]);
+            double[] acc = totals.computeIfAbsent(objType, objectType -> new double[2]);
             acc[0] += -e.emotionDelta() * e.eligibility();
             acc[1] += 1;
         }
         Map<WorldObjectType, Double> scores = new HashMap<>();
-        totals.forEach((t, acc) -> scores.put(t, acc[0] / acc[1]));
+        totals.forEach((type, acc) -> scores.put(type, acc[0] / acc[1]));
         return scores;
     }
 
@@ -217,11 +217,11 @@ public class MemoryFilter implements ActionFilter {
         double magnitudeSum = 0.0;
         int scoredCount = 0;
         for (WorldObjectType t : candidates) {
-            Double s = scores.get(t);
-            if (s == null) continue;
+            Double score = scores.get(t);
+            if (score == null) continue;
             scoredCount++;
-            magnitudeSum += Math.abs(s);
-            if (s > 0) { positiveSum += s; positiveCount++; }
+            magnitudeSum += Math.abs(score);
+            if (score > 0) { positiveSum += score; positiveCount++; }
         }
         double base;
         if (positiveCount > 0)   base = positiveSum / positiveCount;
@@ -231,19 +231,19 @@ public class MemoryFilter implements ActionFilter {
     }
 
     private WorldObjectType sample(Map<WorldObjectType, Double> weights, double totalWeight) {
-        double r = random.nextDouble() * totalWeight;
+        double remaining = random.nextDouble() * totalWeight;
         WorldObjectType last = null;
         for (Map.Entry<WorldObjectType, Double> e : weights.entrySet()) {
             last = e.getKey();
-            r -= e.getValue();
-            if (r <= 0) return last;
+            remaining -= e.getValue();
+            if (remaining <= 0) return last;
         }
         return last;   // floating-point residue only
     }
 
-    private static double scoreOrNaN(Map<WorldObjectType, Double> scores, WorldObjectType t) {
-        Double s = scores.get(t);
-        return s == null ? Double.NaN : s;
+    private static double scoreOrNaN(Map<WorldObjectType, Double> scores, WorldObjectType type) {
+        Double score = scores.get(type);
+        return score == null ? Double.NaN : score;
     }
 
     /** Best score among the candidate objects that were not chosen; NaN if none of them is known. */
@@ -253,8 +253,8 @@ public class MemoryFilter implements ActionFilter {
         double best = Double.NaN;
         for (WorldObjectType t : candidates) {
             if (t == chosen) continue;
-            Double s = scores.get(t);
-            if (s != null && (Double.isNaN(best) || s > best)) best = s;
+            Double score = scores.get(t);
+            if (score != null && (Double.isNaN(best) || score > best)) best = score;
         }
         return best;
     }
@@ -295,9 +295,9 @@ public class MemoryFilter implements ActionFilter {
      * ({@code FilterBasedActionSelector.selectOne} stops early once a filter narrows to one candidate).
      */
     public Optional<Decision> takeLastDecision() {
-        Decision d = lastDecision;
+        Decision decision = lastDecision;
         lastDecision = null;
-        return Optional.ofNullable(d);
+        return Optional.ofNullable(decision);
     }
 
     @Override

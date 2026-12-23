@@ -139,14 +139,14 @@ public class Valuation extends CreatureComponent {
     private void onEpisodeMessage(Object message) {
         try {
             switch (message) {
-                case ClosedEpisodes c -> valuateEpisodes(c.steps());
+                case ClosedEpisodes closed -> valuateEpisodes(closed.steps());
                 case CreatureDied died when learningSettings.isFocalDriveEnabled() ->
                         valuateEpisodes(memorySystem.closeOnDeath(died.cycle(), died.lethalDeviation()));
                 default -> {
                 }
             }
-        } catch (RuntimeException e) {
-            logger.log(Level.WARNING, "Valuation[" + id + "]: episode valuation failed for " + message, e);
+        } catch (RuntimeException exception) {
+            logger.log(Level.WARNING, "Valuation[" + id + "]: episode valuation failed for " + message, exception);
         }
     }
 
@@ -201,12 +201,12 @@ public class Valuation extends CreatureComponent {
                 ? -evaluation.arousalVariation
                 : (evaluation.arousalVariation < 0 ? 1.0 : -1.0);
         try {
-            OperantUpdate u = operantStore.record(evaluation.type, evaluation.executedAction, sample);
+            OperantUpdate update = operantStore.record(evaluation.type, evaluation.executedAction, sample);
             persist(new OperantUpdateState(id.key, operantUpdateSeq++, System.currentTimeMillis(),
                     memorySystem.currentDecisionCycle(), evaluation.type.name(), evaluation.executedAction.name(),
-                    sample, u.n(), u.estimate().q(), u.estimate().se(), u.estimate().sigma(), u.prior()));
-        } catch (RuntimeException e) {
-            logger.log(Level.WARNING, "Valuation[" + id + "]: operant update failed for " + evaluation, e);
+                    sample, update.count(), update.estimate().qValue(), update.estimate().se(), update.estimate().sigma(), update.prior()));
+        } catch (RuntimeException exception) {
+            logger.log(Level.WARNING, "Valuation[" + id + "]: operant update failed for " + evaluation, exception);
         }
     }
 
@@ -300,16 +300,16 @@ public class Valuation extends CreatureComponent {
         long now = System.currentTimeMillis();
         PersistenceState[] rows = new PersistenceState[steps.size()];
         for (int i = 0; i < rows.length; i++) {
-            ClosedStep s = steps.get(i);
-            double[] h = s.h();
-            double[] g = s.g();
-            Perception perception = s.action().perception;
+            ClosedStep step = steps.get(i);
+            double[] driveLevels = step.driveLevels();
+            double[] driveReturns = step.driveReturns();
+            Perception perception = step.action().perception;
             WorldObjectType target = perception != null ? perception.objectType.getOrElse(null) : null;
-            rows[i] = new EpisodeReturnState(id.key, episodeReturnSeq++, now, s.episodeId(), s.drive(),
-                    s.closeType().name(), s.cycle(), s.closeCycle() - s.cycle(),
-                    s.action().type.name(),
+            rows[i] = new EpisodeReturnState(id.key, episodeReturnSeq++, now, step.episodeId(), step.drive(),
+                    step.closeType().name(), step.cycle(), step.closeCycle() - step.cycle(),
+                    step.action().type.name(),
                     target != null ? target.name() : null,
-                    perception != null ? perception.distance : Double.NaN, h, g, s.bootstrap(), s.value());
+                    perception != null ? perception.distance : Double.NaN, driveLevels, driveReturns, step.bootstrap(), step.value());
         }
         persist(rows);
     }

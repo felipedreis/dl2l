@@ -39,7 +39,7 @@ public final class ArrowTestReader {
             while (reader.loadNextBatch()) {
                 VectorSchemaRoot root = reader.getVectorSchemaRoot();
                 for (var vector : root.getFieldVectors()) {
-                    List<Object> values = columns.computeIfAbsent(vector.getField().getName(), k -> new ArrayList<>());
+                    List<Object> values = columns.computeIfAbsent(vector.getField().getName(), column -> new ArrayList<>());
                     for (int i = 0; i < root.getRowCount(); i++) {
                         values.add(vector.isNull(i) ? null : readValue(vector, i));
                     }
@@ -49,12 +49,12 @@ public final class ArrowTestReader {
         return columns;
     }
 
-    public static Object readValue(org.apache.arrow.vector.FieldVector vector, int i) {
-        if (vector instanceof VarCharVector v) return new String(v.get(i), StandardCharsets.UTF_8);
-        if (vector instanceof BigIntVector v) return v.get(i);
-        if (vector instanceof org.apache.arrow.vector.IntVector v) return v.get(i);
-        if (vector instanceof org.apache.arrow.vector.Float8Vector v) return v.get(i);
-        if (vector instanceof BitVector v) return v.get(i) != 0;
+    public static Object readValue(org.apache.arrow.vector.FieldVector vector, int row) {
+        if (vector instanceof VarCharVector varCharVector) return new String(varCharVector.get(row), StandardCharsets.UTF_8);
+        if (vector instanceof BigIntVector bigIntVector) return bigIntVector.get(row);
+        if (vector instanceof org.apache.arrow.vector.IntVector intVector) return intVector.get(row);
+        if (vector instanceof org.apache.arrow.vector.Float8Vector float8Vector) return float8Vector.get(row);
+        if (vector instanceof BitVector bitVector) return bitVector.get(row) != 0;
         throw new AssertionError("unhandled vector type: " + vector.getClass());
     }
 

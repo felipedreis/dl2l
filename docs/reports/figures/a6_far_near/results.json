@@ -1,0 +1,38 @@
+{
+ "pairs": 20000,
+ "model_ties": 0.0181,
+ "kinds": {
+  "all pairs": {
+   "n": 20000,
+   "model": 0.8259,
+   "nearer": 0.8289,
+   "type_first": 0.68205,
+   "hand": 0.79615
+  },
+  "same type, different distance (gap > 10)": {
+   "n": 6908,
+   "model": 0.9186450492182976,
+   "nearer": 0.9332657788071801,
+   "type_first": 0.9332657788071801,
+   "hand": 0.9332657788071801
+  },
+  "different type, the more nutritious one is nearer": {
+   "n": 4830,
+   "model": 0.8407867494824016,
+   "nearer": 0.8451345755693582,
+   "type_first": 0.8451345755693582,
+   "hand": 0.8451345755693582
+  },
+  "different type, the more nutritious one is farther": {
+   "n": 6281,
+   "model": 0.7509950644801783,
+   "nearer": 0.7338003502626971,
+   "type_first": 0.266199649737303,
+   "hand": 0.6295175927400095
+  }
+ },
+ "median_k": {
+  "near": 6.0,
+  "far": 13.0
+ }
+}

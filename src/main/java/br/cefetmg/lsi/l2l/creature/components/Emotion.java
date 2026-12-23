@@ -40,11 +40,11 @@ public class Emotion implements Serializable{
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Emotion)) return false;
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof Emotion)) return false;
 
-        Emotion emotion = (Emotion) o;
+        Emotion emotion = (Emotion) other;
 
         return name != null ? name.equals(emotion.name) : emotion.name == null;
 

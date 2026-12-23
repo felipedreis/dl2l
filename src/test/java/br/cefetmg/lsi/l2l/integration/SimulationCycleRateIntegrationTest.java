@@ -42,13 +42,13 @@ class SimulationCycleRateIntegrationTest {
         // measured 259-298 Hz against a nominal 30 (issue #85, p84 data) while an empty one
         // would fall back to the bare heartbeat. Now one local clock drives both.
         double denseHz;
-        try (SimulationIntegrationHarness h = SimulationIntegrationHarness.boot(DENSE_WORLD, "", denseDir)) {
-            denseHz = h.measureCycleRateHz(MEASURE_WINDOW);
+        try (SimulationIntegrationHarness harness = SimulationIntegrationHarness.boot(DENSE_WORLD, "", denseDir)) {
+            denseHz = harness.measureCycleRateHz(MEASURE_WINDOW);
         }
 
         double emptyHz;
-        try (SimulationIntegrationHarness h = SimulationIntegrationHarness.boot(EMPTY_WORLD, "", emptyDir)) {
-            emptyHz = h.measureCycleRateHz(MEASURE_WINDOW);
+        try (SimulationIntegrationHarness harness = SimulationIntegrationHarness.boot(EMPTY_WORLD, "", emptyDir)) {
+            emptyHz = harness.measureCycleRateHz(MEASURE_WINDOW);
         }
 
         assertAtTickRate(denseHz, "world with objects in sensory range");
@@ -69,10 +69,10 @@ class SimulationCycleRateIntegrationTest {
         // stays local. Stopping the detector removes all perception; if it were also the
         // cycle driver - as the issue's proposed fix would have made it - the creature would
         // silently stop cognizing, metabolizing and dying.
-        try (SimulationIntegrationHarness h = SimulationIntegrationHarness.boot(DENSE_WORLD, "", dir)) {
-            double withDetector = h.measureCycleRateHz(MEASURE_WINDOW);
-            h.stopActor("collisionDetector");
-            double withoutDetector = h.measureCycleRateHz(MEASURE_WINDOW);
+        try (SimulationIntegrationHarness harness = SimulationIntegrationHarness.boot(DENSE_WORLD, "", dir)) {
+            double withDetector = harness.measureCycleRateHz(MEASURE_WINDOW);
+            harness.stopActor("collisionDetector");
+            double withoutDetector = harness.measureCycleRateHz(MEASURE_WINDOW);
 
             assertAtTickRate(withoutDetector, "collision detector stopped");
             assertEquals(1.0, withoutDetector / withDetector, 0.5,
@@ -87,10 +87,10 @@ class SimulationCycleRateIntegrationTest {
         // build and same window really can produce the runaway rate - and it guards the
         // tickGatedCognition switch that the p85 experiment's baseline arm depends on. A
         // silently-broken switch would make that arm measure the fix against itself.
-        try (SimulationIntegrationHarness h = SimulationIntegrationHarness.boot(
+        try (SimulationIntegrationHarness harness = SimulationIntegrationHarness.boot(
                 DENSE_WORLD, "simulation.learningSettings.tickGatedCognition = false", dir)) {
 
-            double hz = h.measureCycleRateHz(MEASURE_WINDOW);
+            double hz = harness.measureCycleRateHz(MEASURE_WINDOW);
 
             assertTrue(hz > Constants.TARGET_CYCLE_HZ * 2.0,
                     "with tick-gating off the cycle rate should run well above the pacemaker "

@@ -62,16 +62,16 @@ class ValuationEpisodeTest {
     private interface Call extends Consumer<MemorySystem> {
     }
 
-    private static Call focus(FocusEvent e) {
-        return m -> m.recordFocusEvents(List.of(e));
+    private static Call focus(FocusEvent event) {
+        return memorySystem -> memorySystem.recordFocusEvents(List.of(event));
     }
 
-    private static Call decision(int cycle, Action a, double[] h, String focal) {
-        return m -> m.recordDecision(new DecisionRecord(cycle, a, h, focal, Double.NaN));
+    private static Call decision(int cycle, Action action, double[] driveLevels, String focal) {
+        return memorySystem -> memorySystem.recordDecision(new DecisionRecord(cycle, action, driveLevels, focal, Double.NaN));
     }
 
-    private static Call outcome(double[] k) {
-        return m -> m.recordOutcome(k);
+    private static Call outcome(double[] outcome) {
+        return memorySystem -> memorySystem.recordOutcome(outcome);
     }
 
     private static List<Call> inOrder() {
@@ -87,36 +87,36 @@ class ValuationEpisodeTest {
 
     /** The outcome overtakes nothing but arrives after the close event. */
     private static List<Call> outcomeAfterClose() {
-        List<Call> m = new ArrayList<>(inOrder());
-        Call k = m.remove(3);
-        m.add(4, k);
-        return m;
+        List<Call> calls = new ArrayList<>(inOrder());
+        Call outcomeCall = calls.remove(3);
+        calls.add(4, outcomeCall);
+        return calls;
     }
 
     /** The outcome arrives after the decision that carries the close, but before the settling one. */
     private static List<Call> outcomeAfterCloseDecision() {
-        List<Call> m = new ArrayList<>(inOrder());
-        Call k = m.remove(3);
-        m.add(5, k);
-        return m;
+        List<Call> calls = new ArrayList<>(inOrder());
+        Call outcomeCall = calls.remove(3);
+        calls.add(5, outcomeCall);
+        return calls;
     }
 
     /** Runs {@code messages} through a fresh creature's Valuation, with the decision cycle held at 2. */
     private static TestingHarness drained(List<Call> messages) {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings()).build();
-        h.creature().memory().tickDecisionCycle();
-        h.creature().memory().tickDecisionCycle();
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings()).build();
+        harness.creature().memory().tickDecisionCycle();
+        harness.creature().memory().tickDecisionCycle();
         for (Call m : messages) {
-            m.accept(h.creature().memory());
+            m.accept(harness.creature().memory());
         }
-        h.processUntilQuiescent();
-        return h;
+        harness.processUntilQuiescent();
+        return harness;
     }
 
     /** What the episode close-out wrote: one {@code action:value:closeType} entry per closed step. */
-    private static List<String> written(TestingHarness h) {
-        return h.bdSink().ofType(EpisodeReturnState.class).stream()
-                .map(r -> r.getAction() + ":" + r.getValue() + ":" + r.getCloseType()).toList();
+    private static List<String> written(TestingHarness harness) {
+        return harness.bdSink().ofType(EpisodeReturnState.class).stream()
+                .map(returnState -> returnState.getAction() + ":" + returnState.getValue() + ":" + returnState.getCloseType()).toList();
     }
 
     @Test
@@ -132,24 +132,24 @@ class ValuationEpisodeTest {
 
     @Test
     void closedEpisodeWritesItsReturnsButNoLongerTouchesTheOperantTable() {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings()).build();
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings()).build();
         Estimate prior = new Estimate(0, 1, 1);
-        assertEquals(prior, h.creature().operantStore().estimate(List.of(EAT), HUNGRY, HUNGER).get(0));
+        assertEquals(prior, harness.creature().operantStore().estimate(List.of(EAT), HUNGRY, HUNGER).get(0));
 
-        h.creature().memory().tickDecisionCycle();
-        h.creature().memory().tickDecisionCycle();
+        harness.creature().memory().tickDecisionCycle();
+        harness.creature().memory().tickDecisionCycle();
         for (Call m : inOrder()) {
-            m.accept(h.creature().memory());
+            m.accept(harness.creature().memory());
         }
-        h.processUntilQuiescent();
+        harness.processUntilQuiescent();
 
         // The table learns per outcome (ValuationOperantTest), not from closed episodes: both cells stay at the prior.
         assertEquals(List.of(prior, prior),
-                h.creature().operantStore().estimate(List.of(EAT, APPROACH), HUNGRY, HUNGER));
-        assertTrue(h.bdSink().ofType(br.cefetmg.lsi.l2l.creature.bd.OperantUpdateState.class).isEmpty());
+                harness.creature().operantStore().estimate(List.of(EAT, APPROACH), HUNGRY, HUNGER));
+        assertTrue(harness.bdSink().ofType(br.cefetmg.lsi.l2l.creature.bd.OperantUpdateState.class).isEmpty());
 
         // Persistence sink: one row per written step, in decision order.
-        List<EpisodeReturnState> rows = h.bdSink().ofType(EpisodeReturnState.class);
+        List<EpisodeReturnState> rows = harness.bdSink().ofType(EpisodeReturnState.class);
         assertEquals(List.of("APPROACH", "EAT"), rows.stream().map(EpisodeReturnState::getAction).toList());
         assertEquals(List.of("REGULATED", "REGULATED"), rows.stream().map(EpisodeReturnState::getCloseType).toList());
         assertEquals(List.of(1L, 2L), rows.stream().map(EpisodeReturnState::getStepCycle).toList());
@@ -177,14 +177,14 @@ class ValuationEpisodeTest {
     // Review follow-up: the death close-out reaches the buffer and writes the open episode as DEATH.
     @Test
     void creatureDiedClosesTheOpenEpisodeAsDeath() {
-        TestingHarness h = TestingHarness.builder().learningSettings(settings()).build();
-        h.creature().memory().tickDecisionCycle();
-        focus(new FocusEvent.Opened(1, HUNGER)).accept(h.creature().memory());
-        decision(1, EAT, HUNGRY, HUNGER).accept(h.creature().memory());
-        h.creature().valuation().tell(new br.cefetmg.lsi.l2l.creature.CreatureDied(1, new double[] {20, 0, 0, 0}));
-        h.processUntilQuiescent();
+        TestingHarness harness = TestingHarness.builder().learningSettings(settings()).build();
+        harness.creature().memory().tickDecisionCycle();
+        focus(new FocusEvent.Opened(1, HUNGER)).accept(harness.creature().memory());
+        decision(1, EAT, HUNGRY, HUNGER).accept(harness.creature().memory());
+        harness.creature().valuation().tell(new br.cefetmg.lsi.l2l.creature.CreatureDied(1, new double[] {20, 0, 0, 0}));
+        harness.processUntilQuiescent();
 
-        List<EpisodeReturnState> rows = h.bdSink().ofType(EpisodeReturnState.class);
+        List<EpisodeReturnState> rows = harness.bdSink().ofType(EpisodeReturnState.class);
         assertEquals(List.of("DEATH"), rows.stream().map(EpisodeReturnState::getCloseType).toList());
     }
 }

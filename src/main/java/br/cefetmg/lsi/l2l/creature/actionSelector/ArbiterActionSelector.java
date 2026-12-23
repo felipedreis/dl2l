@@ -49,7 +49,7 @@ public class ArbiterActionSelector implements ActionSelector {
             }
             narrowed = filter.filter(narrowed, ctx.toRegulate());
         }
-        lastDecision = arbiter.decide(narrowed, ctx.h(), ctx.focalDrive(), ctx.efficiency());
+        lastDecision = arbiter.decide(narrowed, ctx.driveLevels(), ctx.focalDrive(), ctx.efficiency());
         return lastDecision.chosen();
     }
 
@@ -67,7 +67,7 @@ public class ArbiterActionSelector implements ActionSelector {
      * arbiter's stream.
      */
     public Estimate valueOf(Action executed, SelectionContext ctx) {
-        return arbiter.decide(List.of(executed), ctx.h(), ctx.focalDrive(), ctx.efficiency()).chosenEstimate();
+        return arbiter.decide(List.of(executed), ctx.driveLevels(), ctx.focalDrive(), ctx.efficiency()).chosenEstimate();
     }
 
     @Override

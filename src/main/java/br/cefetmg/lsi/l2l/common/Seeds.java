@@ -20,26 +20,26 @@ public final class Seeds {
     }
 
     public static long derive(long root, Object... parts) {
-        long h = mix(root);
+        long hash = mix(root);
         for (Object part : parts) {
-            long p = (part instanceof Number n) ? n.longValue() : fnv1a(String.valueOf(part));
-            h = mix(h ^ mix(p + 0x9E3779B97F4A7C15L));
+            long partHash = (part instanceof Number number) ? number.longValue() : fnv1a(String.valueOf(part));
+            hash = mix(hash ^ mix(partHash + 0x9E3779B97F4A7C15L));
         }
-        return h;
+        return hash;
     }
 
     /** SplitMix64 finalizer. */
-    private static long mix(long z) {
-        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
-        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
-        return z ^ (z >>> 31);
+    private static long mix(long state) {
+        state = (state ^ (state >>> 30)) * 0xBF58476D1CE4E5B9L;
+        state = (state ^ (state >>> 27)) * 0x94D049BB133111EBL;
+        return state ^ (state >>> 31);
     }
 
-    private static long fnv1a(String s) {
-        long h = 0xCBF29CE484222325L;
-        for (byte b : s.getBytes(StandardCharsets.UTF_8)) {
-            h = (h ^ (b & 0xff)) * 0x100000001B3L;
+    private static long fnv1a(String text) {
+        long hash = 0xCBF29CE484222325L;
+        for (byte b : text.getBytes(StandardCharsets.UTF_8)) {
+            hash = (hash ^ (b & 0xff)) * 0x100000001B3L;
         }
-        return h;
+        return hash;
     }
 }

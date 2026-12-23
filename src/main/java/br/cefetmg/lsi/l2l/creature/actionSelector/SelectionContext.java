@@ -14,14 +14,14 @@ import br.cefetmg.lsi.l2l.creature.components.Emotion;
  * @param focalDrive  the focal drive, or {@code null} when no episode is open or the flag is off
  * @param efficiency  behavioural efficiency of the creature this cycle
  */
-public record SelectionContext(Emotion toRegulate, double[] h, String focalDrive, double efficiency) {
+public record SelectionContext(Emotion toRegulate, double[] driveLevels, String focalDrive, double efficiency) {
 
     public SelectionContext {
-        h = h == null ? null : h.clone();
+        driveLevels = driveLevels == null ? null : driveLevels.clone();
     }
 
     @Override
-    public double[] h() {
-        return h == null ? null : h.clone();
+    public double[] driveLevels() {
+        return driveLevels == null ? null : driveLevels.clone();
     }
 }

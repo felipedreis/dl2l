@@ -34,6 +34,7 @@ public class Simulation {
     private int repositionDelaySeconds;
 
     private int maxRuntimeMinutes;
+    private int maxDecisionCycles;
 
     private LearningSettings learningSettings;
 
@@ -89,6 +90,14 @@ public class Simulation {
 
         maxRuntimeMinutes = fullConfig.hasPath("simulation.maxRuntimeMinutes")
                 ? fullConfig.getInt("simulation.maxRuntimeMinutes") : 0;
+
+        // A creature's life ends after this many decision cycles (0 = no cap, the default): every arm of an experiment gets
+        // the same number of decisions whatever its speed (docs/experiments/a6_planner_single_recipe.md).
+        maxDecisionCycles = fullConfig.hasPath("simulation.maxDecisionCycles")
+                ? fullConfig.getInt("simulation.maxDecisionCycles") : 0;
+        if (maxDecisionCycles < 0) {
+            throw new IllegalArgumentException("simulation.maxDecisionCycles must not be negative: " + maxDecisionCycles);
+        }
 
         learningSettings = parseLearningSettings(fullConfig);
     }
@@ -172,7 +181,24 @@ public class Simulation {
                         ? LearningSettings.ArbiterStopRule.valueOf(ls.getString("arbiterStopRule").toUpperCase(java.util.Locale.ROOT))
                         : LearningSettings.ArbiterStopRule.TOP_TWO,
                 !ls.hasPath("timeoutZeroesApproach") || ls.getBoolean("timeoutZeroesApproach"),
-                ls.hasPath("arbiterTheta") ? ls.getDouble("arbiterTheta") : LearningSettings.DEFAULT_ARBITER_THETA);
+                ls.hasPath("arbiterTheta") ? ls.getDouble("arbiterTheta") : LearningSettings.DEFAULT_ARBITER_THETA,
+                // Plan A.3: per-cycle transition rows (decision_steps, decision_percepts, cycle_outcomes). Default off.
+                ls.hasPath("transitionLoggingEnabled") && ls.getBoolean("transitionLoggingEnabled"),
+                // Exploration floor of the arbiter; default = the paper's 0.03. The JEPA collection run raises it.
+                ls.hasPath("arbiterEpsilon") ? ls.getDouble("arbiterEpsilon") : LearningSettings.DEFAULT_ARBITER_EPSILON,
+                // Approach commitment (docs/experiments/a6_approach_recipe.md): off by default.
+                ls.hasPath("approachCommitment") ? ls.getDouble("approachCommitment") : LearningSettings.DEFAULT_APPROACH_COMMITMENT,
+                ls.hasPath("approachCommitmentMaxCycles") ? ls.getInt("approachCommitmentMaxCycles") : LearningSettings.DEFAULT_APPROACH_COMMITMENT_MAX_CYCLES,
+                // Scene models in shadow mode (docs/plans/a6-scene-model-in-creature.md): empty = off.
+                ls.hasPath("sceneShadowModels") ? ls.getString("sceneShadowModels") : "",
+                // The scene-model planner (docs/plans/a6-planner-in-creature.md): absent plannerModel = the arbiter chooses.
+                ls.hasPath("plannerModel") && !ls.getString("plannerModel").isBlank()
+                        ? new PlannerSettings(ls.getString("plannerModel"),
+                                ls.hasPath("plannerDepth") ? ls.getInt("plannerDepth") : PlannerSettings.DEFAULT_DEPTH,
+                                ls.hasPath("plannerBeam") ? ls.getInt("plannerBeam") : PlannerSettings.DEFAULT_BEAM,
+                                ls.hasPath("plannerDiscount") ? ls.getDouble("plannerDiscount") : PlannerSettings.DEFAULT_DISCOUNT,
+                                ls.hasPath("plannerCorrelation") ? ls.getDouble("plannerCorrelation") : PlannerSettings.DEFAULT_CORRELATION)
+                        : null);
     }
 
     public Long getNumHolders() {
@@ -231,6 +257,11 @@ public class Simulation {
 
     public int getMaxRuntimeMinutes() {
         return maxRuntimeMinutes;
+    }
+
+    /** Decision cycles after which a creature's life ends; 0 = no cap. */
+    public int getMaxDecisionCycles() {
+        return maxDecisionCycles;
     }
 
     public LearningSettings getLearningSettings() {

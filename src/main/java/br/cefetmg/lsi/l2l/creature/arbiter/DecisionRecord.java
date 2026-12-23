@@ -12,17 +12,17 @@ import br.cefetmg.lsi.l2l.creature.common.Action;
  * @param focalDrive focal drive, or {@code null} when no episode was open
  * @param chosenQ    the arbiter's Q of the executed action; {@code NaN} outside the arbiter mode (issue #104)
  */
-public record DecisionRecord(int cycle, Action action, double[] h, String focalDrive, double chosenQ) {
+public record DecisionRecord(int cycle, Action action, double[] driveLevels, String focalDrive, double chosenQ) {
 
     public DecisionRecord {
-        if (action == null || h == null) {
+        if (action == null || driveLevels == null) {
             throw new IllegalArgumentException("action and h must not be null");
         }
-        h = h.clone();
+        driveLevels = driveLevels.clone();
     }
 
     @Override
-    public double[] h() {
-        return h.clone();
+    public double[] driveLevels() {
+        return driveLevels.clone();
     }
 }

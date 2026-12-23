@@ -67,7 +67,7 @@ public interface MemorySystem {
      * The attributed realised K of one act, from HomeostaticRegulation, in {@code FocusTracker.DRIVES}
      * order. Asynchronous; stamped with this system's decision cycle when it is processed.
      */
-    void recordOutcome(double[] k);
+    void recordOutcome(double[] outcome);
 
     /**
      * The creature died: closes the open and held episodes with the lethal deviation as their last

@@ -23,15 +23,15 @@ final class WelfordTable<K> {
     /**
      * Statistics of one key.
      *
-     * @param n    decayed count; {@code 0} for a key never observed
+     * @param count decayed count; {@code 0} for a key never observed
      * @param mean decayed mean; {@code 0} for a key never observed
      * @param sd   sample standard deviation {@code sqrt(M2 / (n - 1))}; {@code NaN} when {@code n <= 1}
      */
-    record Stats(double n, double mean, double sd) {
+    record Stats(double count, double mean, double sd) {
     }
 
     private static final class Cell {
-        double n;
+        double count;
         double mean;
         double m2;
     }
@@ -55,13 +55,13 @@ final class WelfordTable<K> {
      * @param value finite observation (validated by the caller)
      */
     void observe(K key, double value) {
-        Cell c = cells.computeIfAbsent(key, k -> new Cell());
-        c.n *= decay;
-        double nNew = c.n + 1;
-        double delta = value - c.mean;
-        c.mean += delta / nNew;
-        c.m2 = decay * c.m2 + delta * (value - c.mean);
-        c.n = nNew;
+        Cell cell = cells.computeIfAbsent(key, cellKey -> new Cell());
+        cell.count *= decay;
+        double nNew = cell.count + 1;
+        double delta = value - cell.mean;
+        cell.mean += delta / nNew;
+        cell.m2 = decay * cell.m2 + delta * (value - cell.mean);
+        cell.count = nNew;
     }
 
     /**
@@ -71,11 +71,11 @@ final class WelfordTable<K> {
      * @return current statistics of {@code key}
      */
     Stats stats(K key) {
-        Cell c = cells.get(key);
-        if (c == null) {
+        Cell cell = cells.get(key);
+        if (cell == null) {
             return new Stats(0, 0, Double.NaN);
         }
-        double sd = c.n > 1 ? Math.sqrt(Math.max(0, c.m2) / (c.n - 1)) : Double.NaN;
-        return new Stats(c.n, c.mean, sd);
+        double sd = cell.count > 1 ? Math.sqrt(Math.max(0, cell.m2) / (cell.count - 1)) : Double.NaN;
+        return new Stats(cell.count, cell.mean, sd);
     }
 }

@@ -428,6 +428,78 @@ TABLES["episodic_engrams"] = (
     None,
 )
 
+# Plan A.3 (JEPA transition log): one row per decision cycle, every decision: the executed action and target, the four
+# drive levels at decision time (h_*), the focal drive and the rank of the candidate-set entry the executed act used (target_rank, -1 unknown;
+# docs/experiments/a6_perception_log_recipe.md). Empty/absent unless transitionLoggingEnabled.
+TABLES["decision_steps"] = (
+    """
+    SELECT creature_key, cycle, action, object_type, target_key, target_sequential,
+           h_hunger, h_sleep, h_pain, h_tedium, focal_drive, target_rank
+    FROM data.decision_steps
+    ORDER BY creature_key, cycle
+    """,
+    None,
+)
+
+# Plan A.3: one row per attributed per-act drive outcome K, stamped with the decision cycle (BASELINE drift excluded).
+# Empty/absent unless transitionLoggingEnabled.
+TABLES["cycle_outcomes"] = (
+    """
+    SELECT creature_key, cycle, d_hunger, d_sleep, d_pain, d_tedium
+    FROM data.cycle_outcomes
+    ORDER BY creature_key, cycle
+    """,
+    None,
+)
+
+# Plan A.3: one row per perception of a decision cycle's candidate set, at its rank in that set. Same cycle as that
+# cycle's arbitration_decisions row. Empty/absent unless transitionLoggingEnabled.
+TABLES["decision_percepts"] = (
+    """
+    SELECT creature_key, cycle, rank, object_key, object_sequential, object_type, distance, angle, contact, sense
+    FROM data.decision_percepts
+    ORDER BY creature_key, cycle, rank
+    """,
+    None,
+)
+
+# Scene model in shadow mode (docs/plans/a6-scene-model-in-creature.md): one row per (model, candidate action, target rank) of a
+# decision cycle. Empty/absent unless sceneShadowModels is set.
+TABLES["scene_predictions"] = (
+    """
+    SELECT creature_key, cycle, model, action, target_rank, p_present, d_dist, d_sin, d_cos, p_contact,
+           d_hunger, d_sleep, d_pain, d_tedium
+    FROM data.scene_predictions
+    ORDER BY creature_key, cycle, model, target_rank, action
+    """,
+    None,
+)
+
+# The scene-model planner (docs/plans/a6-planner-in-creature.md): the value of every first (act, target) of a decision cycle and which was
+# taken. Empty/absent unless the planner is configured.
+TABLES["planner_values"] = (
+    """
+    SELECT creature_key, cycle, action, target_rank, q, chosen, plan_ms, cached, reason, corr, e_plan, e_still
+    FROM data.planner_values
+    ORDER BY creature_key, cycle, target_rank, action
+    """,
+    None,
+)
+
+# Issue #141 debugging log: one row per collision-detector query of a creature (one per tick): the query (position, gaze,
+# opening, eye state, smell radius), the object ids (key:sequential, comma-separated) the detector reported for vision
+# and smell, and the ids whose body overlaps the cone / smell disk analytically. Empty/absent unless
+# transitionLoggingEnabled.
+TABLES["perception_queries"] = (
+    """
+    SELECT creature_key, received_at, query_tick, decision_cycle, x, y, gaze_degrees, opening, eye_open,
+           olfactory_radius, reported_seen, reported_smelt, body_in_cone, body_in_smell_disk
+    FROM data.perception_queries
+    ORDER BY creature_key, query_tick
+    """,
+    None,
+)
+
 # Tables written before pg_dump/manifest bookkeeping, in the order exp_extract.py
 # originally wrote them (a couple of analyses key off this ordering in logs).
 TABLE_ORDER = [
@@ -436,6 +508,7 @@ TABLE_ORDER = [
     "endocrine", "expectancy", "engrams", "consolidation_episodes",
     "consolidation_batches", "memory_traces", "conditioning", "memory_decisions",
     "episode_returns", "arbitration_decisions", "run_info", "operant_updates", "episodic_engrams",
+    "decision_steps", "cycle_outcomes", "decision_percepts", "scene_predictions", "planner_values", "perception_queries",
 ]
 
 assert set(TABLE_ORDER) == set(TABLES)

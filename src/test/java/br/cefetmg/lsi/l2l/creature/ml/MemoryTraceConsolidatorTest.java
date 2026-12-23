@@ -63,12 +63,12 @@ public class MemoryTraceConsolidatorTest {
         List<Engram> result = MemoryTraceConsolidator.consolidate(engrams, CYCLE);
 
         assertEquals(1, result.size());
-        Engram c = result.get(0);
-        assertEquals(ActionType.APPROACH, c.actionType());
-        assertEquals(1.0, c.eligibility(), 1e-9);
-        assertEquals(-0.5, c.emotionDelta(), 1e-9);
-        assertEquals(CYCLE, c.layCycle());
-        assertEquals(CYCLE, c.reinforcedCycle());
+        Engram engram = result.get(0);
+        assertEquals(ActionType.APPROACH, engram.actionType());
+        assertEquals(1.0, engram.eligibility(), 1e-9);
+        assertEquals(-0.5, engram.emotionDelta(), 1e-9);
+        assertEquals(CYCLE, engram.layCycle());
+        assertEquals(CYCLE, engram.reinforcedCycle());
     }
 
     @Test
@@ -150,9 +150,9 @@ public class MemoryTraceConsolidatorTest {
 
     private static Engram engram(ActionType action, FruitType objectType,
                                  double emotionDelta, double eligibility) {
-        Perception p = new Perception(objectType, new SequentialId(1), 10.0, 0.0);
-        Emotion e = new Emotion("hunger");
-        e.setLevel(3.0);
-        return new Engram(action, new SequentialId(1), e, p, CYCLE, emotionDelta, eligibility, CYCLE);
+        Perception perception = new Perception(objectType, new SequentialId(1), 10.0, 0.0);
+        Emotion emotion = new Emotion("hunger");
+        emotion.setLevel(3.0);
+        return new Engram(action, new SequentialId(1), emotion, perception, CYCLE, emotionDelta, eligibility, CYCLE);
     }
 }

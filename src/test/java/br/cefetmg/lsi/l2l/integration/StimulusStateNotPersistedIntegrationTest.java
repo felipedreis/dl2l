@@ -29,16 +29,16 @@ public class StimulusStateNotPersistedIntegrationTest {
 
     @Test
     void the_dump_contains_no_stimulus_state_rows(@TempDir Path saveDir) throws Exception {
-        try (SimulationIntegrationHarness h = SimulationIntegrationHarness.boot(
+        try (SimulationIntegrationHarness harness = SimulationIntegrationHarness.boot(
                 "simulations/integration_single_creature.conf", "", saveDir)) {
 
             // Let a creature actually cognize, so the stimulus traffic that used to be written
             // really did happen — otherwise this passes for the wrong reason.
-            h.awaitCond(() -> true, Duration.ofSeconds(2), "warmup");
+            harness.awaitCond(() -> true, Duration.ofSeconds(2), "warmup");
             Thread.sleep(3000);
 
             // The parent table must be populated: that is what proves stimuli were flowing.
-            Map<String, List<Object>> change = h.finalizeAndRead("change_stimulus_state");
+            Map<String, List<Object>> change = harness.finalizeAndRead("change_stimulus_state");
             int changeRows = change.isEmpty() ? 0 : change.values().iterator().next().size();
             assertTrue(changeRows > 0,
                     "no change_stimulus_state rows — the creature never cognized, so this test "
@@ -46,9 +46,9 @@ public class StimulusStateNotPersistedIntegrationTest {
 
             Path stimulus = saveDir.resolve("raw").resolve("stimulus_state.arrow");
             if (Files.exists(stimulus)) {
-                Map<String, List<Object>> rows = h.finalizeAndRead("stimulus_state");
-                int n = rows.isEmpty() ? 0 : rows.values().iterator().next().size();
-                assertEquals(0, n, "stimulus_state must receive no rows (got " + n
+                Map<String, List<Object>> rows = harness.finalizeAndRead("stimulus_state");
+                int rowCount = rows.isEmpty() ? 0 : rows.values().iterator().next().size();
+                assertEquals(0, rowCount, "stimulus_state must receive no rows (got " + rowCount
                         + " alongside " + changeRows + " change_stimulus_state rows)");
             }
         }

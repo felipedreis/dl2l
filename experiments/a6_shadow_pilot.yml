@@ -1,0 +1,12 @@
+# Local pilot of the scene models inside the creature, in shadow mode (docs/experiments/a6_shadow_pilot_recipe.md, epic #139).
+name: a6_shadow_pilot
+trials: 1
+seeds: [20200]
+conditions:
+- {key: standard, simulation: simulations/a6_shadow_standard.conf, label: 'standard creature, v3+v4 in shadow', color: '#2a6fb0'}
+- {key: commit, simulation: simulations/a6_shadow_commit.conf, label: 'approach commitment 0.5, v3+v4 in shadow', color: '#eb6834'}
+image:
+  source: build
+data_dir: ml/data_a6_shadow_pilot
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_shadow_pilot}
