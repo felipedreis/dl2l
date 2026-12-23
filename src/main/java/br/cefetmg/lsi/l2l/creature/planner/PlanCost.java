@@ -30,6 +30,9 @@ public final class PlanCost {
         modelCalls++;
     }
 
+    /** Model time of a split model's history encoder; not one of the {@link #modelCalls}, which count the calls that carry the rows. */
+    void addEncoding(long nanos) { modelNanos += nanos; }
+
     void addApply(long nanos) { applyNanos += nanos; }
 
     void addAffordance(long nanos) { affordanceNanos += nanos; }

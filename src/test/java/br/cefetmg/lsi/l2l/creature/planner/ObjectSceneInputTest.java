@@ -56,7 +56,7 @@ class ObjectSceneInputTest {
         SceneState scene = SceneState.observed(designExample(), LEVELS, 10, new SceneHistory(), 1, true);
         PlanNode start = PlanNode.start(scene);
         int approach = SceneEncoding.actionIndex(ActionType.APPROACH);
-        ModelBatch batch = ModelBatch.of(List.of(new Expansion(start, 1, approach, 0)), 1);
+        ModelBatch batch = ModelBatch.of(List.of(new Expansion(start, 1, approach, 0)), 1, null);
         assertEquals(ObjectSceneEncoding.FEATURES, batch.featureCount);
         assertEquals(batch.size * SceneEncoding.MAX_SLOTS * 14, batch.features.length);
         float[] expectedAloe = new float[14];
@@ -74,7 +74,7 @@ class ObjectSceneInputTest {
     void theOldScenesKeepElevenFeaturesAndNoFlags() {
         SceneState scene = SceneState.observed(designExample(), LEVELS, 10, new SceneHistory(), 1);
         assertFalse(scene.objects.objectSlots());
-        assertEquals(SceneEncoding.FEATURES, ModelBatch.of(List.of(new Expansion(PlanNode.start(scene), 0, 0, 0)), 1).featureCount);
+        assertEquals(SceneEncoding.FEATURES, ModelBatch.of(List.of(new Expansion(PlanNode.start(scene), 0, 0, 0)), 1, null).featureCount);
         assertEquals(0, scene.objects.candidateRank()[0], "first entry kept");
     }
 

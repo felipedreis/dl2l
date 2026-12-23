@@ -23,6 +23,7 @@ import java.util.logging.Logger;
 /**
  * Per-JVM holder of the scene world models (ml/scene, docs/plans/a6-scene-model-in-creature.md): one TorchScript module per
  * name ({@link SceneModels#NAMES}: v3, v4, v5, v6), loaded from {@code /models/scene/<name>/scene_model.pt} on first use. Creatures open their own Predictor on it.
+ * The planner loads {@link #plannerModules}: for v6 two cheaper files with the same outputs (ml/scene/export_planner.py).
  */
 public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension.Impl> implements ExtensionIdProvider {
 
@@ -70,19 +71,29 @@ public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension
 
         /** The module named {@code name} (v3/v5 one step of history, v4/v6 24-cycle window; v5/v6 read 14 numbers per slot); loaded once per JVM. */
         public ZooModel<NDList, NDList> model(String name) {
-            return models.computeIfAbsent(name, modelName -> {
+            return module(name, "scene_model");
+        }
+
+        /** What the planner runs for the model named {@code name}: v6 the history encoder and the rest of the model, the others {@link #model}. */
+        public PlannerModules plannerModules(String name) {
+            if ("v6".equals(name)) return new PlannerModules(module(name, "scene_body"), module(name, "scene_history"));
+            return new PlannerModules(model(name), null);
+        }
+
+        private ZooModel<NDList, NDList> module(String name, String file) {
+            return models.computeIfAbsent(name + "/" + file, path -> {
                 try {
-                    Path dir = Files.createTempDirectory("dl2l-scene-" + modelName + "-");
-                    try (InputStream in = SceneModelExtension.class.getResourceAsStream("/models/scene/" + modelName + "/scene_model.pt")) {
-                        if (in == null) throw new IllegalStateException("scene model not found on the classpath: " + modelName);
-                        Files.copy(in, dir.resolve("scene_model.pt"), StandardCopyOption.REPLACE_EXISTING);
+                    Path dir = Files.createTempDirectory("dl2l-scene-" + name + "-");
+                    try (InputStream in = SceneModelExtension.class.getResourceAsStream("/models/scene/" + path + ".pt")) {
+                        if (in == null) throw new IllegalStateException("scene model not found on the classpath: " + path);
+                        Files.copy(in, dir.resolve(file + ".pt"), StandardCopyOption.REPLACE_EXISTING);
                     }
                     ZooModel<NDList, NDList> model = Criteria.builder().setTypes(NDList.class, NDList.class).optModelPath(dir)
-                            .optModelName("scene_model").optEngine("PyTorch").optTranslator(new NoopTranslator()).build().loadModel();
-                    logger.info("SceneModelExtension: loaded scene model " + modelName);
+                            .optModelName(file).optEngine("PyTorch").optTranslator(new NoopTranslator()).build().loadModel();
+                    logger.info("SceneModelExtension: loaded scene model " + path);
                     return model;
                 } catch (IOException | ModelNotFoundException | MalformedModelException exception) {
-                    throw new IllegalStateException("could not load scene model " + modelName, exception);
+                    throw new IllegalStateException("could not load scene model " + path, exception);
                 }
             });
         }

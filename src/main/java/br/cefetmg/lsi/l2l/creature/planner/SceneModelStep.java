@@ -5,6 +5,7 @@ import ai.djl.ndarray.NDList;
 import ai.djl.ndarray.NDManager;
 import ai.djl.translate.TranslateException;
 import br.cefetmg.lsi.l2l.creature.arbiter.HomeostaticValue;
+import br.cefetmg.lsi.l2l.creature.ml.PlannerModules;
 
 import java.util.List;
 
@@ -27,21 +28,33 @@ final class SceneModelStep implements AutoCloseable {
     private static final double MIN_BEARING_NORM = 1e-6;
 
     private final Predictor<NDList, NDList> predictor;
+    /** Null unless the model is split (v6). */
+    private final HistoryEncoder historyEncoder;
     private final boolean windowed;
     private final HomeostaticValue value;
     private final PlanCost cost;
 
-    SceneModelStep(Predictor<NDList, NDList> predictor, boolean windowed, HomeostaticValue value, PlanCost cost) {
-        this.predictor = predictor;
+    SceneModelStep(PlannerModules modules, boolean windowed, HomeostaticValue value, PlanCost cost) {
+        this.predictor = modules.rows().newPredictor();
+        this.historyEncoder = modules.historyEncoder() == null ? null : new HistoryEncoder(modules.historyEncoder().newPredictor());
         this.windowed = windowed;
         this.value = value;
         this.cost = cost;
     }
 
+    /** The histories of the nodes these expansions (one depth's) come from, for a split model; null otherwise. */
+    EncodedHistories encodeHistories(List<Expansion> expansions) {
+        if (historyEncoder == null) return null;
+        long start = System.nanoTime();
+        EncodedHistories encoded = historyEncoder.encode(expansions);
+        cost.addEncoding(System.nanoTime() - start);
+        return encoded;
+    }
+
     /** Appends to {@code children} the predicted child of every expansion, in order; each step's value is weighted by {@code discountWeight}. */
-    void predictChildren(List<Expansion> expansions, double discountWeight, List<PlanNode> children) {
+    void predictChildren(List<Expansion> expansions, EncodedHistories encoded, double discountWeight, List<PlanNode> children) {
         long buildStart = System.nanoTime();
-        ModelBatch batch = ModelBatch.of(expansions, expansions.get(0).node().scene().historyLength());
+        ModelBatch batch = ModelBatch.of(expansions, expansions.get(0).node().scene().historyLength(), encoded);
         long modelStart = System.nanoTime();
         cost.addBuild(modelStart - buildStart);
         ModelOutputs outputs = run(batch);
@@ -107,6 +120,7 @@ final class SceneModelStep implements AutoCloseable {
 
     @Override
     public void close() {
+        if (historyEncoder != null) historyEncoder.close();
         try {
             predictor.close();
         } catch (Exception ignored) {

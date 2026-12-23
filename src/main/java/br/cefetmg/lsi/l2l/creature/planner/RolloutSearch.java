@@ -87,9 +87,10 @@ final class RolloutSearch {
 
     private List<PlanNode> predictChildren(List<Expansion> expansions, double discountWeight) {
         List<PlanNode> children = new ArrayList<>(expansions.size());
+        EncodedHistories encoded = modelStep.encodeHistories(expansions);
         for (int from = 0; from < expansions.size(); from += MAX_ROWS_PER_MODEL_CALL) {
             int until = Math.min(expansions.size(), from + MAX_ROWS_PER_MODEL_CALL);
-            modelStep.predictChildren(expansions.subList(from, until), discountWeight, children);
+            modelStep.predictChildren(expansions.subList(from, until), encoded, discountWeight, children);
         }
         return children;
     }

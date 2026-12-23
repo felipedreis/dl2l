@@ -6,6 +6,7 @@ import br.cefetmg.lsi.l2l.creature.arbiter.HomeostaticValue;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
+import br.cefetmg.lsi.l2l.creature.ml.PlannerModules;
 import br.cefetmg.lsi.l2l.creature.ml.SceneHistory;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelScales;
@@ -65,11 +66,16 @@ public final class ScenePlanner implements AutoCloseable {
     private record MadePlan(ScenePlan plan, PlanNode start, PlanNode bestLeaf) { }
 
     public ScenePlanner(SceneModelExtension.Impl extension, PlannerSettings settings, long seed) {
+        this(extension, settings, seed, extension.plannerModules(settings.model()));
+    }
+
+    /** With the modules given: the equivalence test runs the unsplit, unfrozen ones against the planner's own. */
+    ScenePlanner(SceneModelExtension.Impl extension, PlannerSettings settings, long seed, PlannerModules modules) {
         this.settings = settings;
         boolean windowed = SceneModels.isWindowed(settings.model());
         this.historyLength = SceneModels.historyLength(settings.model());
         this.objectSlots = SceneModels.hasObjectSlots(settings.model());
-        this.modelStep = new SceneModelStep(extension.model(settings.model()).newPredictor(), windowed, HomeostaticValue.defaults(), cost);
+        this.modelStep = new SceneModelStep(modules, windowed, HomeostaticValue.defaults(), cost);
         this.search = new RolloutSearch(settings, modelStep, cost);
         this.random = new Random(seed);
         this.scales = extension.scales(settings.model());
