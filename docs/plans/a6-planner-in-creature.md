@@ -58,3 +58,27 @@ The same image code (preview `sha-cfbd9d2`, one trial per arm, seed 20300, 12 mi
 - **Execution entry:** the planner chooses an (act, object), the creature executes an `Action` on one entry of its own candidate list. With v5/v6 that is the entry whose geometry the slot uses: the object's first sight or smell entry in rank order, else its touch entry (or the self entry). Its rank is the decision's rank and the logged `planner_values.target_rank`; a kept step is found again by the same rule (`PlanValidity.rankOf`), and the comparison of predicted against observed changes reads the object as its merged slot. The affordance rules at the first depth are applied to that entry's geometry, so the act chosen is one the creature allows on the entry it executes it on. The persisted tables are unchanged.
 - **Tests:** module parity on random inputs (`SceneShadowParityTest`); real-scene parity on 96 validation cycles of `a6_collect2` trial 7 (`SceneShadowObjectScenesTest`, fixture from `analysis/diagnostics/a6_java_parity_fixture_objects.py`: Java rebuilds the scene from the raw entries and matches the Python feature rows and the v5/v6 outputs within 2e-3; 0 mismatches); encoding unit tests on the design example (`ObjectSceneEncodingTest`, `ObjectSceneInputTest`); a golden characterisation for v5/v6 (`ScenePlannerObjectCharacterisationTest`, `scene_planner_objects_golden.txt`, a regression guard recorded from this implementation, not an independent reference; the v3/v4 golden is unchanged); the creature-harness run with v5/v6 (`ScenePlannerFunctionalTest`).
 - **Speed** (Mac, `ScenePlannerBenchTest`, 5 seen objects, depth 10 beam 2): v3 33 ms, v4 116 ms, v5 40 ms, v6 78 ms per plan.
+
+## Cost per plan (2026-12-23): v6 history encoded once per scene
+No change to the search, the value, the plan-keeping rule, the settings or the logged tables. v3, v4 and v5 run as before.
+
+**What was optimised.** All rows of one node of the search share one 24-cycle window, but the v6 transformer encoded it again for every row. `ml/scene/export_planner.py` exports the model in two parts, `scene_history.pt` (window -> history vector) and `scene_body.pt` (the rest), and the planner encodes the histories of all nodes of a depth in one call (`HistoryEncoder`, `EncodedHistories`), then copies each node's vector to its rows. `scene_model.pt` is unchanged and still what the shadow and the parity tests load.
+
+**Result** (`ScenePlannerBenchTest`, depth 10, beam 2, ms per plan, two runs each on a laptop with other work running; rows and model calls unchanged; "calls" does not count the encoder's):
+
+| Model | Rows / calls | Mac before | Mac after | aarch64 container before | container after |
+|---|---|---|---|---|---|
+| v5 | 6440 / 10 | 40, 43 | 39, 40 | 100, 104 | 99, 100 |
+| v6 | 2155 / 10 | 75, 76 | 41, 41 | 233, 254 | 153, 160 |
+
+CCAD (x86) was not measured.
+
+**Same outputs.** Encoder + body equals the unsplit model exactly on a 900-row batch (same batch size). In the planner the encoder runs on fewer rows than the body, so the last float bits differ. On the golden scenario the decisions are identical; plan values differ by at most 4.7e-7, the correlation by 3.6e-7, and the logged `ePlan` by 1.1e-5 on a value of 36. The v3/v4 golden is byte-identical. The v5/v6 golden file was not regenerated; its comparison now allows 1e-5 (relative above 1).
+
+**Tried and dropped:**
+- `torch.jit.freeze` (v5, v6 unsplit and split): identical outputs, loads on both platforms, but 2-3% on the Mac with overlapping quartiles and nothing measurable in the container.
+- `torch.jit.optimize_for_inference`: outputs differ by up to 2.1e-5 (v6), and slower than plain in the container for v5 and the body.
+- `-Dai.djl.pytorch.num_threads=1`: single small matrix products get much faster in the container, but whole plans get slower (v5 100 -> 220 ms; split v6 about 200 -> 218 ms; v5 on the Mac 39 -> 85 ms).
+- Tracing under `torch.no_grad()`: the trace takes another attention operator, about twice as slow (unsplit v6 on the Mac 74 -> 115 ms). Export with gradients enabled, as `export_objects.py` does.
+
+**Seen, not addressed:** in the aarch64 container the history encoder is still most of v6's extra cost. A batched matrix product (`bmm`, 18 x 25 x 64) takes 8.6 ms there against 0.11 ms on the Mac with the default thread count.
