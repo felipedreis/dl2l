@@ -26,20 +26,23 @@ Long APPROACH rollouts (`a6_long_rollout_v5_report.md`): v5/v6 beat a constant-s
 
 **Planning cost (2026-12-23).** v6 now encodes its history once per scene: 75 -> 41 ms per plan on the Mac, same decisions; v5 unchanged (about 40 ms Mac, 90-100 ms in the aarch64 container). Not yet measured on CCAD.
 
-**Single-creature experiment** (`a6_planner_single`, 20 seeds per arm, recipe in `docs/experiments/`). **Run, checked, no report yet.**
+**Single-creature experiment** (`a6_planner_single`, 20 seeds per arm, recipe in `docs/experiments/`). **Run, no report yet.** Corrected on 2026-12-25: the first version of this table counted processed decisions as cycles lived, and said that the planners ate more, were less hungry and lived far shorter. All three were wrong. The planner is slower than the tick, so decisions wait in a queue and part of them are never processed before death.
 
-| | arbiter | planner v5 | planner v6 |
+| Mean over creatures unless stated | arbiter | planner v5 | planner v6 |
 |---|---|---|---|
-| median cycles lived | 4961 | 3570 | 1942 |
-| eats per 1000 cycles | 6.2 | 9.6 | 22.6 |
-| share of cycles at hunger >= 4 | 0.41 | 0.25 | 0.08 |
-| SLEEP share | 0.17 | 0.68 | 0.30 |
+| median cognitive cycles lived | 4961 | 4581 | 4461 |
+| share of cycles whose decision was processed | 1.00 | 0.69 | 0.47 |
+| food eaten (EAT that lowered hunger) per 1000 cycles | 0.55 | 0.22 | 0.29 |
+| share of life time at hunger >= 4 | 0.41 | 0.45 | 0.45 |
+| SLEEP share of processed decisions | 0.17 | 0.68 | 0.30 |
 
-Both planners eat more and are less hungry, and **both die earlier** (paired: v5 -1929 cycles, 95% -2546 to -1338; v6 -2790, -3669 to -1751). Why they die has not been examined. The planner settings and value are untuned and the planner does not learn, so this is not evidence against planning.
+Paired by seed against the arbiter, 95% intervals: cycles lived v5 -518 (-903 to -188), v6 -379 (-875 to +136); food per 1000 cycles v5 -0.33 (-0.52 to -0.15), v6 -0.26 (-0.56 to +0.06).
+
+A first look at the deaths (2026-12-25): the code ends a life only when hunger or sleep reaches 7, and it was hunger. The planner creatures' decisions lag behind the world by tens of seconds at death (a subagent's measurement, not rechecked). That the lag causes the food shortfall is an interpretation; no run without lag tests it. v5's frequent SLEEP is a separate question. The planner settings and value are untuned and the planner does not learn, so this is not evidence against planning.
 
 ## Next, on new branches from `main`
 
-1. **Report `a6_planner_single`** and find out how the planner creatures die (the minimum lives are 496 and 192 cycles) and why v5 sleeps 68% of the time.
+1. **Decide what to do with the decision queue** (drop old stimuli, or make the simulation wait for the planner), then run the comparison again and report it. Also find out why v5 sleeps when sleep is not needed.
 2. **Test the value and the model at the decision:** offline depth-1 test (EAT against AVOID at contact) and an outcome test of the value.
 3. **Planning time.** Measured on 96 logged scenes, one plan each, not implemented:
    - SLEEP and WANDER once per scene: rows -57%, same decision in 92/96 (v5) and 90/96 (v6). Changes the search.
