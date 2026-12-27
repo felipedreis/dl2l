@@ -1,0 +1,13 @@
+# Planner v6 against the arbiter, one creature per trial, on fast nodes only (docs/experiments/a6_planner_v6_arbiter_recipe.md, epic #139).
+# Run on CCAD: -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-09e260d -e ccad_sim_exclude_nodes=c1,c2,c3,c4,c5,c6,c9,c11
+name: a6_planner_v6_arbiter
+trials: 30
+seeds: [20700, 20701, 20702, 20703, 20704, 20705, 20706, 20707, 20708, 20709, 20710, 20711, 20712, 20713, 20714, 20715, 20716, 20717, 20718, 20719, 20720, 20721, 20722, 20723, 20724, 20725, 20726, 20727, 20728, 20729]
+conditions:
+- {key: arbiter,    simulation: simulations/a6_single_arbiter.conf,    label: 'arbiter (a3_kal, exploration 0.03)', color: '#555555'}
+- {key: planner_v6, simulation: simulations/a6_single_planner_v6.conf, label: 'planner v6, depth 10',               color: '#eb6834'}
+image:
+  source: registry
+data_dir: ml/data_a6_planner_v6_arbiter
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_planner_v6_arbiter}
