@@ -130,6 +130,29 @@ def cause_counts(data, seeds):
     return "\n".join(lines)
 
 
+def eat_outcomes(cfg):
+    """Added after the results were seen: what the EAT outcomes did, by arm and object."""
+    lines = ["| arm | object | EAT outcomes | lowered hunger | raised pain |", "|---" * 5 + "|"]
+    for condition in (BASE, PLANNER):
+        files = f"read_parquet('{cfg.data_dir_for(condition)}/{condition}/trial_*/drive_outcomes.parquet', union_by_name=true)"
+        rows = duckdb.sql(f"""select object_type, count(*), sum((d_hunger < 0)::int), sum((d_pain > 0)::int) from {files}
+            where action = 'EAT' and object_type is not null group by 1 order by 1""").fetchall()
+        lines += [f"| {condition} | {kind} | {count} | {fed} | {hurt} |" for kind, count, fed, hurt in rows]
+    return "\n".join(lines)
+
+
+POST_HOC = """**What the result says.** The v6 planner kept up with the world: no trial was late. In this condition v6 ate more food per
+1000 cycles than the arbiter (0.99 against 0.69). The difference in life is +545 cycles (+10%), but its interval includes zero, so this
+run does not show that v6 lives longer. All 60 creatures died of hunger, and the share of life at high hunger is the same in the two arms.
+
+**What was seen after the results (not in the recipe, not tested).** v6 decides to EAT cactus very often. Cactus never lowers hunger and
+raises pain. Death comes only from hunger or sleep, so this costs cycles and not life directly. A possible cause is that the plan value
+or the model does not see the cost of this action. This has not been checked.
+
+**Limits.** One density, one creature per trial, nodes c7, c8 and c10 only. The planner does not learn; the arbiter learns during its
+life. The result does not hold for slower nodes, where the planner is late."""
+
+
 def figure(cfg, data, seeds, measures, name):
     fig, axes = plt.subplots(1, len(measures), figsize=(5 * len(measures), 4))
     for axis, (key, label) in zip(axes, measures):
@@ -167,9 +190,11 @@ def run(cfg):
     builder.result("Secondary measures (descriptive)", comparison_table(data, seeds, SECONDARY, False), figure="secondary.png")
     builder.result("Cause of death", cause_counts(data, seeds))
     builder.result("Trials", validity_table(data, seeds))
+    builder.result("EAT outcomes by object (added after the results were seen)", eat_outcomes(cfg))
     if answered:
         readings = [f"- {label}: {verdict(*paired(data, seeds, key)[1:3])}." for key, label in PRIMARY]
         builder.analysis("Reading rule of the recipe:\n\n" + "\n".join(readings))
+        builder.analysis("\n" + POST_HOC)
     else:
         builder.analysis("Too many v6 trials were late. The reading rule is not applied.")
     builder.write()
