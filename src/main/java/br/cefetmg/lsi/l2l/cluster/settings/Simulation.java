@@ -35,6 +35,7 @@ public class Simulation {
 
     private int maxRuntimeMinutes;
     private int maxDecisionCycles;
+    private InitialDrives initialDrives = InitialDrives.NONE;
 
     private LearningSettings learningSettings;
 
@@ -97,6 +98,10 @@ public class Simulation {
                 ? fullConfig.getInt("simulation.maxDecisionCycles") : 0;
         if (maxDecisionCycles < 0) {
             throw new IllegalArgumentException("simulation.maxDecisionCycles must not be negative: " + maxDecisionCycles);
+        }
+
+        if (fullConfig.hasPath("simulation.initialDrives")) {
+            initialDrives = InitialDrives.from(fullConfig.getConfig("simulation.initialDrives"));
         }
 
         learningSettings = parseLearningSettings(fullConfig);
@@ -262,6 +267,11 @@ public class Simulation {
     /** Decision cycles after which a creature's life ends; 0 = no cap. */
     public int getMaxDecisionCycles() {
         return maxDecisionCycles;
+    }
+
+    /** The levels the creatures' drives may start at; {@link InitialDrives#NONE} unless configured. */
+    public InitialDrives getInitialDrives() {
+        return initialDrives;
     }
 
     public LearningSettings getLearningSettings() {

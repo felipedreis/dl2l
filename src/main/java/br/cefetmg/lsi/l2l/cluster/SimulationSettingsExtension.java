@@ -5,6 +5,7 @@ import akka.actor.ActorSystem;
 import br.cefetmg.lsi.l2l.common.Seeds;
 import akka.actor.Extension;
 import akka.actor.ExtendedActorSystem;
+import br.cefetmg.lsi.l2l.cluster.settings.InitialDrives;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -62,6 +63,17 @@ public class SimulationSettingsExtension extends AbstractExtensionId<SimulationS
 
         public int maxDecisionCycles() {
             return maxDecisionCycles;
+        }
+
+        private volatile InitialDrives initialDrives = InitialDrives.NONE;
+
+        /** Set by Holder before any creature spawns: the levels the creatures' drives may start at. */
+        public void configureInitialDrives(InitialDrives initialDrives) {
+            this.initialDrives = initialDrives;
+        }
+
+        public InitialDrives initialDrives() {
+            return initialDrives;
         }
 
         /** Called once by Holder before any creature actor is created. */

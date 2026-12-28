@@ -5,6 +5,7 @@ import akka.actor.*;
 import akka.japi.Creator;
 import br.cefetmg.lsi.l2l.cluster.SimulationSettingsExtension;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
+import br.cefetmg.lsi.l2l.common.Seeds;
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.common.Pair;
 import br.cefetmg.lsi.l2l.common.Point;
@@ -154,6 +155,11 @@ public class CreatureActor implements Creature {
 
         // Resolve effective settings: per-creature override if provided, else global.
         SimulationSettingsExtension.Impl ext = SimulationSettingsExtension.of(context.system());
+
+        // Configured initial drive levels (none by default), set before any component reads them. Every drive is born at
+        // MIN_AROUSAL_LEVEL, so the drawn level is reached by adding the difference.
+        ext.initialDrives().draw(Seeds.derive(ext.seed(), "initialDrives", id.key))
+                .forEach((drive, level) -> emotionalSystem.regulate(drive, level - Constants.MIN_AROUSAL_LEVEL));
         final LearningSettings effective = (learningSettings != null) ? learningSettings : ext.learningSettings();
 
         // Plan A.3: the BDActor ref for cycle_outcomes, only with transition logging on (null otherwise).
