@@ -55,3 +55,17 @@ image. Primary: cognitive cycles lived; food per 1000 cycles. Same reading rule.
 ## 8. Assumptions
 A creature that starts hungry is a fair training state, although it did not live its way there (its history window is empty at birth). Lives
 that start high are shorter, so more trials may be necessary.
+
+## 9. Pilot result (2026-12-28): the coverage goal is not met
+6 trials (seeds 21000-21001), 30 creatures, 168,610 rows. Script: `analysis/diagnostics/a6_drive_coverage.py`.
+
+| rows: hunger \ tedium | <2 | 2-4 | 4-6 | >=6 |
+|---|---|---|---|---|
+| <2 | 4,010 | 5,031 | 4,917 | 30,867 |
+| 2-4 | 568 | 2,549 | 3,259 | 46,571 |
+| 4-6 | 34 | 537 | 2,461 | 43,205 |
+| >=6 | 0 | 0 | 81 | 24,520 |
+
+The random start acts only at the start of a life. Tedium rises by 0.02 per cycle on APPROACH, AVOID, EAT and ESCAPE and by 0.05 on
+OBSERVE (WANDER lowers it by 0.05), and reaches the maximum long before hunger grows; 82% of the rows are from cycle 1,000 or later.
+More trials of this design cannot fill the empty cells. The full collection was not run.
