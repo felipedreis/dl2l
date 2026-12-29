@@ -10,6 +10,9 @@ repo_root: "{{ playbook_dir | dirname }}"
 ccad_partition: gpu
 ccad_qos: gpu_qos
 ccad_gres: "gpu:1"
+# Scene-model training (model: scene) holds all the arrays in memory (about 6 GB for a6_collect4).
+ccad_train_cpus: 8
+ccad_train_mem: "32G"
 
 # CPU partitions (dev/short/normal/long/extended, nodes c1-c11) — for running
 # simulations (pure CPU/JVM work, no GPU needed). Distinct from the

@@ -41,6 +41,9 @@
   tasks:
     - ansible.builtin.include_role:
         name: training_spec
+    - ansible.builtin.assert:
+        that: training_cfg.model != 'scene' or dl2l_env == 'ccad'
+        fail_msg: "model: scene trains through this playbook on CCAD only. Locally: python3 -m ml.scene.train_objects."
     - ansible.builtin.include_role:
         name: "train_{{ dl2l_env }}"
 
@@ -53,7 +56,7 @@
         name: training_spec
     - ansible.builtin.include_role:
         name: upload_models
-      when: training_finished | default(true) | bool
+      when: training_cfg.model == 'jepa' and training_finished | default(true) | bool
     - ansible.builtin.debug:
         msg: "Training job not finished yet — skipping upload. Re-run with -e rescue=true later."
       when: not (training_finished | default(true) | bool)

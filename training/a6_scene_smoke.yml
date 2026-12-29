@@ -1,0 +1,10 @@
+# Smoke test of the scene-model training path on CCAD: one seed, one epoch, the real data.
+name: a6_scene_smoke
+model: scene
+source_experiment: a6_collect4
+prepared_dir: ml/data_prepared_a6_scene_v7
+window: true
+seeds: [0]
+epochs: 1
+upload:
+  enabled: false

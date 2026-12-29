@@ -53,7 +53,7 @@
       {{ (_done_content.content | b64decode).strip() }}
       ({{ 'success' if (_done_content.content | b64decode).strip() == '0'
           else 'FAILURE — check slurm-' + ccad_job_id + '.out for what happened' }}).
-      Syncing whatever variants exported successfully back to this Mac.
+      Syncing whatever finished back to this Mac.
   when: _done_stat.stat.exists
 
 - name: Sync exported models back to this Mac (whatever variants completed before finishing/failing)
@@ -68,7 +68,14 @@
   loop: "{{ training_cfg.variants }}"
   loop_control:
     loop_var: variant
-  when: _done_stat.stat.exists
+  when: _done_stat.stat.exists and training_cfg.model == 'jepa'
+
+- name: Sync the scene-model checkpoints back to ml/checkpoints/
+  ansible.posix.synchronize:
+    mode: pull
+    src: "{{ remote_train_dir }}/checkpoints/"
+    dest: "{{ repo_root }}/ml/checkpoints/"
+  when: _done_stat.stat.exists and training_cfg.model == 'scene'
 
 - name: Mark training as finished
   delegate_to: localhost

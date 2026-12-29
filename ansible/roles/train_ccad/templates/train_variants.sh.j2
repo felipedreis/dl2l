@@ -19,7 +19,8 @@
 #SBATCH --output={{ remote_train_dir }}/slurm-%j.out
 set -euo pipefail
 
-trap 'echo "$?" > "{{ remote_train_dir }}/DONE"' EXIT
+# remote_train_dir is relative to $HOME and the script changes directory, so the trap needs the full path.
+trap 'echo "$?" > "$HOME/{{ remote_train_dir }}/DONE"' EXIT
 
 {{ ccad_python_activate }}
 

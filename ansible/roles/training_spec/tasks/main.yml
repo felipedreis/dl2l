@@ -40,8 +40,11 @@
     training_cfg: "{{ _training_raw | combine({
         'prepared_dir': _training_raw.prepared_dir | default('ml/data_prepared_' + _training_raw.name),
         'ckpt_dir': _training_raw.ckpt_dir | default('ml/checkpoints_' + _training_raw.name),
+        'model': _training_raw.model | default('jepa'),
+        'window': _training_raw.window | default(true),
+        'seeds': _training_raw.seeds | default([0, 1, 2]),
         'variants': _training_raw.variants | default(['single', 'dual', 'internal_critic', 'internal_predictor', 'unified_critic']),
-        'epochs': _training_raw.epochs | default(100),
+        'epochs': _training_raw.epochs | default(12 if _training_raw.model | default('jepa') == 'scene' else 100),
         'hyperparams': _training_raw.hyperparams | default({}),
         'upload': {'enabled': true, 'repo': 'felipedreis/dl2l-jepa', 'data_repo': 'felipedreis/dl2l-experiments', 'data_prefix': _training_raw.source_experiment} | combine(_training_raw.upload | default({})),
       }, recursive=True) }}"
@@ -90,5 +93,6 @@
     msg: >-
       training={{ training_cfg.name }} env={{ dl2l_env }}
       source_experiment={{ training_cfg.source_experiment }}
-      variants={{ training_cfg.variants }} epochs={{ training_cfg.epochs }}
+      model={{ training_cfg.model }}
+      {{ 'seeds=' ~ training_cfg.seeds if training_cfg.model == 'scene' else 'variants=' ~ training_cfg.variants }} epochs={{ training_cfg.epochs }}
       prepared_dir={{ training_prepared_dir }}
