@@ -27,6 +27,9 @@ constant. No v6 file is changed.
   Seeds 1 and 2 are reported; if they do not agree with seed 0, the report says that the result depends on the seed.
 - **G2.** The squared error of hunger, sleep and pain and the geometry error of v7 (mean of 3 seeds) are lower than those of the baseline that
   predicts no change (`copy`).
+  Definitions (added 2026-12-29, before any gate was computed; script `analysis/diagnostics/a6_v7_gate.py`): each of the three drives must
+  be lower on its own; the geometry error is the mean squared error of the three geometry targets (distance change / VISION, change of
+  sin, change of cos) over the slots that carry them.
 
 Reported, not gating: the largest predicted change of tedium (expected close to 0, because the target is always 0).
 
