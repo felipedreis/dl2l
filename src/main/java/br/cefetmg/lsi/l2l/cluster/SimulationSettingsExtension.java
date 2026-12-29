@@ -5,6 +5,7 @@ import akka.actor.ActorSystem;
 import br.cefetmg.lsi.l2l.common.Seeds;
 import akka.actor.Extension;
 import akka.actor.ExtendedActorSystem;
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
 import br.cefetmg.lsi.l2l.cluster.settings.InitialDrives;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 
@@ -74,6 +75,17 @@ public class SimulationSettingsExtension extends AbstractExtensionId<SimulationS
 
         public InitialDrives initialDrives() {
             return initialDrives;
+        }
+
+        private volatile ActiveEmotions activeEmotions = ActiveEmotions.ALL;
+
+        /** Set by Holder before any creature spawns: the emotions that can change in this run. */
+        public void configureActiveEmotions(ActiveEmotions activeEmotions) {
+            this.activeEmotions = activeEmotions;
+        }
+
+        public ActiveEmotions activeEmotions() {
+            return activeEmotions;
         }
 
         /** Called once by Holder before any creature actor is created. */

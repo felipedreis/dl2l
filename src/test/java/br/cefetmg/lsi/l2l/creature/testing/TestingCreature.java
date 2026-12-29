@@ -1,5 +1,6 @@
 package br.cefetmg.lsi.l2l.creature.testing;
 
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.common.Point;
@@ -43,7 +44,8 @@ public final class TestingCreature implements Creature {
     private final Point worldBoundaries;
     private final LearningSettings learningSettings;
 
-    private final EmotionalSystem emotionalSystem = new EmotionalSystemActor();
+    private EmotionalSystem emotionalSystem = new EmotionalSystemActor();
+    private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
     private final OperantConditioning operantConditioning = new OperantConditioningActor();
     private final MemorySystem memory;
     private final ExpectancyPredictor expectancy;
@@ -97,6 +99,12 @@ public final class TestingCreature implements Creature {
                 ? new MemorySystemActor(id, null, bd) : new MemorySystemActor();
     }
 
+    /** {@code simulation.activeEmotions} for this creature; call before {@link #init()}. */
+    void useActiveEmotions(ActiveEmotions active) {
+        activeEmotions = active;
+        emotionalSystem = new EmotionalSystemActor(active);
+    }
+
     @Override
     public void init() {
         if (initialised) return;
@@ -128,6 +136,7 @@ public final class TestingCreature implements Creature {
         if (!learningSettings.getSceneShadowModels().isBlank() || learningSettings.getPlanner() != null) {
             fullAppraisal.setSceneModelExtension(br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension.of(sceneSystem()));
         }
+        fullAppraisal.setActiveEmotions(activeEmotions);
         register(cid = cid.next(), fullAppraisal);
         register(cid = cid.next(), new HomeostaticRegulation(cid, learningSettings));
         register(cid = cid.next(), new Valuation(cid, learningSettings));

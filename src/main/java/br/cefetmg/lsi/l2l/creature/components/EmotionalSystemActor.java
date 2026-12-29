@@ -1,5 +1,6 @@
 package br.cefetmg.lsi.l2l.creature.components;
 
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
 import br.cefetmg.lsi.l2l.common.Constants;
 
 import java.util.ArrayList;
@@ -13,11 +14,12 @@ import java.util.Set;
 public class EmotionalSystemActor implements EmotionalSystem {
 
     // The four emotions that have both a sympathetic (↑) and a parasympathetic (↓) path.
-    // Only these are subject to metabolic drift and count toward arousal / death.
+    // Only these can be subject to metabolic drift and count toward arousal / death; which of
+    // them do in a run is set by simulation.activeEmotions (see ActiveEmotions).
+    // Tedium is deprecated for now (curiosity-driven exploration may replace it).
     // Complex affects (stress, apathy) are deferred; declared affects (fear, curiosity, fertility)
     // are disabled — see docs/roadmap/Campos2015_Model_Parity.md §2 and Task 1.
-    static final Set<String> ACTIVE = Set.of(
-            Constants.HUNGER, Constants.SLEEP, Constants.PAIN, Constants.TEDIUM);
+    static final Set<String> CONFIGURABLE = Set.copyOf(ActiveEmotions.CONFIGURABLE);
 
     // Basic drives (bodily needs) are lethal at MAX_AROUSAL; affects (pain, tedium) are evaluative
     // signals that are regulated and steer behaviour but never cause death. See roadmap §2.
@@ -25,7 +27,14 @@ public class EmotionalSystemActor implements EmotionalSystem {
 
     private List<Emotion> simpleEmotions;
 
-    public EmotionalSystemActor(){
+    private final ActiveEmotions activeEmotions;
+
+    public EmotionalSystemActor() {
+        this(ActiveEmotions.ALL);
+    }
+
+    public EmotionalSystemActor(ActiveEmotions activeEmotions) {
+        this.activeEmotions = activeEmotions;
         simpleEmotions = new ArrayList<>();
         // Order must match model_contract.json emotion_index_order (indices 0-8).
         simpleEmotions.add(new Emotion(Constants.HUNGER));    // 0 — active
@@ -42,7 +51,7 @@ public class EmotionalSystemActor implements EmotionalSystem {
     @Override
     public void regulateAll(double delta) {
         simpleEmotions.stream()
-                .filter(emotion -> ACTIVE.contains(emotion.getName()))
+                .filter(emotion -> activeEmotions.contains(emotion.getName()))
                 .forEach(emotion -> emotion.setLevel(emotion.getLevel() + delta));
     }
 
@@ -52,7 +61,10 @@ public class EmotionalSystemActor implements EmotionalSystem {
                 .filter(existing -> existing.getName().equals(emotion))
                 .findFirst()
                 .get();
-        regulated.setLevel(regulated.getLevel() + delta);
+        // A configurable emotion that is switched off keeps its level. The others (stress, ...) are not affected.
+        if (!CONFIGURABLE.contains(emotion) || activeEmotions.contains(emotion)) {
+            regulated.setLevel(regulated.getLevel() + delta);
+        }
         return regulated;
     }
 
@@ -67,7 +79,7 @@ public class EmotionalSystemActor implements EmotionalSystem {
     @Override
     public Emotion getMaxArousal() {
         return simpleEmotions.stream()
-                .filter(emotion -> ACTIVE.contains(emotion.getName()))
+                .filter(emotion -> activeEmotions.contains(emotion.getName()))
                 .max(Comparator.comparing(Emotion::getLevel))
                 .get();
     }

@@ -17,6 +17,7 @@ import br.cefetmg.lsi.l2l.creature.bd.PersistenceExtension;
 import br.cefetmg.lsi.l2l.creature.bd.RunInfoState;
 import br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension;
 import br.cefetmg.lsi.l2l.metrics.MetricsExtension;
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
 import br.cefetmg.lsi.l2l.cluster.settings.InitialDrives;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 import br.cefetmg.lsi.l2l.cluster.settings.Simulation;
@@ -89,6 +90,7 @@ public class Holder extends AbstractActor implements Registrable {
     private final long seed;
     private final int maxDecisionCycles;
     private final InitialDrives initialDrives;
+    private final ActiveEmotions activeEmotions;
     private final boolean seedGenerated;
 
     public Holder(Simulation settings, String saveDir) {
@@ -107,6 +109,7 @@ public class Holder extends AbstractActor implements Registrable {
         seed = settings.getSeed();
         maxDecisionCycles = settings.getMaxDecisionCycles();
         initialDrives = settings.getInitialDrives();
+        activeEmotions = settings.getActiveEmotions();
         seedGenerated = settings.isSeedGenerated();
     }
 
@@ -140,6 +143,7 @@ public class Holder extends AbstractActor implements Registrable {
         SimulationSettingsExtension.of(context().system()).configureSeed(seed);
         SimulationSettingsExtension.of(context().system()).configureMaxDecisionCycles(maxDecisionCycles);
         SimulationSettingsExtension.of(context().system()).configureInitialDrives(initialDrives);
+        SimulationSettingsExtension.of(context().system()).configureActiveEmotions(activeEmotions);
         // Sets up the persistence backend (see PersistenceExtension) before any creature is
         // spawned - CreatureActor/component actors resolve bdActor() in their own preStart().
         PersistenceExtension.of(context().system()).configure(saveDir);

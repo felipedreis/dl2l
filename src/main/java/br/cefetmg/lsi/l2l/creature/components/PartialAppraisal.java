@@ -297,10 +297,10 @@ public class PartialAppraisal extends CreatureComponent {
             // at the same intensity shows a flat line, and the three losing emotions are
             // invisible. Emit each active emotion under its own tag as well; the max above is
             // then the top of these four curves rather than an unattributable number.
-            // EmotionalSystemActor.ACTIVE is the single source of truth for which emotions
-            // are live (the other five registered ones are deferred or disabled and would
-            // just sit at MIN_AROUSAL_LEVEL).
-            for (String emotion : EmotionalSystemActor.ACTIVE) {
+            // All four configurable emotions are reported, also one switched off by
+            // simulation.activeEmotions (flat at MIN_AROUSAL_LEVEL); the other five registered
+            // ones are deferred or disabled.
+            for (String emotion : EmotionalSystemActor.CONFIGURABLE) {
                 metricsExt.setGauge("dl2l_creature_emotion_level", id.toString(),
                         "emotion", emotion, emotionalSystem.getLevel(emotion));
             }
@@ -314,7 +314,7 @@ public class PartialAppraisal extends CreatureComponent {
         // Issue #99: per-drive snapshots for the focus tracker. Copies, because Emotion is mutable
         // and this stimulus crosses to another actor.
         Map<String, Emotion> drives = new LinkedHashMap<>();
-        for (String name : EmotionalSystemActor.ACTIVE) {
+        for (String name : EmotionalSystemActor.CONFIGURABLE) {
             Emotion snapshot = new Emotion(name);
             snapshot.setLevel(emotionalSystem.getLevel(name));
             drives.put(name, snapshot);

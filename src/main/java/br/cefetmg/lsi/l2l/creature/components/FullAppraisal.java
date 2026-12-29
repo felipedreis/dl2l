@@ -7,6 +7,7 @@ import br.cefetmg.lsi.l2l.creature.arbiter.DecisionRecord;
 import br.cefetmg.lsi.l2l.creature.arbiter.ExecutedEstimate;
 import br.cefetmg.lsi.l2l.creature.arbiter.FocusEvent;
 import br.cefetmg.lsi.l2l.creature.arbiter.FocusTracker;
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.common.Seeds;
 import br.cefetmg.lsi.l2l.common.SequentialId;
@@ -152,6 +153,13 @@ public class FullAppraisal extends CreatureComponent {
         this.learningSettings = learningSettings;
         this.mlExt = mlExt;
         this.wmFilterRef = wmFilterRef;
+    }
+
+    private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
+
+    /** The run's {@code simulation.activeEmotions}; all four unless the creature actor sets it. */
+    public void setActiveEmotions(ActiveEmotions activeEmotions) {
+        this.activeEmotions = activeEmotions;
     }
 
     /** The per-JVM scene models; needed only when {@code sceneShadowModels} is set (the creature actor resolves it then). */
@@ -766,9 +774,10 @@ public class FullAppraisal extends CreatureComponent {
      * When neuromodulation is on, tedium is regulated by dopamine absence in
      * {@link NeuromodulatorSystem} — re-applying it here would double-count the effect.
      * WANDER relieves tedium (novelty); OBSERVE increases it (passive fixation); all
-     * other non-sleep actions apply a mild idle rate.
+     * other non-sleep actions apply a mild idle rate. Nothing is sent when tedium is not active.
      */
     private void dispatchTediumStimulus(ActionType selectedAction) {
+        if (!activeEmotions.contains(Constants.TEDIUM)) return;
         if (learningSettings.isNeuromodulatorLoopActive()) return;
         if (selectedAction == ActionType.SLEEP) return;
 

@@ -36,6 +36,7 @@ public class Simulation {
     private int maxRuntimeMinutes;
     private int maxDecisionCycles;
     private InitialDrives initialDrives = InitialDrives.NONE;
+    private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
 
     private LearningSettings learningSettings;
 
@@ -102,6 +103,10 @@ public class Simulation {
 
         if (fullConfig.hasPath("simulation.initialDrives")) {
             initialDrives = InitialDrives.from(fullConfig.getConfig("simulation.initialDrives"));
+        }
+
+        if (fullConfig.hasPath("simulation.activeEmotions")) {
+            activeEmotions = ActiveEmotions.of(fullConfig.getStringList("simulation.activeEmotions"));
         }
 
         learningSettings = parseLearningSettings(fullConfig);
@@ -267,6 +272,11 @@ public class Simulation {
     /** Decision cycles after which a creature's life ends; 0 = no cap. */
     public int getMaxDecisionCycles() {
         return maxDecisionCycles;
+    }
+
+    /** The emotions that can change; {@link ActiveEmotions#ALL} unless configured. */
+    public ActiveEmotions getActiveEmotions() {
+        return activeEmotions;
     }
 
     /** The levels the creatures' drives may start at; {@link InitialDrives#NONE} unless configured. */
