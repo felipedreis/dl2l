@@ -21,7 +21,7 @@ public interface Constants {
 
     // Issue #85: Phase A's /= S unwound alongside TEDIUM_*/PAIN_IMMUNE_RATE/BOREDOM_RISE_RATE
     // below (1.70711e-2 * 5.858 = 1.00003e-1). Sleep recovery accrues once per cognitive
-    // cycle (FullAppraisal, weighted by sleepEpisode.batchTickCount), which is once per tick
+    // cycle (FullAppraisal, weighted by SleepRegulator's batch tick count), which is once per tick
     // now, so leaving it at the Phase A value would have made sleep debt clear ~9x slower in
     // wall-clock terms than before the cycle rate was fixed.
     double CHOLINERGIC_DELTA = 1.0e-1;

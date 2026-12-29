@@ -18,7 +18,7 @@ public class CreatureGeometryTest {
 
     /**
      * Issue #96: the creature steers by an absolute world bearing in radians (Point.angleAlpha
-     * == atan2(dy, dx), see FullAppraisal.produceCortical) and that value is what reaches
+     * == atan2(dy, dx), see MotorProgram) and that value is what reaches
      * CreaturePositioningAttr.visionFieldPosition. A fruit dead ahead of the heading, well
      * inside mouth radius, must be inside the mouth arc whatever the heading.
      */
