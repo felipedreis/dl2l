@@ -75,3 +75,12 @@ same class name (persisted as `componentClass`, and used by the logger and the h
 
 Test-support change: `TestingCreature` gets an optional journal and passes a real `MLServiceExtension`
 when the `WORLD_MODEL` filter is enabled (today it always passes null).
+
+## Found while verifying (not changed here)
+
+`ActionProbabilityFilter.filter` walks a `HashMap` keyed by `WorldObjectType` enums. Enum hash codes differ
+between JVMs, so with two or more object types in view its random draws go to the targets in a different
+order from run to run. A run with the `AFFORDANCE` filter is therefore **not** replayable from its seed.
+This is true of the code before the refactor. The characterisation scenarios that use `AFFORDANCE` show one
+object per scene at most. Fixing it (for example a `LinkedHashMap`) changes behaviour and belongs in its
+own change.
