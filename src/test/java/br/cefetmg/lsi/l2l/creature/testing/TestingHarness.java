@@ -1,6 +1,7 @@
 package br.cefetmg.lsi.l2l.creature.testing;
 
 import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 import br.cefetmg.lsi.l2l.common.Point;
 import br.cefetmg.lsi.l2l.common.SequentialId;
@@ -153,9 +154,14 @@ public final class TestingHarness {
 
         public Builder activeEmotions(ActiveEmotions active) { this.activeEmotions = active; return this; }
 
+        private DisabledActions disabledActions = DisabledActions.NONE;
+
+        public Builder disabledActions(DisabledActions disabled) { this.disabledActions = disabled; return this; }
+
         public TestingHarness build() {
             TestingCreature creature = new TestingCreature(id, position, worldBoundaries, learningSettings, seed, maxDecisionCycles);
             creature.useActiveEmotions(activeEmotions);
+            creature.useDisabledActions(disabledActions);
             return new TestingHarness(creature);
         }
 

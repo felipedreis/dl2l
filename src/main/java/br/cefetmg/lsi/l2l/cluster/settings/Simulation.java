@@ -38,6 +38,8 @@ public class Simulation {
     private InitialDrives initialDrives = InitialDrives.NONE;
     private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
 
+    private DisabledActions disabledActions = DisabledActions.NONE;
+
     private LearningSettings learningSettings;
 
     private long seed;
@@ -107,6 +109,10 @@ public class Simulation {
 
         if (fullConfig.hasPath("simulation.activeEmotions")) {
             activeEmotions = ActiveEmotions.of(fullConfig.getStringList("simulation.activeEmotions"));
+        }
+
+        if (fullConfig.hasPath("simulation.disabledActions")) {
+            disabledActions = DisabledActions.of(fullConfig.getStringList("simulation.disabledActions"));
         }
 
         learningSettings = parseLearningSettings(fullConfig);
@@ -272,6 +278,11 @@ public class Simulation {
     /** Decision cycles after which a creature's life ends; 0 = no cap. */
     public int getMaxDecisionCycles() {
         return maxDecisionCycles;
+    }
+
+    /** The actions not offered to the creatures; {@link DisabledActions#NONE} unless configured. */
+    public DisabledActions getDisabledActions() {
+        return disabledActions;
     }
 
     /** The emotions that can change; {@link ActiveEmotions#ALL} unless configured. */

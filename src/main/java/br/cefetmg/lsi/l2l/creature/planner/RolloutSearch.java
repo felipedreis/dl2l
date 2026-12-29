@@ -1,5 +1,6 @@
 package br.cefetmg.lsi.l2l.creature.planner;
 
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.PlannerSettings;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
@@ -22,6 +23,7 @@ final class RolloutSearch {
     private final PlannerSettings settings;
     private final SceneModelStep modelStep;
     private final PlanCost cost;
+    private final DisabledActions disabled;
 
     /** The expansions of one depth, and the nodes of the layer that had nothing to act on. */
     private record LayerExpansion(List<Expansion> expansions, List<PlanNode> nodesWithoutActs) { }
@@ -34,10 +36,11 @@ final class RolloutSearch {
      */
     record Result(List<Expansion> firstSteps, List<PlanNode> lastLayer) { }
 
-    RolloutSearch(PlannerSettings settings, SceneModelStep modelStep, PlanCost cost) {
+    RolloutSearch(PlannerSettings settings, SceneModelStep modelStep, PlanCost cost, DisabledActions disabled) {
         this.settings = settings;
         this.modelStep = modelStep;
         this.cost = cost;
+        this.disabled = disabled;
     }
 
     Result search(PlanNode start) {
@@ -72,13 +75,13 @@ final class RolloutSearch {
         return new LayerExpansion(expansions, nodesWithoutActs);
     }
 
-    private static void addExpansions(PlanNode node, boolean firstDepth, List<Expansion> expansions) {
+    private void addExpansions(PlanNode node, boolean firstDepth, List<Expansion> expansions) {
         SceneState scene = node.scene();
         for (int slot = 0; slot < scene.objects.count(); slot++) {
             if (!scene.present[slot]) continue;
             for (Action action : FullAppraisal.actionsForPerception(scene.perceptionOf(slot))) {
                 int actionIndex = SceneEncoding.actionIndex(action.type);
-                if (actionIndex < 0) continue;
+                if (actionIndex < 0 || disabled.contains(action.type)) continue;
                 int firstStepIndex = firstDepth ? expansions.size() : node.firstStepIndex();
                 expansions.add(new Expansion(node, slot, actionIndex, firstStepIndex));
             }

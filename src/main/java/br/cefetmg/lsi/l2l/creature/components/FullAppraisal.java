@@ -8,6 +8,7 @@ import br.cefetmg.lsi.l2l.creature.arbiter.ExecutedEstimate;
 import br.cefetmg.lsi.l2l.creature.arbiter.FocusEvent;
 import br.cefetmg.lsi.l2l.creature.arbiter.FocusTracker;
 import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.common.Seeds;
 import br.cefetmg.lsi.l2l.common.SequentialId;
@@ -162,6 +163,13 @@ public class FullAppraisal extends CreatureComponent {
         this.activeEmotions = activeEmotions;
     }
 
+    private DisabledActions disabledActions = DisabledActions.NONE;
+
+    /** The run's {@code simulation.disabledActions}; none unless the creature actor sets it. */
+    public void setDisabledActions(DisabledActions disabledActions) {
+        this.disabledActions = disabledActions;
+    }
+
     /** The per-JVM scene models; needed only when {@code sceneShadowModels} is set (the creature actor resolves it then). */
     public void setSceneModelExtension(SceneModelExtension.Impl ext) {
         this.sceneExt = ext;
@@ -201,7 +209,8 @@ public class FullAppraisal extends CreatureComponent {
 
         if (learningSettings.getPlanner() != null) {
             if (sceneExt == null) throw new IllegalStateException("planner is set but no SceneModelExtension was given");
-            planner = new ScenePlanner(sceneExt, learningSettings.getPlanner(), Seeds.derive(rootSeed, "creature", id.key, "planner"));
+            planner = new ScenePlanner(sceneExt, learningSettings.getPlanner(), Seeds.derive(rootSeed, "creature", id.key, "planner"),
+                    disabledActions);
         }
 
         List<ActionFilter> filterList = new ArrayList<>();
@@ -616,7 +625,7 @@ public class FullAppraisal extends CreatureComponent {
         }
         if (sceneShadow != null && cycleLevels != null) {
             batch.addAll(sceneShadow.predict(cycleDecisionCycle, emotional.getPerceptions(), cycleLevels,
-                    perception -> actionsForPerception(perception).stream().map(perceptionAction -> perceptionAction.type).toList()));
+                    perception -> actionsForPerception(perception).stream().filter(offered -> !disabledActions.contains(offered.type)).map(perceptionAction -> perceptionAction.type).toList()));
             sceneShadow.record(cycleDecisionCycle, action.type, cycleLevels);
         }
         persist(batch.toArray(new PersistenceState[0]));
@@ -846,6 +855,7 @@ public class FullAppraisal extends CreatureComponent {
         for (Perception perception : perceptions) {
             actions.addAll(actionsForPerception(perception));
         }
+        actions.removeIf(candidate -> disabledActions.contains(candidate.type));
         if (learningSettings.isOrexinEnabled() && orexinTonic >= Constants.OREXIN_SLEEP_GATE_THRESHOLD) {
             actions.removeIf(candidate -> candidate.type == ActionType.SLEEP);
         }

@@ -28,7 +28,7 @@ class ActiveEmotionsTest {
 
     @Test
     void theHungerSleepPainConfLeavesOnlyTediumOut() {
-        File conf = new File("simulations/affects_hunger_sleep_pain.conf");
+        File conf = new File("simulations/simplest_creature.conf");
         assertTrue(conf.isFile());
         ActiveEmotions active = simulation(ConfigFactory.parseFile(conf)).getActiveEmotions();
         for (String name : ActiveEmotions.CONFIGURABLE) {

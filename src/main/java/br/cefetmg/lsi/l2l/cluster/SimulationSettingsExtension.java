@@ -6,6 +6,7 @@ import br.cefetmg.lsi.l2l.common.Seeds;
 import akka.actor.Extension;
 import akka.actor.ExtendedActorSystem;
 import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.InitialDrives;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 
@@ -86,6 +87,17 @@ public class SimulationSettingsExtension extends AbstractExtensionId<SimulationS
 
         public ActiveEmotions activeEmotions() {
             return activeEmotions;
+        }
+
+        private volatile DisabledActions disabledActions = DisabledActions.NONE;
+
+        /** Set by Holder before any creature spawns: the actions that are not offered in this run. */
+        public void configureDisabledActions(DisabledActions disabledActions) {
+            this.disabledActions = disabledActions;
+        }
+
+        public DisabledActions disabledActions() {
+            return disabledActions;
         }
 
         /** Called once by Holder before any creature actor is created. */

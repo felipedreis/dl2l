@@ -5,6 +5,7 @@ import akka.actor.*;
 import akka.japi.Creator;
 import br.cefetmg.lsi.l2l.cluster.SimulationSettingsExtension;
 import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 import br.cefetmg.lsi.l2l.common.Seeds;
 import br.cefetmg.lsi.l2l.common.Constants;
@@ -244,7 +245,7 @@ public class CreatureActor implements Creature {
                 ? null : SceneModelExtension.of(context.system());
 
         SequentialId componentId = id;
-        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed(), ext.maxDecisionCycles(), activeEmotions).entrySet()) {
+        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed(), ext.maxDecisionCycles(), activeEmotions, ext.disabledActions()).entrySet()) {
             componentId = componentId.next();
             final SequentialId cid = componentId;
             final Class<?> componentType = entry.getKey();
@@ -291,7 +292,8 @@ public class CreatureActor implements Creature {
 
     private LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> componentFactories(
             LearningSettings effective, MLServiceExtension.Impl mlExt, SceneModelExtension.Impl sceneExt,
-            AtomicReference<WorldModelFilter> wmFilterRef, long seed, int maxDecisionCycles, ActiveEmotions activeEmotions) {
+            AtomicReference<WorldModelFilter> wmFilterRef, long seed, int maxDecisionCycles, ActiveEmotions activeEmotions,
+            DisabledActions disabledActions) {
         LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> factories = new LinkedHashMap<>();
         factories.put(Eye.class,                   Eye::new);
         factories.put(Body.class,                  Body::new);
@@ -304,6 +306,7 @@ public class CreatureActor implements Creature {
             FullAppraisal full = new FullAppraisal(id, effective, mlExt, wmFilterRef, seed);
             full.setSceneModelExtension(sceneExt);
             full.setActiveEmotions(activeEmotions);
+            full.setDisabledActions(disabledActions);
             return full;
         });
         factories.put(HomeostaticRegulation.class, id -> new HomeostaticRegulation(id, effective));
