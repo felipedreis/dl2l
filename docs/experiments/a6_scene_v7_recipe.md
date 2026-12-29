@@ -70,3 +70,6 @@ The test world has a limit of 30,000 cycles or 140 minutes. If many creatures re
 `experiments/a6_single_simplest_pilot.yml`: arbiter only, the simplest creature, 6 trials, seeds 21200-21205 (not test seeds), nodes
 c7, c8, c10. Read: how many trials reach a limit, and the cycles lived of the others. The limit of the test is fixed after this and
 before the test. `v7` is not used, so the reading cannot favour the planner.
+
+Result (2026-12-29, array job 4552, image `sha-a5fd184`): 6 of 6 creatures died of hunger, after 4,460 to 5,800 decisions (152 to 196
+seconds). No trial came near the limit of 30,000 cycles or 140 minutes. **The limit of the test stays as written.**
