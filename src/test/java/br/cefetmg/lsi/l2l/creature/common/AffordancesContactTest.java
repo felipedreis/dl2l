@@ -1,4 +1,4 @@
-package br.cefetmg.lsi.l2l.creature.components;
+package br.cefetmg.lsi.l2l.creature.common;
 
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.world.FruitType;
@@ -9,13 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Issue #96: contact range that keeps EAT affordable for a creature stepping up to MAX_STEP. */
-public class FullAppraisalContactTest {
+public class AffordancesContactTest {
 
     @Test
     public void fruitContactIsMouthRadiusPlusFruitRadius() {
         for (FruitType fruit : FruitType.values()) {
             assertEquals(Constants.DEFAULT_MOUTH_RADIUS + fruit.radius,
-                    FullAppraisal.contactDistance(fruit), 1e-9);
+                    Affordances.contactDistance(fruit), 1e-9);
         }
     }
 
@@ -23,7 +23,7 @@ public class FullAppraisalContactTest {
     public void plantContactIsMouthRadiusPlusPlantRadius() {
         for (PlantType plant : PlantType.values()) {
             assertEquals(Constants.DEFAULT_MOUTH_RADIUS + plant.radius,
-                    FullAppraisal.contactDistance(plant), 1e-9);
+                    Affordances.contactDistance(plant), 1e-9);
         }
     }
 
@@ -32,7 +32,7 @@ public class FullAppraisalContactTest {
         // A creature that closes in at MAX_STEP per cycle must land inside contact range at
         // least once before it passes the target.
         for (FruitType fruit : FruitType.values()) {
-            assertTrue(FullAppraisal.contactDistance(fruit) * 2 >= Constants.MAX_STEP);
+            assertTrue(Affordances.contactDistance(fruit) * 2 >= Constants.MAX_STEP);
         }
     }
 }

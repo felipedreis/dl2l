@@ -3,7 +3,7 @@ package br.cefetmg.lsi.l2l.creature.ml;
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.InteractionState;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.world.Self;
 import br.cefetmg.lsi.l2l.world.WorldObjectType;
 
@@ -88,7 +88,7 @@ public final class ObjectSceneEncoding {
             touches |= sense == InteractionState.TOUCHING;
             boolean hasGeometry = sense == InteractionState.SEEING || sense == InteractionState.SMELLING;
             if (hasGeometry && geometryRank < 0) geometryRank = rank;
-            contact |= entry.distance <= FullAppraisal.contactDistance(objectType);
+            contact |= entry.distance <= Affordances.contactDistance(objectType);
         }
 
         ObjectSlot toSlot(List<Perception> candidates) {

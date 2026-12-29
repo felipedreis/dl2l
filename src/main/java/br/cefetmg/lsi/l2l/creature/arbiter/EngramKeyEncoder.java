@@ -2,7 +2,7 @@ package br.cefetmg.lsi.l2l.creature.arbiter;
 
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.world.Self;
 import br.cefetmg.lsi.l2l.world.WorldObjectType;
 
@@ -16,7 +16,7 @@ import java.util.List;
  * <p>The percept {@code p} is in the creature's own frame, {@code n_p = 11} features: a one-hot of the object type
  * ({@link #OBJECT_TYPES}, 7), the distance over the vision radius (clipped to [0, 1]), the sine and cosine of the
  * bearing, and a contact flag (1 when the object is not the creature itself and is within
- * {@link FullAppraisal#contactDistance}). The internal state {@code h} is the four drive levels in
+ * {@link Affordances#contactDistance}). The internal state {@code h} is the four drive levels in
  * {@link FocusTracker#DRIVES} order, {@code n_h = 4}.
  *
  * <p>{@code z(.)} standardises each feature with fixed population statistics. The paper says they ship in
@@ -117,7 +117,7 @@ public final class EngramKeyEncoder {
         key[at++] = perceptScale * (Math.sin(perception.angle) - TRIG_MEAN) / TRIG_SD;
         key[at++] = perceptScale * (Math.cos(perception.angle) - TRIG_MEAN) / TRIG_SD;
         boolean contact = type != null && !(type instanceof Self)
-                && perception.distance <= FullAppraisal.contactDistance(type);
+                && perception.distance <= Affordances.contactDistance(type);
         key[at++] = perceptScale * ((contact ? 1 : 0) - CONTACT_MEAN) / CONTACT_SD;
         double internalScale = lambda / Math.sqrt(INTERNAL_DIM);
         for (double level : driveLevels) {

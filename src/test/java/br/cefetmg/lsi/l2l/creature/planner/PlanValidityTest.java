@@ -4,7 +4,7 @@ import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.ml.SceneHistory;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelScales;
 import br.cefetmg.lsi.l2l.world.FruitType;
@@ -53,7 +53,7 @@ class PlanValidityTest {
     }
 
     private static List<Action> possibleFor(List<Perception> scene) {
-        return scene.stream().flatMap(perception -> FullAppraisal.actionsForPerception(perception).stream()).toList();
+        return scene.stream().flatMap(perception -> Affordances.actionsForPerception(perception).stream()).toList();
     }
 
     @Test

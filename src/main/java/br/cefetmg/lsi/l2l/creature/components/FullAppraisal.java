@@ -45,6 +45,7 @@ import br.cefetmg.lsi.l2l.creature.bd.PersistenceState;
 import br.cefetmg.lsi.l2l.creature.ComponentRef;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
 import br.cefetmg.lsi.l2l.creature.memory.MemorySystem;
 import br.cefetmg.lsi.l2l.creature.memory.ShortTermMemory;
@@ -57,8 +58,6 @@ import br.cefetmg.lsi.l2l.stimuli.EndocrineState;
 import br.cefetmg.lsi.l2l.stimuli.NeuromodulatorState;
 import br.cefetmg.lsi.l2l.stimuli.Stimulus;
 import br.cefetmg.lsi.l2l.stimuli.TediumStimulus;
-import br.cefetmg.lsi.l2l.world.FruitType;
-import br.cefetmg.lsi.l2l.world.PlantType;
 import br.cefetmg.lsi.l2l.world.Self;
 import br.cefetmg.lsi.l2l.world.WorldObjectType;
 
@@ -625,7 +624,7 @@ public class FullAppraisal extends CreatureComponent {
         }
         if (sceneShadow != null && cycleLevels != null) {
             batch.addAll(sceneShadow.predict(cycleDecisionCycle, emotional.getPerceptions(), cycleLevels,
-                    perception -> actionsForPerception(perception).stream().filter(offered -> !disabledActions.contains(offered.type)).map(perceptionAction -> perceptionAction.type).toList()));
+                    perception -> Affordances.actionsForPerception(perception).stream().filter(offered -> !disabledActions.contains(offered.type)).map(perceptionAction -> perceptionAction.type).toList()));
             sceneShadow.record(cycleDecisionCycle, action.type, cycleLevels);
         }
         persist(batch.toArray(new PersistenceState[0]));
@@ -653,7 +652,7 @@ public class FullAppraisal extends CreatureComponent {
             Perception candidate = candidates.get(rank);
             WorldObjectType type = candidate.objectType.getOrElse(null);
             // Contact as EngramKeyEncoder derives it: not the creature itself, and within the object's contact distance.
-            boolean contact = type != null && !(type instanceof Self) && candidate.distance <= contactDistance(type);
+            boolean contact = type != null && !(type instanceof Self) && candidate.distance <= Affordances.contactDistance(type);
             batch.add(new DecisionPerceptState(id.key, cycle, rank,
                     candidate.id != null ? candidate.id.key : null, candidate.id != null ? candidate.id.sequential : null,
                     type != null ? type.name() : null, candidate.distance, candidate.angle, contact,
@@ -853,75 +852,13 @@ public class FullAppraisal extends CreatureComponent {
     private List<Action> definePossibleActions(List<Perception> perceptions) {
         List<Action> actions = new ArrayList<>();
         for (Perception perception : perceptions) {
-            actions.addAll(actionsForPerception(perception));
+            actions.addAll(Affordances.actionsForPerception(perception));
         }
         actions.removeIf(candidate -> disabledActions.contains(candidate.type));
         if (learningSettings.isOrexinEnabled() && orexinTonic >= Constants.OREXIN_SLEEP_GATE_THRESHOLD) {
             actions.removeIf(candidate -> candidate.type == ActionType.SLEEP);
         }
         return actions;
-    }
-
-    public static List<Action> actionsForPerception(Perception perception) {
-        if (!perception.objectType.isDefined()) {
-            return Arrays.asList(
-                new Action(ActionType.SLEEP, perception),
-                new Action(ActionType.WANDER, perception),
-                new Action(ActionType.OBSERVE, perception)
-            );
-        }
-        WorldObjectType type = perception.objectType.get();
-        if (type instanceof Self) {
-            return Arrays.asList(
-                new Action(ActionType.SLEEP, perception),
-                new Action(ActionType.WANDER, perception)
-            );
-        }
-        if (perception.distance > contactDistance(type)) {
-            return actionsAtDistance(perception);
-        }
-        return actionsAtContact(perception, type);
-    }
-
-    /**
-     * Centre-to-centre distance at which the mouth reaches an object. Contact used to be only
-     * the detector's {@code TouchStimulus} (distance exactly 0), which a step of up to MAX_STEP
-     * can jump straight over once the creature is fast, so EAT stopped being a candidate
-     * (issue #96). Anything inside mouth radius plus the object's own radius counts as contact.
-     */
-    public static double contactDistance(WorldObjectType type) {
-        double objectRadius = 0;
-        if (type instanceof FruitType fruit) {
-            objectRadius = fruit.radius;
-        } else if (type instanceof PlantType plant) {
-            objectRadius = plant.radius;
-        }
-        return Constants.DEFAULT_MOUTH_RADIUS + objectRadius;
-    }
-
-    public static List<Action> actionsAtDistance(Perception perception) {
-        // WANDER is always available so an exploratory (bored-but-content) creature can leave a
-        // perceived object and explore, rather than only staring at it (OBSERVE). Kept last so the
-        // priority-first filters still see APPROACH first.
-        return Arrays.asList(
-            new Action(ActionType.APPROACH, perception),
-            new Action(ActionType.AVOID, perception),
-            new Action(ActionType.SLEEP, perception),
-            new Action(ActionType.OBSERVE, perception),
-            new Action(ActionType.WANDER, perception)
-        );
-    }
-
-    public static List<Action> actionsAtContact(Perception perception, WorldObjectType type) {
-        // Painful plants (no heal) trigger escape instead of rest.
-        ActionType restOrEscape = (type instanceof PlantType && ((PlantType) type).healAmount == 0)
-                ? ActionType.ESCAPE : ActionType.SLEEP;
-        return Arrays.asList(
-            new Action(ActionType.EAT, perception),
-            new Action(ActionType.AVOID, perception),
-            new Action(restOrEscape, perception),
-            new Action(ActionType.WANDER, perception)
-        );
     }
 
     /** The paper's arbiter parameters with the configured theta (default 0.8, so every existing configuration is unchanged). */

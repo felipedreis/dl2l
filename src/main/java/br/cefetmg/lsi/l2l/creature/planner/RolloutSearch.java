@@ -3,7 +3,7 @@ package br.cefetmg.lsi.l2l.creature.planner;
 import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.PlannerSettings;
 import br.cefetmg.lsi.l2l.creature.common.Action;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.ml.SceneEncoding;
 
 import java.util.ArrayList;
@@ -79,7 +79,7 @@ final class RolloutSearch {
         SceneState scene = node.scene();
         for (int slot = 0; slot < scene.objects.count(); slot++) {
             if (!scene.present[slot]) continue;
-            for (Action action : FullAppraisal.actionsForPerception(scene.perceptionOf(slot))) {
+            for (Action action : Affordances.actionsForPerception(scene.perceptionOf(slot))) {
                 int actionIndex = SceneEncoding.actionIndex(action.type);
                 if (actionIndex < 0 || disabled.contains(action.type)) continue;
                 int firstStepIndex = firstDepth ? expansions.size() : node.firstStepIndex();
