@@ -57,3 +57,10 @@ CCAD array jobs 4527, 4535 and 4538, image `sha-f4fc05e`, 24 of 24 trials. Scrip
 | sparse | 35 | 769 | 35 | 203 |
 
 The simplest creature lives much longer. The cause was not studied.
+
+## 8. Offline gate result (2026-12-29): passed
+`python3 -m analysis.diagnostics.a6_v7_gate`, 649,285 validation rows.
+
+- **G1.** Seed 0 (deciding): mean predicted change of hunger +0.0011 to +0.0013 in the four hunger ranges (5,259 rows at 6 or more). Seeds 1 and 2 agree.
+- **G2.** v7 (mean of 3 seeds) / `copy`: hunger 1.3e-05 / 5.4e-04; sleep 1.3e-05 / 8.7e-05; pain 6.7e-04 / 1.8e-03; geometry 0.0099 / 0.0144.
+- Largest predicted change of tedium: below 1e-12.
