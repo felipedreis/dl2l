@@ -775,7 +775,10 @@ public class FullAppraisal extends CreatureComponent {
      * {@link NeuromodulatorSystem} — re-applying it here would double-count the effect.
      * WANDER relieves tedium (novelty); OBSERVE increases it (passive fixation); all
      * other non-sleep actions apply a mild idle rate. Nothing is sent when tedium is not active.
+     *
+     * @deprecated tedium is deprecated for now; curiosity-driven exploration may replace it.
      */
+    @Deprecated
     private void dispatchTediumStimulus(ActionType selectedAction) {
         if (!activeEmotions.contains(Constants.TEDIUM)) return;
         if (learningSettings.isNeuromodulatorLoopActive()) return;

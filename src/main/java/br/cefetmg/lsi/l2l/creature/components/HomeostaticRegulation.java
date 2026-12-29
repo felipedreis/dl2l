@@ -219,6 +219,8 @@ public class HomeostaticRegulation extends CreatureComponent {
         return emitted;
     }
 
+    /** @deprecated tedium is deprecated for now; curiosity-driven exploration may replace it. */
+    @Deprecated
     private Stimulus handleTedium(TediumStimulus stimulus) {
         ExpectancyContext ctx = contextFor(Constants.TEDIUM);
         Emotion regulated = emotionalSystem.regulate(Constants.TEDIUM, stimulus.delta);
