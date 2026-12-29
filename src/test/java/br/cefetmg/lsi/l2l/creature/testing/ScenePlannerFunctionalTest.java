@@ -144,9 +144,9 @@ class ScenePlannerFunctionalTest {
 
     @Test
     void settingsAreValidated() {
-        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v7", 10, 2, 0.95));
+        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v99", 10, 2, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("", 10, 2, 0.95));
-        for (String model : List.of("v3", "v4", "v5", "v6")) assertEquals(model, new PlannerSettings(model, 10, 2, 0.95).model());
+        for (String model : List.of("v3", "v4", "v5", "v6", "v7")) assertEquals(model, new PlannerSettings(model, 10, 2, 0.95).model());
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 0, 2, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 0, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 2, 0.0));

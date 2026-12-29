@@ -3,14 +3,14 @@ package br.cefetmg.lsi.l2l.cluster.settings;
 import java.util.List;
 
 /**
- * The scene-model planner (docs/plans/a6-planner-in-creature.md). {@code model}: "v3", "v4", "v5" or "v6"; {@code depth}: cycles looked ahead;
+ * The scene-model planner (docs/plans/a6-planner-in-creature.md). {@code model}: "v3", "v4", "v5", "v6" or "v7"; {@code depth}: cycles looked ahead;
  * {@code beam}: continuations kept for every first (act, target) at each depth; {@code discount}: per-cycle discount of the value
  * V(K|H) of the predicted drive change; the plan is kept and executed step by step while the correlation between the changes the model predicted since planning and the changes observed (whole scene and drives) stays above {@code correlation} (0 by default), and a new plan is made when it falls to it or below (a target that is gone or an act that is no longer allowed also forces one). Absent in {@link LearningSettings} (null) = the arbiter chooses as always.
  */
 public record PlannerSettings(String model, int depth, int beam, double discount, double correlation) {
 
-    /** The scene models the planner can use (v3/v4: first entry per object; v5/v6: one slot per object with the sense flags). */
-    public static final List<String> MODELS = List.of("v3", "v4", "v5", "v6");
+    /** The scene models the planner can use (v3/v4: first entry per object; v5/v6/v7: one slot per object with the sense flags). */
+    public static final List<String> MODELS = List.of("v3", "v4", "v5", "v6", "v7");
     public static final int DEFAULT_DEPTH = 10;
     public static final int DEFAULT_BEAM = 2;
     public static final double DEFAULT_DISCOUNT = 0.95;

@@ -104,6 +104,9 @@ class SceneShadowParityTest {
     void v6GivesInJavaWhatItGaveInPython() throws Exception { check("v6"); }
 
     @Test
+    void v7GivesInJavaWhatItGaveInPython() throws Exception { check("v7"); }
+
+    @Test
     void slotFeaturesMatchThePythonFeaturise() {
         // python: featurise(typ=CACTUS(3), dist=200, sin=sin(0.5), cos=cos(0.5), contact=False) -> onehot, near 1.0, far 0.05, sin, cos, 0
         float[] cactusFeatures = new float[SceneEncoding.FEATURES];
