@@ -64,3 +64,9 @@ The simplest creature lives much longer. The cause was not studied.
 - **G1.** Seed 0 (deciding): mean predicted change of hunger +0.0011 to +0.0013 in the four hunger ranges (5,259 rows at 6 or more). Seeds 1 and 2 agree.
 - **G2.** v7 (mean of 3 seeds) / `copy`: hunger 1.3e-05 / 5.4e-04; sleep 1.3e-05 / 8.7e-05; pain 6.7e-04 / 1.8e-03; geometry 0.0099 / 0.0144.
 - Largest predicted change of tedium: below 1e-12.
+
+## 9. Pilot for the time limit (written 2026-12-29, before the pilot; approved by the researcher)
+The test world has a limit of 30,000 cycles or 140 minutes. If many creatures reach it, cycles lived cannot separate the arms.
+`experiments/a6_single_simplest_pilot.yml`: arbiter only, the simplest creature, 6 trials, seeds 21200-21205 (not test seeds), nodes
+c7, c8, c10. Read: how many trials reach a limit, and the cycles lived of the others. The limit of the test is fixed after this and
+before the test. `v7` is not used, so the reading cannot favour the planner.
