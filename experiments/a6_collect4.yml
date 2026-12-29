@@ -1,0 +1,16 @@
+# Scene-model training data with the simplest creature: hunger, sleep and pain, no OBSERVE
+# (docs/experiments/a6_scene_v7_recipe.md, epic #139). The design of a6_collect2, new seeds. Train 21100-21105, validation 21106,
+# offline test 21107 (stays closed). Run on CCAD with the image of the preview branch:
+#   -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-<short>
+name: a6_collect4
+trials: 8
+seeds: [21100, 21101, 21102, 21103, 21104, 21105, 21106, 21107]
+conditions:
+- {key: dense,  simulation: simulations/a6_collect4_dense.conf,  label: 'apples x1 (500)',   color: '#2a78d6'}
+- {key: mid,    simulation: simulations/a6_collect4_mid.conf,    label: 'apples x0.5 (250)',  color: '#eda100'}
+- {key: sparse, simulation: simulations/a6_collect4_sparse.conf, label: 'apples x0.25 (125)', color: '#eb6834'}
+image:
+  source: registry
+data_dir: ml/data_a6_collect4
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_collect4}

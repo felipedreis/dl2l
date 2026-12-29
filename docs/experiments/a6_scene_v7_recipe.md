@@ -1,0 +1,39 @@
+# Recipe: the simplest creature (hunger, sleep, pain), its data, model v7 and the planner test
+
+Epic #139 · Written 2026-12-29, before any run · **Approved by the researcher 2026-12-29** · Replaces `a6_collect3_recipe.md` (its pilot did not fill the cells).
+
+## 1. Why, and what this may bias
+Test the planner with the simplest creature (`simulations/simplest_creature.conf`): tedium is disabled (`simulation.activeEmotions`) and the
+OBSERVE action is not offered (`simulation.disabledActions`), neither to the choice nor to the planner.
+The decision comes after a test result: v6 used tedium to predict hunger (`a6_v6_cactus_note.md`). The report must say so. It is a change of
+the creature, for both arms. Results with tedium are not comparable with these.
+
+## 2. Collection
+`experiments/a6_collect4.yml`: the design of `a6_collect2`, with the simplest creature: `a3_kal`, exploration 0.15, three food densities, 5 creatures, 60-minute cap, transition
+log on, initial drives at the minimum (no random start). **New seeds 21100-21107**: train 21100-21105, validation 21106, offline test 21107
+(stays closed). Cactus and aloe as before (140 each).
+
+Read before training (descriptive): tedium stays at 0.18 in every row; no row has the act OBSERVE; rows per hunger range (below 2, 2-4, 4-6, 6 or more); rows per
+object and act; deaths and survival per density, compared with `a6_collect2`.
+
+## 3. Model
+v7: the architecture, settings and 12 epochs of v6, trained on the new data only, seeds 0, 1, 2; seed 0 is shipped. The tedium input is
+constant. No v6 file is changed.
+
+## 4. Offline gate (validation seed 21106)
+- **G1.** Rows where the target is a cactus in contact, asked for EAT: in every hunger range with at least 100 rows the mean predicted change
+  of hunger is above -0.01.
+- **G2.** The squared error of hunger, sleep and pain and the geometry error of v7 (mean of 3 seeds) are lower than those of the baseline that
+  predicts no change (`copy`).
+
+Reported, not gating: the largest predicted change of tedium (expected close to 0, because the target is always 0).
+
+If the gate fails, the result is reported and the study stops.
+
+## 5. Planner test
+Arbiter against planner v7, both with the simplest creature, one creature per run, **seeds 20900-20929**, the world and cap of `a6_planner_v6_arbiter`,
+nodes c7, c8 and c10, one image. Primary: cognitive cycles lived; food per 1000 cycles; same reading rule. **One round:** no further change of
+model or data after it.
+
+## 6. Order
+Java setting (and pull request update) → collection → prepare and train → gate → register `v7` in Java → planner test.
