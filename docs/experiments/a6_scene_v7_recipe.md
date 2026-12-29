@@ -23,6 +23,8 @@ constant. No v6 file is changed.
 ## 4. Offline gate (validation seed 21106)
 - **G1.** Rows where the target is a cactus in contact, asked for EAT: in every hunger range with at least 100 rows the mean predicted change
   of hunger is above -0.01.
+  Which seed (added 2026-12-29, approved by the researcher, before any gate was computed): seed 0, the shipped model, decides G1.
+  Seeds 1 and 2 are reported; if they do not agree with seed 0, the report says that the result depends on the seed.
 - **G2.** The squared error of hunger, sleep and pain and the geometry error of v7 (mean of 3 seeds) are lower than those of the baseline that
   predicts no change (`copy`).
 
