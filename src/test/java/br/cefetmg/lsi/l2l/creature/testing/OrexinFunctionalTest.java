@@ -135,7 +135,7 @@ class OrexinFunctionalTest {
             // Priming must run enough ticks for orexin to converge (~25 ticks at full release,
             // per OREXIN_DECAY) AND, if the RANDOM filter happens to pick SLEEP before orexin
             // has gated it out, enough ticks for the anti-micro-nap hysteresis floor
-            // (MIN_SLEEP_TICKS - see FullAppraisal.enforceHysteresisGate) to fully resolve
+            // (MIN_SLEEP_TICKS - see SleepRegulator.hold) to fully resolve
             // before the "first decision" is measured - otherwise an early accidental SLEEP
             // can still be hysteresis-locked in at measurement time even though orexin itself
             // is correctly gating it out. MIN_SLEEP_TICKS scales with the issue #79 metabolic

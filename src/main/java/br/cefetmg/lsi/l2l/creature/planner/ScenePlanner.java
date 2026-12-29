@@ -21,7 +21,7 @@ import java.util.logging.Logger;
 
 /**
  * The creature's scene-model planner (docs/plans/a6-planner-in-creature.md): when the {@code planner} setting is on, it chooses the
- * action in place of the arbiter ({@code FullAppraisal.enforcePlanner}). Each cycle it either executes the next step of the plan
+ * action in place of the arbiter ({@code PlannerArm.replace}). Each cycle it either executes the next step of the plan
  * it keeps, while that plan still holds ({@link PlanValidity}), or makes a new plan: a beam search over the scene model's own
  * rollouts ({@link RolloutSearch}), valued by V(K|H) of the predicted drive change, from which it takes the best first
  * (act, target), ties at random ({@link PlanChoice}), and keeps the rest of its best path ({@link KeptPlan}).

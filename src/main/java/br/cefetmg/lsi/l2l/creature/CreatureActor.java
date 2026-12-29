@@ -199,7 +199,7 @@ public class CreatureActor implements Creature {
 
         // Expectancy predictor (TypedActor facade — serialises the single writer, Valuation).
         // JEPA mode: JepaExpectancyPredictor reads the WorldModelFilter's per-cycle prediction cache.
-        // The filter is created lazily in FullAppraisal.preStart(); the AtomicReference bridges
+        // The filter is created lazily in FullAppraisal's preStart(); the AtomicReference bridges
         // the timing gap — it is null until preStart() fires, causing expected() to return 0.0.
         final ExpectancyMode expMode = effective.getExpectancyMode();
         final AtomicReference<WorldModelFilter> wmFilterRef =

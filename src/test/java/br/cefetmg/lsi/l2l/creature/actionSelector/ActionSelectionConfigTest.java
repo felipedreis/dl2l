@@ -121,7 +121,7 @@ public class ActionSelectionConfigTest {
         );
         LearningSettings ls = new LearningSettings(true, true, subset);
 
-        // Build the chain using the same logic as FullAppraisal.preStart():
+        // Build the chain using the same logic as ActionSelectionFactory:
         List<ActionFilter> filterList = new ArrayList<>();
         for (ActionSelectionType type : LearningSettings.MASTER_FILTER_ORDER) {
             if (!ls.isFilterEnabled(type)) continue;

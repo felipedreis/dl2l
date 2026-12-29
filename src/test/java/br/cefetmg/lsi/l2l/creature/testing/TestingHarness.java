@@ -158,10 +158,15 @@ public final class TestingHarness {
 
         public Builder disabledActions(DisabledActions disabled) { this.disabledActions = disabled; return this; }
 
+        private CycleJournal journal;
+
+        Builder journal(CycleJournal cycleJournal) { this.journal = cycleJournal; return this; }
+
         public TestingHarness build() {
             TestingCreature creature = new TestingCreature(id, position, worldBoundaries, learningSettings, seed, maxDecisionCycles);
             creature.useActiveEmotions(activeEmotions);
             creature.useDisabledActions(disabledActions);
+            if (journal != null) creature.useJournal(journal);
             return new TestingHarness(creature);
         }
 

@@ -27,7 +27,7 @@ public class LearningSettings implements Serializable {
      * Algorithm 1: {@code Affordances → ∩ActionTendency → excludeIdenticalTargets → Memory → Random}.
      *
      * <p>The mapping is not one-to-one with our filter names. His "Affordances" step is the
-     * candidate <em>generator</em> — our {@code FullAppraisal.definePossibleActions} — not our
+     * candidate <em>generator</em> — our {@code CandidateActions} — not our
      * AFFORDANCE filter, which is an operant-conditioning table; in his design the operant
      * mechanism lives <em>inside</em> the Memory step ("LTM is the operant conditioning
      * mechanism"). We keep the two separate so memory's contribution stays measurable
@@ -39,7 +39,7 @@ public class LearningSettings implements Serializable {
      * only the nearest instance of each (object type, action type), so by the time memory scores
      * per object type there is no ambiguity about which instance it meant.
      *
-     * <p>{@code ActionTendencyFilter} is prepended separately in {@code FullAppraisal.preStart},
+     * <p>{@code ActionTendencyFilter} is prepended separately in {@code ActionSelectionFactory},
      * gated by its own flag; WORLD_MODEL has no counterpart in either source architecture.
      */
     public static final List<ActionSelectionType> MASTER_FILTER_ORDER = List.of(
@@ -105,7 +105,7 @@ public class LearningSettings implements Serializable {
     // --- Per-cycle transition log (docs/plans/jepa-planner-details.md A.3) — default-off; needs the focus tracker ---
     private final boolean transitionLoggingEnabled;
 
-    // --- Sleep hysteresis gate (FullAppraisal.enforceHysteresisGate) — default ON; off is an experimental control ---
+    // --- Sleep hysteresis gate (SleepRegulator.hold) — default ON; off is an experimental control ---
     private final boolean sleepHysteresisEnabled;
 
     // --- Operant Kalman cell, whole-draw stop rule, APPROACH credit (docs/plans/operant-kalman-and-stop-rule.md).

@@ -9,7 +9,7 @@ import br.cefetmg.lsi.l2l.creature.arbiter.FocusTracker;
 import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.ScenePredictionState;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
 import br.cefetmg.lsi.l2l.world.FruitType;
@@ -43,7 +43,7 @@ class SceneShadowFunctionalTest {
         TestingHarness harness = TestingHarness.builder().learningSettings(settings(shadow)).position(CREATURE_AT)
                 .worldBoundaries(BOUNDS).seed(SEED).build();
         harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
+        double near = Affordances.contactDistance(FruitType.RED_APPLE) * 0.5;
         for (int i = 0; i < CYCLES; i++) {
             harness.creature().setPosition(CREATURE_AT);
             harness.injectLuminous(

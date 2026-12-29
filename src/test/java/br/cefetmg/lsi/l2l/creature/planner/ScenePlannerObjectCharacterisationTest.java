@@ -7,7 +7,7 @@ import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.InteractionState;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.ml.PlannerModules;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension;
 import br.cefetmg.lsi.l2l.world.FruitType;
@@ -83,7 +83,7 @@ class ScenePlannerObjectCharacterisationTest {
 
     /** The red apple touched first, then seen and smelled in contact; the green apple seen; the creature itself. */
     private static List<Perception> contactScene(double shrink) {
-        double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
+        double near = Affordances.contactDistance(FruitType.RED_APPLE) * 0.5;
         return List.of(entry(FruitType.RED_APPLE, 1L, 0.0, 0.0, InteractionState.TOUCHING),
                 entry(FruitType.RED_APPLE, 1L, near, 0.1, InteractionState.SEEING),
                 entry(FruitType.RED_APPLE, 1L, near, 0.1, InteractionState.SMELLING),
@@ -127,7 +127,7 @@ class ScenePlannerObjectCharacterisationTest {
                 List<Perception> scene = sceneAt(cycle);
                 double[] levels = levelsAt(cycle);
                 List<Action> possible = new ArrayList<>();
-                for (Perception perception : scene) possible.addAll(FullAppraisal.actionsForPerception(perception));
+                for (Perception perception : scene) possible.addAll(Affordances.actionsForPerception(perception));
                 PlannerDecision decision = planner.decide(cycle, scene, levels, possible);
                 out.append(label).append(" | cycle ").append(cycle).append(" | ").append(describe(decision)).append('\n');
                 boolean overridden = cycle == 9 || cycle == 20;   // a gate overrode the planner

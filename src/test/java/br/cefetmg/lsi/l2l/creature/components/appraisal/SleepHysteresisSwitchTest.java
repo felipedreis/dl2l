@@ -1,4 +1,4 @@
-package br.cefetmg.lsi.l2l.creature.components;
+package br.cefetmg.lsi.l2l.creature.components.appraisal;
 
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 import br.cefetmg.lsi.l2l.cluster.settings.Simulation;
@@ -18,12 +18,12 @@ class SleepHysteresisSwitchTest {
     @Test
     void theGateHoldsASleepingCreatureUntilMinSleepTicksAndOnlyWhenOn() {
         int min = Constants.MIN_SLEEP_TICKS;
-        assertTrue(FullAppraisal.holdsSleep(true, true, 0));
-        assertTrue(FullAppraisal.holdsSleep(true, true, min - 1));
-        assertFalse(FullAppraisal.holdsSleep(true, true, min), "at MIN_SLEEP_TICKS the creature may wake");
-        assertFalse(FullAppraisal.holdsSleep(true, false, 0), "no active sleep episode, nothing to hold");
-        assertFalse(FullAppraisal.holdsSleep(false, true, 0), "switch off: never held");
-        assertFalse(FullAppraisal.holdsSleep(false, true, min - 1));
+        assertTrue(SleepRegulator.holdsSleep(true, true, 0));
+        assertTrue(SleepRegulator.holdsSleep(true, true, min - 1));
+        assertFalse(SleepRegulator.holdsSleep(true, true, min), "at MIN_SLEEP_TICKS the creature may wake");
+        assertFalse(SleepRegulator.holdsSleep(true, false, 0), "no active sleep episode, nothing to hold");
+        assertFalse(SleepRegulator.holdsSleep(false, true, 0), "switch off: never held");
+        assertFalse(SleepRegulator.holdsSleep(false, true, min - 1));
     }
 
     @Test

@@ -12,7 +12,7 @@ import br.cefetmg.lsi.l2l.creature.bd.CycleOutcomeState;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionPerceptState;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.DriveOutcomeState;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
 import br.cefetmg.lsi.l2l.world.FruitType;
@@ -54,7 +54,7 @@ class TransitionLoggingFunctionalTest {
 
     /** One apple within contact, one 50 units east: two perceptions in every cycle. */
     private static void seeTwoApples(TestingHarness harness) {
-        double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
+        double near = Affordances.contactDistance(FruitType.RED_APPLE) * 0.5;
         harness.injectLuminous(
                 new LuminousStimulus(new SequentialId(42L), new SequentialId(43L), FruitType.RED_APPLE,
                         new Point(CREATURE_AT.x + near, CREATURE_AT.y)),

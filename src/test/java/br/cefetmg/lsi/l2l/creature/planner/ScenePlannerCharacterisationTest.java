@@ -7,7 +7,7 @@ import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.Action;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.world.FruitType;
 import br.cefetmg.lsi.l2l.world.PlantType;
 import br.cefetmg.lsi.l2l.world.Self;
@@ -51,7 +51,7 @@ class ScenePlannerCharacterisationTest {
     /** The scene of a cycle: the schedule repeats scenes for a few cycles so that kept plans can run, and distances shrink a little each cycle. */
     private static List<Perception> sceneAt(int cycle) {
         double shrink = cycle >= HELD_FROM ? 1.0 : 1.0 - 0.02 * (cycle % 5);
-        double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
+        double near = Affordances.contactDistance(FruitType.RED_APPLE) * 0.5;
         List<Perception> scene = new ArrayList<>();
         if (cycle <= 6 || (cycle >= 17 && cycle <= 22)) {
             scene.add(new Perception(FruitType.RED_APPLE, new SequentialId(1L), 80 * shrink, 0.3));
@@ -95,7 +95,7 @@ class ScenePlannerCharacterisationTest {
                 List<Perception> scene = sceneAt(cycle);
                 double[] levels = levelsAt(cycle);
                 List<Action> possible = new ArrayList<>();
-                for (Perception perception : scene) possible.addAll(FullAppraisal.actionsForPerception(perception));
+                for (Perception perception : scene) possible.addAll(Affordances.actionsForPerception(perception));
                 PlannerDecision decision = planner.decide(cycle, scene, levels, possible);
                 out.append(label).append(" | cycle ").append(cycle).append(" | ").append(describe(decision)).append('\n');
                 ActionType executed = decision == null ? ActionType.WANDER : decision.action();
