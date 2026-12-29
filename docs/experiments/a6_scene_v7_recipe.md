@@ -37,3 +37,18 @@ model or data after it.
 
 ## 6. Order
 Java setting (and pull request update) → collection → prepare and train → gate → register `v7` in Java → planner test.
+
+## 7. Collection reads (2026-12-29, trials 1-7; trial 8 not read)
+CCAD array jobs 4527, 4535 and 4538, image `sha-f4fc05e`, 24 of 24 trials. Script: `analysis/diagnostics/a6_collect4_reads.py`.
+
+- 6,689,634 rows (`a6_collect2`: 1,278,680). Tedium is 0.18 in every row. No row has the act OBSERVE.
+- Rows per hunger range, all densities: below 2: 5,862,884; 2-4: 641,308; 4-6: 139,920; 6 or more: 45,522.
+- Rows of cactus EAT: 39,978 (`a6_collect2`: 9,131).
+
+| density | deaths of 35 | median seconds observed | `a6_collect2` deaths | `a6_collect2` median |
+|---|---|---|---|---|
+| dense | 7 | 3,599 | 35 | 515 |
+| mid | 23 | 1,855 | 35 | 226 |
+| sparse | 35 | 769 | 35 | 203 |
+
+The simplest creature lives much longer. The cause was not studied.
