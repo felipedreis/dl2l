@@ -1,0 +1,13 @@
+# Smoke test of the refactored FullAppraisal, the simplest creature and planner v7 in the container image; not an experiment,
+# nothing is uploaded.
+name: a6_simplest_smoke
+trials: 1
+seeds: [20699]
+conditions:
+- {key: arbiter,    simulation: simulations/a6_simplest_smoke_arbiter.conf,    label: 'arbiter',    color: '#555555'}
+- {key: planner_v7, simulation: simulations/a6_simplest_smoke_planner_v7.conf, label: 'planner v7', color: '#eb6834'}
+image:
+  source: build
+data_dir: ml/data_a6_simplest_smoke
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: false}
