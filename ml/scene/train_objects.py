@@ -45,7 +45,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     train = dict(np.load(f"{args.data}/train.npz"))
     validation = dict(np.load(f"{args.data}/val.npz"))
     row_count = len(train["action"])
