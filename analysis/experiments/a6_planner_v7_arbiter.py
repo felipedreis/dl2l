@@ -141,6 +141,20 @@ def eat_outcomes(cfg):
     return "\n".join(lines)
 
 
+POST_HOC = """**What the result says.** With the simplest creature, the v7 planner creature lived longer than the arbiter creature of the same
+seed (+685 cognitive cycles, +13% of the arbiter mean) and ate more food per 1000 cycles (1.10 against 0.64). No planner trial was
+late. All 60 creatures died of hunger.
+
+**What was seen after the results (not in the recipe, not tested).** The planner still decides to EAT cactus very often: cactus is 96%
+of its EAT decisions (arbiter: 49%), and all 21,845 cactus EAT outcomes raised pain and none lowered hunger. The offline gate (G1)
+showed that v7 does not predict a fall of hunger after such an EAT, so that error of v6 is not the explanation. The cause was not
+studied.
+
+**Limits.** One world and density, one creature per trial, nodes c7, c8 and c10. v7 was trained on collection trials before the test,
+while the arbiter starts each life empty, so this is not a comparison of learning speed. Tedium and OBSERVE were removed after a test
+result of v6."""
+
+
 def figure(cfg, data, seeds, measures, name):
     fig, axes = plt.subplots(1, len(measures), figsize=(5 * len(measures), 4))
     for axis, (key, label) in zip(axes, measures):
@@ -183,6 +197,7 @@ def run(cfg):
     if answered:
         readings = [f"- {label}: {verdict(*paired(data, seeds, key)[1:3])}." for key, label in PRIMARY]
         builder.analysis("Reading rule of the recipe:\n\n" + "\n".join(readings))
+        builder.analysis("\n" + POST_HOC)
     else:
         builder.analysis("Too many v7 trials were late. The reading rule is not applied.")
     builder.write()

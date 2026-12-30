@@ -73,3 +73,8 @@ before the test. `v7` is not used, so the reading cannot favour the planner.
 
 Result (2026-12-29, array job 4552, image `sha-a5fd184`): 6 of 6 creatures died of hunger, after 4,460 to 5,800 decisions (152 to 196
 seconds). No trial came near the limit of 30,000 cycles or 140 minutes. **The limit of the test stays as written.**
+
+## 10. Planner test result (2026-12-30)
+Array jobs 4560 (arbiter) and 4570 (planner v7), image `sha-c221591`, 30 of 30 pairs, no late planner trial. Cycles lived +685
+(95% interval 91 to 1,270): supported. Food per 1000 cycles +0.459 (0.154 to 0.761): supported. Report:
+`docs/reports/a6_planner_v7_arbiter_report.md`. The round is over: no further change of model or data in this study.
