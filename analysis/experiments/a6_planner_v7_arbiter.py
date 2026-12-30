@@ -7,6 +7,7 @@ import glob
 import duckdb
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy import stats
 
 from dl2l_analysis import figures, report
 
@@ -141,14 +142,34 @@ def eat_outcomes(cfg):
     return "\n".join(lines)
 
 
+def sensitivity_table(data, seeds):
+    """Added after the results were seen: the primary measures with other paired tests."""
+    lines = ["| measure | better / worse / equal pairs | Wilcoxon p | paired t p | sign-flip p | effect size (paired) | correlation of the arms |",
+             "|---" * 7 + "|"]
+    for key, label in PRIMARY:
+        base, planner = (np.array([data[condition][seed][key] for seed in seeds], dtype=float) for condition in (BASE, PLANNER))
+        diffs = planner - base
+        signs = np.random.default_rng(RNG_SEED).choice([-1, 1], (200_000, len(diffs)))
+        flip = np.mean(np.abs((signs * diffs).mean(axis=1)) >= abs(diffs.mean()) - 1e-12)
+        lines.append(f"| {label} | {(diffs > 0).sum()} / {(diffs < 0).sum()} / {(diffs == 0).sum()} | {stats.wilcoxon(diffs).pvalue:.3f} | "
+                     f"{stats.ttest_rel(planner, base).pvalue:.3f} | {flip:.3f} | {diffs.mean() / diffs.std(ddof=1):.2f} | "
+                     f"{np.corrcoef(base, planner)[0, 1]:.2f} |")
+    return "\n".join(lines) + """
+
+The rule of the recipe is the bootstrap interval above; these tests were not planned. There are two primary measures and the recipe has
+no correction for that. Food stays below 0.05 with Bonferroni or Holm. Cycles lived passes with Holm but not with Bonferroni (its p-value
+times 2 is above 0.05), so it is moderate evidence. The arms of one seed are not positively correlated, so the pairing does not reduce
+the noise."""
+
+
 POST_HOC = """**What the result says.** With the simplest creature, the v7 planner creature lived longer than the arbiter creature of the same
 seed (+685 cognitive cycles, +13% of the arbiter mean) and ate more food per 1000 cycles (1.10 against 0.64). No planner trial was
 late. All 60 creatures died of hunger.
 
 **What was seen after the results (not in the recipe, not tested).** The planner still decides to EAT cactus very often: cactus is 96%
 of its EAT decisions (arbiter: 49%), and all 21,845 cactus EAT outcomes raised pain and none lowered hunger. The offline gate (G1)
-showed that v7 does not predict a fall of hunger after such an EAT, so that error of v6 is not the explanation. The cause was not
-studied.
+found no predicted fall of hunger after such an EAT in the collection data (states reached by the arbiter). The states that the planner
+creatures reached were not checked, so an error of the model there is still possible. The cause was not studied.
 
 **Limits.** One world and density, one creature per trial, nodes c7, c8 and c10. v7 was trained on collection trials before the test,
 while the arbiter starts each life empty, so this is not a comparison of learning speed. Tedium and OBSERVE were removed after a test
@@ -194,6 +215,7 @@ def run(cfg):
     builder.result("Cause of death", cause_counts(data, seeds))
     builder.result("Trials", validity_table(data, seeds))
     builder.result("EAT outcomes by object (descriptive)", eat_outcomes(cfg))
+    builder.result("Other tests of the primary measures (added after the results were seen)", sensitivity_table(data, seeds))
     if answered:
         readings = [f"- {label}: {verdict(*paired(data, seeds, key)[1:3])}." for key, label in PRIMARY]
         builder.analysis("Reading rule of the recipe:\n\n" + "\n".join(readings))

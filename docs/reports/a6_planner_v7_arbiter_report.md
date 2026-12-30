@@ -116,6 +116,17 @@ v7 creatures live more cognitive cycles and eat more food per 1000 cycles than a
 | planner_v7 | CACTUS | 21845 | 0 | 21845 |
 | planner_v7 | GREEN_APPLE | 95 | 95 | 0 |
 | planner_v7 | RED_APPLE | 122 | 122 | 0 |
+### Other tests of the primary measures (added after the results were seen)
+
+| measure | better / worse / equal pairs | Wilcoxon p | paired t p | sign-flip p | effect size (paired) | correlation of the arms |
+|---|---|---|---|---|---|---|
+| cognitive cycles lived | 19 / 10 / 1 | 0.035 | 0.034 | 0.033 | 0.41 | -0.10 |
+| food per 1000 cycles | 20 / 9 / 1 | 0.008 | 0.007 | 0.007 | 0.53 | -0.21 |
+
+The rule of the recipe is the bootstrap interval above; these tests were not planned. There are two primary measures and the recipe has
+no correction for that. Food stays below 0.05 with Bonferroni or Holm. Cycles lived passes with Holm but not with Bonferroni (its p-value
+times 2 is above 0.05), so it is moderate evidence. The arms of one seed are not positively correlated, so the pairing does not reduce
+the noise.
 
 ## Analysis
 
@@ -129,8 +140,8 @@ late. All 60 creatures died of hunger.
 
 **What was seen after the results (not in the recipe, not tested).** The planner still decides to EAT cactus very often: cactus is 96%
 of its EAT decisions (arbiter: 49%), and all 21,845 cactus EAT outcomes raised pain and none lowered hunger. The offline gate (G1)
-showed that v7 does not predict a fall of hunger after such an EAT, so that error of v6 is not the explanation. The cause was not
-studied.
+found no predicted fall of hunger after such an EAT in the collection data (states reached by the arbiter). The states that the planner
+creatures reached were not checked, so an error of the model there is still possible. The cause was not studied.
 
 **Limits.** One world and density, one creature per trial, nodes c7, c8 and c10. v7 was trained on collection trials before the test,
 while the arbiter starts each life empty, so this is not a comparison of learning speed. Tedium and OBSERVE were removed after a test
