@@ -41,3 +41,7 @@ take it. If none is usable, report it and discuss. The researcher decides in all
 
 ## 6. Validity
 A run counts only if the creature died of hunger or sleep, or reached the cycle cap, and the median time between cycles is 28 to 40 ms.
+
+## 7. Result (2026-12-31)
+18 of 18 runs valid. By the rule, 0.05 is usable (0% of decisions above pain 2; median pain 0.90 after a bite) and 0.02 is not (14.8%; 1.52). The rule
+selects **0.05**; the decision of the researcher is open. Report: `docs/reports/pain_clock_pilot_report.md`.
