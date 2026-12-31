@@ -1,0 +1,11 @@
+# The scene model v7 (docs/experiments/a6_scene_v7_recipe.md, section 3): the architecture and settings of v6, seeds 0, 1, 2.
+#   cd ansible && ansible-playbook -i inventories/ccad train-model.yml -e training=a6_scene_v7_ccad
+name: a6_scene_v7_ccad
+model: scene
+source_experiment: a6_collect4
+prepared_dir: ml/data_prepared_a6_scene_v7
+window: true
+seeds: [0, 1, 2]
+epochs: 12
+upload:
+  enabled: false   # JEPA upload only; the data is already on HuggingFace (a6_collect4/)

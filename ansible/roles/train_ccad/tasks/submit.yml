@@ -1,4 +1,17 @@
 ---
+- name: Create the remote training directories
+  ansible.builtin.file:
+    path: "{{ remote_train_dir }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: [ml, data_prepared, checkpoints]
+
+# A sentinel from an earlier submission of the same spec would read as "finished".
+- name: Remove the old completion sentinel
+  ansible.builtin.file:
+    path: "{{ remote_train_dir }}/DONE"
+    state: absent
+
 - name: Sync the prepared dataset and ml/ scripts+package to the login node
   ansible.posix.synchronize:
     src: "{{ item.src }}"
@@ -9,17 +22,30 @@
     - { src: "{{ repo_root }}/ml/jepa/", dest: "ml/jepa/" }
   loop_control:
     label: "{{ item.dest }}"
+  when: training_cfg.model == 'jepa'
+
+- name: Sync the scene-model arrays and package to the login node
+  ansible.posix.synchronize:
+    src: "{{ item.src }}"
+    dest: "{{ remote_train_dir }}/{{ item.dest }}"
+    rsync_opts: ["--exclude=__pycache__"]
+  loop:
+    - { src: "{{ training_prepared_dir }}/", dest: "data_prepared/" }
+    - { src: "{{ repo_root }}/ml/scene/", dest: "ml/scene/" }
+  loop_control:
+    label: "{{ item.dest }}"
+  when: training_cfg.model == 'scene'
 
 - name: Render the training job script onto the login node
   ansible.builtin.template:
-    src: train_variants.sh.j2
+    src: "{{ 'train_scene.sh.j2' if training_cfg.model == 'scene' else 'train_variants.sh.j2' }}"
     dest: "{{ remote_train_dir }}/train_variants.sh"
     mode: "0755"
 
 - name: Submit the training job (no --wait — the VPN drops on idle, we cannot hold the connection open for a multi-hour job)
   ansible.builtin.command:
+    # From $HOME (the default), so that --output, relative like remote_train_dir, resolves.
     argv: [sbatch, "{{ remote_train_dir }}/train_variants.sh"]
-    chdir: "{{ remote_train_dir }}"
   register: _submit
   changed_when: true
 
@@ -45,8 +71,8 @@
   ansible.builtin.debug:
     msg: >-
       Submitted job {{ ccad_job_id }} on CCAD ({{ remote_train_dir }}). This
-      does NOT wait for completion — the sbatch script trains, checks, and
-      exports every variant autonomously, entirely under $HOME (shared
+      does NOT wait for completion — the sbatch script does all the training
+      autonomously, entirely under $HOME (shared
       NFS), with no live connection needed. Once it's done (or whenever
       you're back on the VPN), collect the results with:
         cd ansible && ansible-playbook -i inventories/ccad train-model.yml -e training={{ training_cfg.name }} -e rescue=true

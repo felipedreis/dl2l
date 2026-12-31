@@ -1,5 +1,7 @@
 package br.cefetmg.lsi.l2l.creature.testing;
 
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 import br.cefetmg.lsi.l2l.common.Point;
 import br.cefetmg.lsi.l2l.common.SequentialId;
@@ -148,8 +150,30 @@ public final class TestingHarness {
 
         public Builder maxDecisionCycles(int maxDecisionCycles) { this.maxDecisionCycles = maxDecisionCycles; return this; }
 
+        private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
+
+        public Builder activeEmotions(ActiveEmotions active) { this.activeEmotions = active; return this; }
+
+        private DisabledActions disabledActions = DisabledActions.NONE;
+
+        public Builder disabledActions(DisabledActions disabled) { this.disabledActions = disabled; return this; }
+
+        private java.util.function.LongSupplier clock;
+
+        /** A fake nanosecond clock for dt-weighting and the touch gap; default is the real one. */
+        public Builder clock(java.util.function.LongSupplier fakeClock) { this.clock = fakeClock; return this; }
+
+        private CycleJournal journal;
+
+        Builder journal(CycleJournal cycleJournal) { this.journal = cycleJournal; return this; }
+
         public TestingHarness build() {
-            return new TestingHarness(new TestingCreature(id, position, worldBoundaries, learningSettings, seed, maxDecisionCycles));
+            TestingCreature creature = new TestingCreature(id, position, worldBoundaries, learningSettings, seed, maxDecisionCycles);
+            creature.useActiveEmotions(activeEmotions);
+            creature.useDisabledActions(disabledActions);
+            if (journal != null) creature.useJournal(journal);
+            if (clock != null) creature.useClock(clock);
+            return new TestingHarness(creature);
         }
 
         /**

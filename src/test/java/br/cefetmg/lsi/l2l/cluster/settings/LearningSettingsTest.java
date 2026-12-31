@@ -541,4 +541,36 @@ public class LearningSettingsTest {
         assertEquals(LearningSettings.OperantKind.WELFORD, plain.getOperantKind());
         assertTrue(plain.isTimeoutZeroesApproach());
     }
+
+    // -----------------------------------------------------------------------
+    // Pain on the creature's clock (docs/plans/pain-recovery-on-the-clock.md)
+    // -----------------------------------------------------------------------
+
+    private static PainSettings painOf(String body) {
+        return new Simulation(com.typesafe.config.ConfigFactory.parseString(simulationWith(body))).getLearningSettings().getPain();
+    }
+
+    @Test
+    void pain_settings_default_to_the_old_behaviour() {
+        assertEquals(PainSettings.DEFAULTS, new LearningSettings().getPain());
+        assertEquals(PainSettings.DEFAULTS, painOf("circadianEnabled = false"));
+        assertFalse(PainSettings.DEFAULTS.recoveryOnClock());
+        assertFalse(PainSettings.DEFAULTS.contactOncePerTouch());
+        assertEquals(br.cefetmg.lsi.l2l.common.Constants.PAIN_IMMUNE_RATE, PainSettings.DEFAULTS.recoveryRate(), 0.0);
+    }
+
+    @Test
+    void pain_settings_parse_from_config() {
+        PainSettings pain = painOf("painRecoveryOnClock = true, painRecoveryRate = 0.02, contactPainOncePerTouch = true");
+        assertTrue(pain.recoveryOnClock());
+        assertEquals(0.02, pain.recoveryRate(), 0.0);
+        assertTrue(pain.contactOncePerTouch());
+    }
+
+    @Test
+    void pain_recovery_rate_must_be_finite_and_above_zero() {
+        for (String bad : new String[] {"0", "-0.01", "NaN", "Infinity"}) {
+            assertThrows(IllegalArgumentException.class, () -> painOf("painRecoveryRate = " + bad), bad);
+        }
+    }
 }

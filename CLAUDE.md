@@ -139,6 +139,15 @@ analysis module (`-e analyze=true`).
 Local runs always publish the UI on `:8080` (the local inventory sets
 `publish_ui: true`); the Pi and CCAD inventories don't.
 
+**Submit cluster work only through the Ansible playbooks** (`run-experiment.yml`,
+`ccad-status.yml`, `train-model.yml`). Do not hand-write `sbatch` scripts, copy files over
+`ssh` to launch jobs, or pull images by hand: the roles already handle what a hand-made job
+gets wrong (the unpacked sandbox, whose DJL cache a normal user can read, unlike the one in
+the `.sif`; `--writable-tmpfs`; submitting from `$HOME` so relative output paths resolve;
+retries when the VPN drops). If no playbook covers a task (for example a benchmark that is
+not an experiment), say so and ask before doing it another way; the preferred fix is to add
+it to the playbooks. Plain `ssh` is fine for read-only checks and for connectivity.
+
 **CCAD requires the CEFET VPN, which drops the connection when idle** — same
 constraint as JEPA training there (see below). Running experiments on CCAD is
 submit-and-collect, not submit-and-wait: a plain run submits one SLURM array job per

@@ -2,7 +2,7 @@ package br.cefetmg.lsi.l2l.creature.planner;
 
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.ml.ObjectSceneEncoding;
 import br.cefetmg.lsi.l2l.creature.ml.SceneEncoding;
 import br.cefetmg.lsi.l2l.creature.ml.SceneModelScales;
@@ -43,7 +43,7 @@ final class PredictionComparison {
         /** v3/v4: the object's first entry. */
         static Observed ofEntry(Perception entry, WorldObjectType type) {
             return new Observed(entry.distance, Math.sin(entry.angle), Math.cos(entry.angle),
-                    entry.distance <= FullAppraisal.contactDistance(type));
+                    entry.distance <= Affordances.contactDistance(type));
         }
 
         /** v5/v6: the object's merged slot (geometry of its first sight or smell entry, contact of any entry). */

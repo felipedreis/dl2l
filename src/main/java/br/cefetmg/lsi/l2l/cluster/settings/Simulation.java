@@ -35,6 +35,10 @@ public class Simulation {
 
     private int maxRuntimeMinutes;
     private int maxDecisionCycles;
+    private InitialDrives initialDrives = InitialDrives.NONE;
+    private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
+
+    private DisabledActions disabledActions = DisabledActions.NONE;
 
     private LearningSettings learningSettings;
 
@@ -97,6 +101,18 @@ public class Simulation {
                 ? fullConfig.getInt("simulation.maxDecisionCycles") : 0;
         if (maxDecisionCycles < 0) {
             throw new IllegalArgumentException("simulation.maxDecisionCycles must not be negative: " + maxDecisionCycles);
+        }
+
+        if (fullConfig.hasPath("simulation.initialDrives")) {
+            initialDrives = InitialDrives.from(fullConfig.getConfig("simulation.initialDrives"));
+        }
+
+        if (fullConfig.hasPath("simulation.activeEmotions")) {
+            activeEmotions = ActiveEmotions.of(fullConfig.getStringList("simulation.activeEmotions"));
+        }
+
+        if (fullConfig.hasPath("simulation.disabledActions")) {
+            disabledActions = DisabledActions.of(fullConfig.getStringList("simulation.disabledActions"));
         }
 
         learningSettings = parseLearningSettings(fullConfig);
@@ -198,7 +214,11 @@ public class Simulation {
                                 ls.hasPath("plannerBeam") ? ls.getInt("plannerBeam") : PlannerSettings.DEFAULT_BEAM,
                                 ls.hasPath("plannerDiscount") ? ls.getDouble("plannerDiscount") : PlannerSettings.DEFAULT_DISCOUNT,
                                 ls.hasPath("plannerCorrelation") ? ls.getDouble("plannerCorrelation") : PlannerSettings.DEFAULT_CORRELATION)
-                        : null);
+                        : null,
+                // Pain on the creature's clock (docs/plans/pain-recovery-on-the-clock.md): every default is the old behaviour.
+                new PainSettings(ls.hasPath("painRecoveryOnClock") && ls.getBoolean("painRecoveryOnClock"),
+                        ls.hasPath("painRecoveryRate") ? ls.getDouble("painRecoveryRate") : PainSettings.DEFAULTS.recoveryRate(),
+                        ls.hasPath("contactPainOncePerTouch") && ls.getBoolean("contactPainOncePerTouch")));
     }
 
     public Long getNumHolders() {
@@ -262,6 +282,21 @@ public class Simulation {
     /** Decision cycles after which a creature's life ends; 0 = no cap. */
     public int getMaxDecisionCycles() {
         return maxDecisionCycles;
+    }
+
+    /** The actions not offered to the creatures; {@link DisabledActions#NONE} unless configured. */
+    public DisabledActions getDisabledActions() {
+        return disabledActions;
+    }
+
+    /** The emotions that can change; {@link ActiveEmotions#ALL} unless configured. */
+    public ActiveEmotions getActiveEmotions() {
+        return activeEmotions;
+    }
+
+    /** The levels the creatures' drives may start at; {@link InitialDrives#NONE} unless configured. */
+    public InitialDrives getInitialDrives() {
+        return initialDrives;
     }
 
     public LearningSettings getLearningSettings() {

@@ -1,5 +1,7 @@
 package br.cefetmg.lsi.l2l.creature.testing;
 
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.common.Point;
@@ -7,6 +9,7 @@ import br.cefetmg.lsi.l2l.common.Seeds;
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.ComponentRef;
 import br.cefetmg.lsi.l2l.creature.Creature;
+import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.components.*;
 import br.cefetmg.lsi.l2l.creature.conditioning.OperantConditioning;
 import br.cefetmg.lsi.l2l.creature.conditioning.OperantConditioningActor;
@@ -42,10 +45,16 @@ public final class TestingCreature implements Creature {
     private final SequentialId id;
     private final Point worldBoundaries;
     private final LearningSettings learningSettings;
+    private java.util.function.LongSupplier clock;
 
-    private final EmotionalSystem emotionalSystem = new EmotionalSystemActor();
+    private EmotionalSystem emotionalSystem = new EmotionalSystemActor();
+    private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
+    private DisabledActions disabledActions = DisabledActions.NONE;
     private final OperantConditioning operantConditioning = new OperantConditioningActor();
     private final MemorySystem memory;
+    /** Set for characterisation runs; then the accessors below record what goes through them. */
+    private CycleJournal journal;
+    private MemorySystem observedMemory;
     private final ExpectancyPredictor expectancy;
 
     /** Issue #110: in-process operant estimator (no facade in the harness); null unless enabled. */
@@ -97,6 +106,37 @@ public final class TestingCreature implements Creature {
                 ? new MemorySystemActor(id, null, bd) : new MemorySystemActor();
     }
 
+    /** {@code simulation.disabledActions} for this creature; call before {@link #init()}. */
+    void useDisabledActions(DisabledActions disabled) {
+        disabledActions = disabled;
+    }
+
+    /** {@code simulation.activeEmotions} for this creature; call before {@link #init()}. */
+    void useActiveEmotions(ActiveEmotions active) {
+        activeEmotions = active;
+        emotionalSystem = new EmotionalSystemActor(active);
+    }
+
+    /** The component of this type, for tests that read its private-state accessors. */
+    public CreatureComponent component(Class<? extends CreatureComponent> type) {
+        return components.get(type);
+    }
+
+    /** A fake nanosecond clock for the components that read time; call before {@link #init()}. */
+    void useClock(java.util.function.LongSupplier fakeClock) {
+        clock = fakeClock;
+    }
+
+    /** Records every message and memory call of this creature; call before {@link #init()}. */
+    void useJournal(CycleJournal cycleJournal) {
+        journal = cycleJournal;
+        observedMemory = cycleJournal.tap(memory);
+    }
+
+    private ComponentRef observed(String target, ComponentRef ref) {
+        return journal == null ? ref : journal.tap(target, ref);
+    }
+
     @Override
     public void init() {
         if (initialised) return;
@@ -118,21 +158,31 @@ public final class TestingCreature implements Creature {
         SequentialId cid = id;
         register(cid = cid.next(), new Eye(cid));
         register(cid = cid.next(), new Body(cid));
-        register(cid = cid.next(), new Mouth(cid));
+        register(cid = cid.next(), new Mouth(cid, learningSettings.getPain()));
         register(cid = cid.next(), new Nose(cid));
         register(cid = cid.next(), new SensoryCortex(cid));
         register(cid = cid.next(), new EffectorCortex(cid));
         register(cid = cid.next(), new PartialAppraisal(cid, learningSettings, maxDecisionCycles));
-        // FullAppraisal: pass null for MLServiceExtension.Impl so WORLD_MODEL is skipped.
-        FullAppraisal fullAppraisal = new FullAppraisal(cid.next(), learningSettings, null, null, seed);
+        // FullAppraisal: the species models are loaded only for a run whose filter chain asks for WORLD_MODEL.
+        FullAppraisal fullAppraisal = new FullAppraisal(cid.next(), learningSettings,
+                learningSettings.isFilterEnabled(ActionSelectionType.WORLD_MODEL)
+                        ? br.cefetmg.lsi.l2l.creature.ml.MLServiceExtension.of(sceneSystem()) : null,
+                null, seed);
         if (!learningSettings.getSceneShadowModels().isBlank() || learningSettings.getPlanner() != null) {
             fullAppraisal.setSceneModelExtension(br.cefetmg.lsi.l2l.creature.ml.SceneModelExtension.of(sceneSystem()));
         }
+        fullAppraisal.setActiveEmotions(activeEmotions);
+        fullAppraisal.setDisabledActions(disabledActions);
         register(cid = cid.next(), fullAppraisal);
         register(cid = cid.next(), new HomeostaticRegulation(cid, learningSettings));
         register(cid = cid.next(), new Valuation(cid, learningSettings));
         register(cid = cid.next(), new NeuromodulatorSystem(cid));
         register(cid = cid.next(), new EndocrineSystem(cid));
+
+        if (clock != null) {
+            ((Mouth) components.get(Mouth.class)).useClock(clock);
+            ((PartialAppraisal) components.get(PartialAppraisal.class)).useClock(clock);
+        }
 
         // Wire each component to the Creature + self-ref.
         components.forEach((cls, component) -> {
@@ -197,15 +247,15 @@ public final class TestingCreature implements Creature {
     @Override
     public ComponentRef sensoryCortex()   { return refs.get(SensoryCortex.class); }
     @Override
-    public ComponentRef effectorCortex()  { return refs.get(EffectorCortex.class); }
+    public ComponentRef effectorCortex() { return observed("effectorCortex", refs.get(EffectorCortex.class)); }
     @Override
     public ComponentRef partialAppraisal(){ return refs.get(PartialAppraisal.class); }
     @Override
     public ComponentRef fullAppraisal()   { return refs.get(FullAppraisal.class); }
     @Override
-    public ComponentRef homeostatic()     { return refs.get(HomeostaticRegulation.class); }
+    public ComponentRef homeostatic() { return observed("homeostatic", refs.get(HomeostaticRegulation.class)); }
     @Override
-    public ComponentRef valuation()       { return refs.get(Valuation.class); }
+    public ComponentRef valuation() { return observed("valuation", refs.get(Valuation.class)); }
     @Override
     public ComponentRef neuromodulators() { return refs.get(NeuromodulatorSystem.class); }
 
@@ -222,7 +272,7 @@ public final class TestingCreature implements Creature {
     public ExpectancyPredictor expectancy() { return expectancy; }
 
     @Override
-    public MemorySystem memory() { return memory; }
+    public MemorySystem memory() { return journal == null ? memory : observedMemory; }
 
     @Override
     public OperantStore operantStore() { return operantStore; }
@@ -230,10 +280,10 @@ public final class TestingCreature implements Creature {
     public EpisodicStore episodicStore() { return episodicStore; }
 
     @Override
-    public ComponentRef memoryConsolidator() { return memoryConsolidator; }
+    public ComponentRef memoryConsolidator() { return observed("memoryConsolidator", memoryConsolidator); }
 
     @Override
-    public ComponentRef bd() { return bd; }
+    public ComponentRef bd() { return observed("bd", bd); }
 
     @Override
     public void kill() {

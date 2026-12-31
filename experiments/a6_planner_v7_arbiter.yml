@@ -1,0 +1,13 @@
+# Planner v7 against the arbiter with the simplest creature (docs/experiments/a6_scene_v7_recipe.md, section 5, epic #139).
+# Run on CCAD: -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-<short> -e ccad_sim_exclude_nodes=c1,c2,c3,c4,c5,c6,c9,c11
+name: a6_planner_v7_arbiter
+trials: 30
+seeds: [20900, 20901, 20902, 20903, 20904, 20905, 20906, 20907, 20908, 20909, 20910, 20911, 20912, 20913, 20914, 20915, 20916, 20917, 20918, 20919, 20920, 20921, 20922, 20923, 20924, 20925, 20926, 20927, 20928, 20929]
+conditions:
+- {key: arbiter,    simulation: simulations/a6_single_simplest_arbiter.conf,    label: 'arbiter (a3_kal, exploration 0.03)', color: '#555555'}
+- {key: planner_v7, simulation: simulations/a6_single_simplest_planner_v7.conf, label: 'planner v7, depth 10',               color: '#eb6834'}
+image:
+  source: registry
+data_dir: ml/data_a6_planner_v7_arbiter
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_planner_v7_arbiter}

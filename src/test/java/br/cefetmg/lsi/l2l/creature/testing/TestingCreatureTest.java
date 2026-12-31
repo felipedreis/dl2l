@@ -39,7 +39,7 @@ class TestingCreatureTest {
     // For most tests we want a single deterministic filter: TARGET_DISTANCE returns the
     // input list unless duplicates by (target, type) exist, so FilterBasedActionSelector.selectOne
     // falls back to filtered.get(0) — which is the first action in the per-perception
-    // priority list defined by FullAppraisal.actionsForPerception.
+    // priority list defined by Affordances.actionsForPerception.
     private static LearningSettings deterministicSettings() {
         return new LearningSettings(true, false, List.of(ActionSelectionType.TARGET_DISTANCE));
     }

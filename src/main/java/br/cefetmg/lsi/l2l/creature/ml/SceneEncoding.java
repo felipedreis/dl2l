@@ -3,7 +3,7 @@ package br.cefetmg.lsi.l2l.creature.ml;
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.common.ActionType;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.world.Self;
 import br.cefetmg.lsi.l2l.world.WorldObjectType;
 
@@ -69,7 +69,7 @@ public final class SceneEncoding {
             if (typeIndex < 0) return null;
             if (type instanceof Self) return new Slot(typeIndex, 0.0, 0.0, 0.0, false);
             return new Slot(typeIndex, perception.distance, Math.sin(perception.angle), Math.cos(perception.angle),
-                    perception.distance <= FullAppraisal.contactDistance(type));
+                    perception.distance <= Affordances.contactDistance(type));
         }
     }
 

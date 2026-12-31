@@ -43,6 +43,19 @@ def validate(spec: dict) -> list:
                     f"experiments/{source_experiment}.yml"
                 )
 
+    model = spec.get("model", "jepa")
+    if model not in ("jepa", "scene"):
+        errors.append(f"'model' must be 'jepa' or 'scene', got {model!r}")
+    if model == "scene":
+        seeds = spec.get("seeds", [0, 1, 2])
+        if not isinstance(seeds, list) or not seeds or not all(type(seed) is int and seed >= 0 for seed in seeds):
+            errors.append("'seeds' must be a non-empty list of non-negative ints")
+        if not isinstance(spec.get("window", True), bool):
+            errors.append("'window' must be a bool")
+        for key in ("variants", "ckpt_dir", "device"):
+            if key in spec:
+                errors.append(f"'{key}' does not apply to model: scene")
+
     variants = spec.get("variants")
     if variants is not None:
         if not isinstance(variants, list) or len(variants) == 0:

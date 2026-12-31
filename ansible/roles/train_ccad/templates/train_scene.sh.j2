@@ -1,0 +1,30 @@
+#!/bin/bash
+# Rendered by ansible/roles/train_ccad — do not edit by hand.
+# Trains the scene model (ml/scene), one run per seed, sequentially, in one
+# SLURM allocation on CCAD's gpu partition. Needs no live connection after
+# sbatch. Writes a DONE sentinel (the job's exit code) on exit; see
+# train_variants.sh.j2 for the cases in which the trap does not fire.
+#SBATCH --job-name=scene_{{ training_cfg.name }}
+#SBATCH --partition={{ ccad_partition }}
+#SBATCH --qos={{ ccad_qos }}
+#SBATCH --gres={{ ccad_gres }}
+#SBATCH --cpus-per-task={{ ccad_train_cpus }}
+#SBATCH --mem={{ ccad_train_mem }}
+#SBATCH --output={{ remote_train_dir }}/slurm-%j.out
+set -euo pipefail
+
+# remote_train_dir is relative to $HOME and the script changes directory, so the trap needs the full path.
+trap 'echo "$?" > "$HOME/{{ remote_train_dir }}/DONE"' EXIT
+
+{{ ccad_python_activate }}
+
+cd "{{ remote_train_dir }}"
+
+# The conda env must see the GPU: without this check the trainer would run on the CPU for many hours.
+python3 -c "import torch, sys; print(torch.__version__, torch.cuda.is_available()); sys.exit(0 if torch.cuda.is_available() else 'no CUDA in this torch build')"
+
+for SEED in {{ training_cfg.seeds | join(' ') }}; do
+  echo "=== seed $SEED ==="
+  python3 -u -m ml.scene.train_objects{% if training_cfg.window %} --window{% endif %} --data data_prepared --out "checkpoints/{{ training_cfg.name }}_s$SEED" --seed "$SEED" --epochs {{ training_cfg.epochs }}{% if 'batch' in training_cfg.hyperparams %} --batch {{ training_cfg.hyperparams.batch }}{% endif %}{% if 'lr' in training_cfg.hyperparams %} --lr {{ training_cfg.hyperparams.lr }}{% endif %}
+
+done

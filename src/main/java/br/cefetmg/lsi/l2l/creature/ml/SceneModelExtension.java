@@ -69,14 +69,14 @@ public class SceneModelExtension extends AbstractExtensionId<SceneModelExtension
             }
         }
 
-        /** The module named {@code name} (v3/v5 one step of history, v4/v6 24-cycle window; v5/v6 read 14 numbers per slot); loaded once per JVM. */
+        /** The module named {@code name} (v3/v5 one step of history, v4/v6/v7 24-cycle window; v5/v6/v7 read 14 numbers per slot); loaded once per JVM. */
         public ZooModel<NDList, NDList> model(String name) {
             return module(name, "scene_model");
         }
 
-        /** What the planner runs for the model named {@code name}: v6 the history encoder and the rest of the model, the others {@link #model}. */
+        /** What the planner runs for the model named {@code name}: v6 and v7 the history encoder and the rest of the model, the others {@link #model}. */
         public PlannerModules plannerModules(String name) {
-            if ("v6".equals(name)) return new PlannerModules(module(name, "scene_body"), module(name, "scene_history"));
+            if ("v6".equals(name) || "v7".equals(name)) return new PlannerModules(module(name, "scene_body"), module(name, "scene_history"));
             return new PlannerModules(model(name), null);
         }
 

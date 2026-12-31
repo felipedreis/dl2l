@@ -1,0 +1,13 @@
+# How long does the simplest creature live in the one-creature test world? Arbiter only, seeds outside the test range
+# (docs/experiments/a6_scene_v7_recipe.md, section 9). Run on CCAD:
+#   -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-<short> -e ccad_sim_exclude_nodes=c1,c2,c3,c4,c5,c6,c9,c11
+name: a6_single_simplest_pilot
+trials: 6
+seeds: [21200, 21201, 21202, 21203, 21204, 21205]
+conditions:
+- {key: arbiter, simulation: simulations/a6_single_simplest_arbiter.conf, label: 'arbiter, simplest creature', color: '#555555'}
+image:
+  source: registry
+data_dir: ml/data_a6_single_simplest_pilot
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_single_simplest_pilot}

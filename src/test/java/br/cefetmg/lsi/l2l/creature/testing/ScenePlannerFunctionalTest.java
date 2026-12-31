@@ -11,7 +11,7 @@ import br.cefetmg.lsi.l2l.creature.bd.ActionSelectionType;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionPerceptState;
 import br.cefetmg.lsi.l2l.creature.bd.DecisionStepState;
 import br.cefetmg.lsi.l2l.creature.bd.PlannerValueState;
-import br.cefetmg.lsi.l2l.creature.components.FullAppraisal;
+import br.cefetmg.lsi.l2l.creature.common.Affordances;
 import br.cefetmg.lsi.l2l.creature.conditioning.expectancy.ExpectancyMode;
 import br.cefetmg.lsi.l2l.stimuli.LuminousStimulus;
 import br.cefetmg.lsi.l2l.stimuli.MechanicalStimulus;
@@ -45,7 +45,7 @@ class ScenePlannerFunctionalTest {
         TestingHarness harness = TestingHarness.builder().learningSettings(settings(planner)).position(CREATURE_AT)
                 .worldBoundaries(BOUNDS).seed(SEED).build();
         harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
+        double near = Affordances.contactDistance(FruitType.RED_APPLE) * 0.5;
         for (int i = 0; i < cycles; i++) {
             harness.creature().setPosition(CREATURE_AT);
             harness.injectLuminous(
@@ -101,7 +101,7 @@ class ScenePlannerFunctionalTest {
         TestingHarness harness = TestingHarness.builder().learningSettings(settings(planner)).position(CREATURE_AT)
                 .worldBoundaries(BOUNDS).seed(SEED).build();
         harness.creature().emotions().regulate(Constants.HUNGER, 3.0);
-        double near = FullAppraisal.contactDistance(FruitType.RED_APPLE) * 0.5;
+        double near = Affordances.contactDistance(FruitType.RED_APPLE) * 0.5;
         for (int i = 0; i < cycles; i++) {
             harness.creature().setPosition(CREATURE_AT);
             harness.injectMechanical(new MechanicalStimulus(new SequentialId(42L), new SequentialId(46L), FruitType.RED_APPLE));
@@ -144,9 +144,9 @@ class ScenePlannerFunctionalTest {
 
     @Test
     void settingsAreValidated() {
-        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v7", 10, 2, 0.95));
+        assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v99", 10, 2, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("", 10, 2, 0.95));
-        for (String model : List.of("v3", "v4", "v5", "v6")) assertEquals(model, new PlannerSettings(model, 10, 2, 0.95).model());
+        for (String model : List.of("v3", "v4", "v5", "v6", "v7")) assertEquals(model, new PlannerSettings(model, 10, 2, 0.95).model());
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 0, 2, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 0, 0.95));
         assertThrows(IllegalArgumentException.class, () -> new PlannerSettings("v3", 10, 2, 0.0));

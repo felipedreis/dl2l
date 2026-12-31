@@ -145,3 +145,18 @@ job's `slurm-<jobid>.out` log manually in that case.
 
 Training on the Raspberry Pi cluster is not supported — there's no realistic
 compute there for this workload.
+
+## The scene model (`model: scene`, CCAD only)
+
+A spec with `model: scene` trains the planner's scene model (`ml/scene`) instead of the JEPA variants:
+`prepare_objects.py` runs on this Mac (kept if `prepared_dir` already has `val.npz`; it reads `source_experiment`'s
+data with its fixed split, trials 1-6 train and 7 validation), then one SLURM job on the gpu partition trains one run
+per seed. Extra keys: `seeds` (default `[0, 1, 2]`), `window` (default `true`, the v6 architecture), `epochs`
+(default 12), `hyperparams.batch` and `.lr`. Collect with `-e rescue=true`; the checkpoints arrive in
+`ml/checkpoints/<name>_s<seed>/`. Nothing is uploaded or exported to `src/main/resources`.
+
+```bash
+cd ansible
+ansible-playbook -i inventories/ccad train-model.yml -e training=a6_scene_smoke     # one seed, one epoch
+ansible-playbook -i inventories/ccad train-model.yml -e training=a6_scene_v7_ccad
+```

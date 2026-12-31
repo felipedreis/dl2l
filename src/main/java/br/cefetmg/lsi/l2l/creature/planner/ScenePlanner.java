@@ -1,5 +1,6 @@
 package br.cefetmg.lsi.l2l.creature.planner;
 
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.PlannerSettings;
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.arbiter.HomeostaticValue;
@@ -20,7 +21,7 @@ import java.util.logging.Logger;
 
 /**
  * The creature's scene-model planner (docs/plans/a6-planner-in-creature.md): when the {@code planner} setting is on, it chooses the
- * action in place of the arbiter ({@code FullAppraisal.enforcePlanner}). Each cycle it either executes the next step of the plan
+ * action in place of the arbiter ({@code PlannerArm.replace}). Each cycle it either executes the next step of the plan
  * it keeps, while that plan still holds ({@link PlanValidity}), or makes a new plan: a beam search over the scene model's own
  * rollouts ({@link RolloutSearch}), valued by V(K|H) of the predicted drive change, from which it takes the best first
  * (act, target), ties at random ({@link PlanChoice}), and keeps the rest of its best path ({@link KeptPlan}).
@@ -66,17 +67,27 @@ public final class ScenePlanner implements AutoCloseable {
     private record MadePlan(ScenePlan plan, PlanNode start, PlanNode bestLeaf) { }
 
     public ScenePlanner(SceneModelExtension.Impl extension, PlannerSettings settings, long seed) {
-        this(extension, settings, seed, extension.plannerModules(settings.model()));
+        this(extension, settings, seed, DisabledActions.NONE);
+    }
+
+    /** With the run's disabled actions, which the planner does not imagine either. */
+    public ScenePlanner(SceneModelExtension.Impl extension, PlannerSettings settings, long seed, DisabledActions disabled) {
+        this(extension, settings, seed, extension.plannerModules(settings.model()), disabled);
     }
 
     /** With the modules given: the equivalence test runs the unsplit, unfrozen ones against the planner's own. */
     ScenePlanner(SceneModelExtension.Impl extension, PlannerSettings settings, long seed, PlannerModules modules) {
+        this(extension, settings, seed, modules, DisabledActions.NONE);
+    }
+
+    private ScenePlanner(SceneModelExtension.Impl extension, PlannerSettings settings, long seed, PlannerModules modules,
+            DisabledActions disabled) {
         this.settings = settings;
         boolean windowed = SceneModels.isWindowed(settings.model());
         this.historyLength = SceneModels.historyLength(settings.model());
         this.objectSlots = SceneModels.hasObjectSlots(settings.model());
         this.modelStep = new SceneModelStep(modules, windowed, HomeostaticValue.defaults(), cost);
-        this.search = new RolloutSearch(settings, modelStep, cost);
+        this.search = new RolloutSearch(settings, modelStep, cost, disabled);
         this.random = new Random(seed);
         this.scales = extension.scales(settings.model());
     }

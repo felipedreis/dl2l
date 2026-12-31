@@ -120,7 +120,7 @@ public class MetricsExtension extends AbstractExtensionId<MetricsExtension.Impl>
          * the rest and all four series would report the same number.
          *
          * <p>Multiplies series count by the tag's cardinality - keep that bounded (see
-         * {@code EmotionalSystemActor.ACTIVE}, four values) rather than passing anything
+         * {@code EmotionalSystemActor.CONFIGURABLE}, four values) rather than passing anything
          * unbounded like an object id.
          */
         public void setGauge(String name, String creatureId, String tagKey, String tagValue, double value) {

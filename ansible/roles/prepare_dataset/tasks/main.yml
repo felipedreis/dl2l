@@ -16,3 +16,12 @@
       - "{{ training_prepared_dir }}"
     chdir: "{{ repo_root }}/ml"
   changed_when: true
+  when: training_cfg.model == 'jepa'
+
+# The scene model (ml/scene) reads its own arrays. An existing train.npz is kept: delete the directory to prepare again.
+- name: Assemble the scene-model arrays (prepare_objects.py)
+  ansible.builtin.command:
+    argv: [python3, -m, ml.scene.prepare_objects, --root, "{{ training_source_data_dir }}", --out, "{{ training_prepared_dir }}"]
+    chdir: "{{ repo_root }}"
+    creates: "{{ training_prepared_dir }}/val.npz"
+  when: training_cfg.model == 'scene'

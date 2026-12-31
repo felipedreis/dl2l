@@ -1,0 +1,14 @@
+# Pilot of the drive-coverage collection (docs/experiments/a6_collect3_recipe.md): rows per hunger x tedium cell and per trial, to fix the size
+# of the collection. Not training data. Run on CCAD with the image of the branch: -e dl2l_image=ghcr.io/felipedreis/dl2l:sha-<short>
+name: a6_collect3_pilot
+trials: 2
+seeds: [21000, 21001]
+conditions:
+- {key: dense,  simulation: simulations/a6_collect3_dense.conf,  label: 'apples x1 (500)',    color: '#2a78d6'}
+- {key: mid,    simulation: simulations/a6_collect3_mid.conf,    label: 'apples x0.5 (250)',  color: '#eda100'}
+- {key: sparse, simulation: simulations/a6_collect3_sparse.conf, label: 'apples x0.25 (125)', color: '#eb6834'}
+image:
+  source: registry
+data_dir: ml/data_a6_collect3_pilot
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: a6_collect3_pilot}

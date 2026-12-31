@@ -1,8 +1,11 @@
 package br.cefetmg.lsi.l2l.creature.components;
 
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
 import br.cefetmg.lsi.l2l.common.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -191,5 +194,45 @@ public class EmotionalSystemActorTest {
         double before = emotions.getLevel(Constants.HUNGER);
         emotions.regulate(Constants.HUNGER, -0.2);
         assertTrue(emotions.getLevel(Constants.HUNGER) < before);
+    }
+
+    // --- Configured active emotions (simulation.activeEmotions) ---
+
+    private static EmotionalSystemActor hungerSleepPain() {
+        return new EmotionalSystemActor(
+                ActiveEmotions.of(List.of(Constants.HUNGER, Constants.SLEEP, Constants.PAIN)));
+    }
+
+    @Test
+    void switched_off_tedium_stays_at_minimum() {
+        EmotionalSystemActor simple = hungerSleepPain();
+        simple.regulateAll(1.0);
+        Emotion returned = simple.regulate(Constants.TEDIUM, 5.0);
+        assertEquals(Constants.TEDIUM, returned.getName());
+        assertEquals(Constants.MIN_AROUSAL_LEVEL, simple.getLevel(Constants.TEDIUM), 0.0);
+        assertTrue(simple.getLevel(Constants.PAIN) > Constants.MIN_AROUSAL_LEVEL, "the listed emotions still move");
+    }
+
+    @Test
+    void switched_off_tedium_is_never_the_max_arousal() {
+        EmotionalSystemActor simple = hungerSleepPain();
+        simple.regulate(Constants.TEDIUM, Constants.MAX_AROUSAL_LEVEL);
+        assertNotEquals(Constants.TEDIUM, simple.getMaxArousal().getName());
+    }
+
+    @Test
+    void switched_off_pain_does_not_move_either() {
+        EmotionalSystemActor noPain = new EmotionalSystemActor(
+                ActiveEmotions.of(List.of(Constants.HUNGER, Constants.SLEEP)));
+        noPain.regulateAll(1.0);
+        noPain.regulate(Constants.PAIN, 1.0);
+        assertEquals(Constants.MIN_AROUSAL_LEVEL, noPain.getLevel(Constants.PAIN), 0.0);
+    }
+
+    @Test
+    void emotions_outside_the_configurable_four_are_still_regulated() {
+        EmotionalSystemActor simple = hungerSleepPain();
+        simple.regulate(Constants.STRESS, 1.0);
+        assertEquals(Constants.MIN_AROUSAL_LEVEL + 1.0, simple.getLevel(Constants.STRESS), 1e-9);
     }
 }

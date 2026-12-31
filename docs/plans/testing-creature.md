@@ -273,3 +273,6 @@ End-to-end:
 - World-model / DJL integration tests (kept disabled in the test
   harness via the no-op `MLContext`).
 - Multi-creature interaction tests.
+
+---
+Note (pain on the clock): the immune decay described here as baseline drift runs at computer speed, not per tick. With the setting `painRecoveryOnClock` it is sent once per cognitive cycle, weighted by elapsed time. See `pain-recovery-on-the-clock.md`.

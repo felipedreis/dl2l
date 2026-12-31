@@ -13,17 +13,26 @@ RNG_SEED = 0
 
 
 def per_trial(connection, root, arm):
-    """One row per trial (= one seed = one creature): the quantities of section 4 of the recipe."""
-    steps = repr(sorted(glob.glob(f"{root}/{arm}/trial_*/decision_steps.parquet")))
-    rows = connection.sql(f"""
-        with s as (select * from read_parquet({steps}, union_by_name=true))
-        select trial, max(cycle) + 1 lived, count(*) decisions,
-               1000.0 * sum((action = 'EAT')::int) / count(*) eats_per_1000,
-               sum((action = 'EAT' and object_type = 'CACTUS')::int) cactus_eats, sum((action = 'EAT')::int) eats,
-               avg((h_hunger >= 4)::int) hunger4, avg((action = 'SLEEP')::int) sleep_share
-        from s group by trial order by trial""").fetchall()
-    return {row[0]: dict(lived=row[1], decisions=row[2], eats_per_1000=row[3], cactus_share=(row[4] / row[5] if row[5] else float("nan")),
-                         hunger4=row[6], sleep_share=row[7]) for row in rows}
+    """One row per trial (= one seed = one creature): the quantities of section 4 of the recipe.
+
+    Life is counted in cognitive cycles (rows of behavioural_efficiency), not in decisions: a planner slower than the tick leaves a queue
+    of decisions that are never processed before death. Food is an EAT outcome that lowered hunger; hunger >= 4 is a share of the time of
+    life (the drives table), not of the decisions. sleep_share and cactus_share are shares of the processed decisions."""
+    trials = {}
+    for path in sorted(glob.glob(f"{root}/{arm}/trial_*")):
+        read = {name: f"read_parquet('{path}/{name}.parquet')" for name in ("decision_steps", "behavioural_efficiency", "drive_outcomes", "drives", "creatures")}
+        one = lambda query: connection.sql(query).fetchall()[0]
+        trial, decisions, sleep_share, eats, cactus_eats = one(f"""select any_value(trial), count(*), avg((action = 'SLEEP')::int),
+            sum((action = 'EAT')::int), sum((action = 'EAT' and object_type = 'CACTUS')::int) from {read['decision_steps']}""")
+        cycles = one(f"select count(*) from {read['behavioural_efficiency']}")[0]
+        food = one(f"select count(*) from {read['drive_outcomes']} where action = 'EAT' and d_hunger < 0")[0]
+        hunger4 = one(f"""select sum(span * (final_hunger >= 4)::int) / sum(span)
+            from (select final_hunger, lead(time) over (order by time) - time as span from {read['drives']})""")[0]
+        lifetime_s = one(f"select lifetime_s from {read['creatures']}")[0]
+        trials[trial] = dict(lived=cycles, lifetime_s=lifetime_s, decisions=decisions, processed_share=decisions / cycles,
+                             food_per_1000=1000.0 * food / cycles, cactus_share=(cactus_eats / eats if eats else float("nan")),
+                             hunger4=hunger4, sleep_share=sleep_share)
+    return trials
 
 
 def planner_stats(connection, root, arm):
@@ -56,7 +65,7 @@ def main():
         lives = sorted(row["lived"] for row in data[arm].values())
         summary = {"trials": len(lives), "lived_median": lives[len(lives) // 2], "lived_min": lives[0], "lived_max": lives[-1],
                    "reached_cap": sum(1 for value in lives if value >= 30000)}
-        for key in ("eats_per_1000", "cactus_share", "hunger4", "sleep_share"):
+        for key in ("lifetime_s", "processed_share", "food_per_1000", "cactus_share", "hunger4", "sleep_share"):
             values = np.array([row[key] for row in data[arm].values()], dtype=float)
             summary[key] = float(np.nanmean(values))
         summary.update(planner_stats(connection, args.root, arm))
@@ -64,7 +73,7 @@ def main():
         print(arm, json.dumps(summary, default=float))
     rng = np.random.default_rng(RNG_SEED)
     for first, second in (("arbiter", "planner_v5"), ("arbiter", "planner_v6"), ("planner_v5", "planner_v6")):
-        for key in ("lived", "eats_per_1000", "cactus_share", "hunger4", "sleep_share"):
+        for key in ("lived", "lifetime_s", "food_per_1000", "cactus_share", "hunger4", "sleep_share"):
             mean, low, high, count = paired(data[first], data[second], key, rng)
             out["paired"][f"{second} - {first}: {key}"] = [mean, low, high, count]
             print(f"{second} - {first}  {key:14s} mean {mean:10.4f}  95% [{low:10.4f}, {high:10.4f}]  n={count}")

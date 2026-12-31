@@ -21,7 +21,7 @@ public interface Constants {
 
     // Issue #85: Phase A's /= S unwound alongside TEDIUM_*/PAIN_IMMUNE_RATE/BOREDOM_RISE_RATE
     // below (1.70711e-2 * 5.858 = 1.00003e-1). Sleep recovery accrues once per cognitive
-    // cycle (FullAppraisal, weighted by sleepEpisode.batchTickCount), which is once per tick
+    // cycle (FullAppraisal, weighted by SleepRegulator's batch tick count), which is once per tick
     // now, so leaving it at the Phase A value would have made sleep debt clear ~9x slower in
     // wall-clock terms than before the cycle rate was fixed.
     double CHOLINERGIC_DELTA = 1.0e-1;
@@ -67,6 +67,10 @@ public interface Constants {
     // same statement and no dt term is needed. They become call-rate-sensitive again only if
     // something is ever allowed to drive a cycle other than the tick.
     //
+    // EXCEPTION: PAIN_IMMUNE_RATE. The pain recovery loop is driven by a message to itself, not by
+    // the tick, so by default it runs at computer speed (a bite of 0.7 is gone in ~25 ms). See
+    // the note at PAIN_IMMUNE_RATE and docs/plans/pain-recovery-on-the-clock.md.
+    //
     // Recalibrated rather than left alone because the #85 fix cut the real cycle rate ~9x
     // (260-300 Hz measured -> 30 Hz), which would otherwise have made every one of these
     // accrue ~9x slower in wall-clock terms than during the p84 campaign. Tedium was
@@ -77,7 +81,16 @@ public interface Constants {
 
     double PAIN_IMMUNE_THRESHOLD = 0.2;
     // Issue #85: Phase A rescale unwound, same reasoning as TEDIUM_* above.
+    // CAUTION: the reasoning does NOT hold for pain in the old mode. The recovery loop in HomeostaticRegulation sends
+    // itself a message after every batch, so it runs at computer speed, not once per tick. By default this value is
+    // only the step of that loop. With painRecoveryOnClock the recovery is sent once per cycle, weighted by elapsed
+    // time, and painRecoveryRate (default this value) is the amount per nominal cycle
+    // (docs/plans/pain-recovery-on-the-clock.md).
     double PAIN_IMMUNE_RATE      = 5.0e-3;
+
+    // A new touch of the same plant starts after a gap of more than this. 200 ms is the gap of scenario B of the
+    // replay in docs/plans/pain-recovery-on-the-clock.md; contacts come about every tick (33 ms) while a touch lasts.
+    long TOUCH_GAP_NANOS = 200_000_000L;
 
     double MIN_AROUSAL_LEVEL = 0.18;
     double MAX_AROUSAL_LEVEL = 7;

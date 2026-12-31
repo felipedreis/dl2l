@@ -4,7 +4,10 @@ import akka.actor.*;
 
 import akka.japi.Creator;
 import br.cefetmg.lsi.l2l.cluster.SimulationSettingsExtension;
+import br.cefetmg.lsi.l2l.cluster.settings.ActiveEmotions;
+import br.cefetmg.lsi.l2l.cluster.settings.DisabledActions;
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
+import br.cefetmg.lsi.l2l.common.Seeds;
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.common.Pair;
 import br.cefetmg.lsi.l2l.common.Point;
@@ -145,15 +148,22 @@ public class CreatureActor implements Creature {
 
         final MetricsExtension.Impl metricsExt = MetricsExtension.of(context.system());
 
+        // Resolve effective settings: per-creature override if provided, else global.
+        SimulationSettingsExtension.Impl ext = SimulationSettingsExtension.of(context.system());
+
+        final ActiveEmotions activeEmotions = ext.activeEmotions();
         emotionalSystem = TypedActor.get(TypedActor.context())
-                .typedActorOf(new TypedProps<>(EmotionalSystem.class, EmotionalSystemActor::new), "emotionalSystem");
+                .typedActorOf(new TypedProps<>(EmotionalSystem.class,
+                        (Creator<EmotionalSystemActor>) () -> new EmotionalSystemActor(activeEmotions)), "emotionalSystem");
 
         operantConditioning = TypedActor.get(TypedActor.context())
                 .typedActorOf(new TypedProps<>(OperantConditioning.class, OperantConditioningActor::new),
                         "operantConditioning");
 
-        // Resolve effective settings: per-creature override if provided, else global.
-        SimulationSettingsExtension.Impl ext = SimulationSettingsExtension.of(context.system());
+        // Configured initial drive levels (none by default), set before any component reads them. Every drive is born at
+        // MIN_AROUSAL_LEVEL, so the drawn level is reached by adding the difference.
+        ext.initialDrives().draw(Seeds.derive(ext.seed(), "initialDrives", id.key))
+                .forEach((drive, level) -> emotionalSystem.regulate(drive, level - Constants.MIN_AROUSAL_LEVEL));
         final LearningSettings effective = (learningSettings != null) ? learningSettings : ext.learningSettings();
 
         // Plan A.3: the BDActor ref for cycle_outcomes, only with transition logging on (null otherwise).
@@ -189,7 +199,7 @@ public class CreatureActor implements Creature {
 
         // Expectancy predictor (TypedActor facade — serialises the single writer, Valuation).
         // JEPA mode: JepaExpectancyPredictor reads the WorldModelFilter's per-cycle prediction cache.
-        // The filter is created lazily in FullAppraisal.preStart(); the AtomicReference bridges
+        // The filter is created lazily in FullAppraisal's preStart(); the AtomicReference bridges
         // the timing gap — it is null until preStart() fires, causing expected() to return 0.0.
         final ExpectancyMode expMode = effective.getExpectancyMode();
         final AtomicReference<WorldModelFilter> wmFilterRef =
@@ -235,7 +245,7 @@ public class CreatureActor implements Creature {
                 ? null : SceneModelExtension.of(context.system());
 
         SequentialId componentId = id;
-        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed(), ext.maxDecisionCycles()).entrySet()) {
+        for (Map.Entry<Class<?>, Function<SequentialId, CreatureComponent>> entry : componentFactories(effective, mlExt, sceneExt, wmFilterRef, ext.seed(), ext.maxDecisionCycles(), activeEmotions, ext.disabledActions()).entrySet()) {
             componentId = componentId.next();
             final SequentialId cid = componentId;
             final Class<?> componentType = entry.getKey();
@@ -282,11 +292,12 @@ public class CreatureActor implements Creature {
 
     private LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> componentFactories(
             LearningSettings effective, MLServiceExtension.Impl mlExt, SceneModelExtension.Impl sceneExt,
-            AtomicReference<WorldModelFilter> wmFilterRef, long seed, int maxDecisionCycles) {
+            AtomicReference<WorldModelFilter> wmFilterRef, long seed, int maxDecisionCycles, ActiveEmotions activeEmotions,
+            DisabledActions disabledActions) {
         LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> factories = new LinkedHashMap<>();
         factories.put(Eye.class,                   Eye::new);
         factories.put(Body.class,                  Body::new);
-        factories.put(Mouth.class,                 Mouth::new);
+        factories.put(Mouth.class,                 mouthId -> new Mouth(mouthId, effective.getPain()));
         factories.put(Nose.class,                  Nose::new);
         factories.put(SensoryCortex.class,         SensoryCortex::new);
         factories.put(EffectorCortex.class,        EffectorCortex::new);
@@ -294,6 +305,8 @@ public class CreatureActor implements Creature {
         factories.put(FullAppraisal.class,         id -> {
             FullAppraisal full = new FullAppraisal(id, effective, mlExt, wmFilterRef, seed);
             full.setSceneModelExtension(sceneExt);
+            full.setActiveEmotions(activeEmotions);
+            full.setDisabledActions(disabledActions);
             return full;
         });
         factories.put(HomeostaticRegulation.class, id -> new HomeostaticRegulation(id, effective));

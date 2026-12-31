@@ -1,6 +1,7 @@
 package br.cefetmg.lsi.l2l.creature.components;
 
 import br.cefetmg.lsi.l2l.cluster.settings.LearningSettings;
+import br.cefetmg.lsi.l2l.cluster.settings.PainSettings;
 import br.cefetmg.lsi.l2l.common.Constants;
 import br.cefetmg.lsi.l2l.common.SequentialId;
 import br.cefetmg.lsi.l2l.creature.bd.BehaviouralEfficiencyState;
@@ -8,6 +9,7 @@ import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusState;
 import br.cefetmg.lsi.l2l.creature.bd.ChangeStimulusStateBuilder;
 import br.cefetmg.lsi.l2l.creature.common.Perception;
 import br.cefetmg.lsi.l2l.stimuli.AdrenergicStimulus;
+import br.cefetmg.lsi.l2l.stimuli.AnalgesicStimulus;
 import br.cefetmg.lsi.l2l.stimuli.AdenosinergicStimulus;
 import br.cefetmg.lsi.l2l.stimuli.CognitiveTick;
 import br.cefetmg.lsi.l2l.stimuli.EmotionalStimulus;
@@ -23,6 +25,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
 
 /**
  * Created by felipe on 02/01/17.
@@ -48,6 +51,9 @@ public class PartialAppraisal extends CreatureComponent {
     private long cognitiveCycles = 0;
     // Issue #79 Phase B: wall-clock timestamp of the previous onReceive, for dt-weighting.
     private long lastTickNanos;
+    private LongSupplier nanoClock = System::nanoTime;
+    // Nominal cycles of real time that the current cycle covers (1.0 on schedule); set by tickMetabolicPacemaker.
+    private double cycleEquivalent = 1.0;
 
     public PartialAppraisal(SequentialId id, LearningSettings learningSettings) {
         this(id, learningSettings, 0);
@@ -60,12 +66,17 @@ public class PartialAppraisal extends CreatureComponent {
         this.maxDecisionCycles = maxDecisionCycles;
     }
 
+    /** Test seam: the time source of dt-weighting. Call before {@code preStart}. */
+    public void useClock(LongSupplier clock) {
+        this.nanoClock = clock;
+    }
+
     @Override
     public void preStart() throws Exception {
         super.preStart();
         circadian = learningSettings.isCircadianEnabled() ? new ActiveCircadianClock() : new DisabledCircadianClock();
         emotionalSystem = creature.emotions();
-        lastTickNanos = System.nanoTime();
+        lastTickNanos = nanoClock.getAsLong();
     }
 
     /**
@@ -144,6 +155,7 @@ public class PartialAppraisal extends CreatureComponent {
         tickEndocrine();
 
         EmotionalStimulus emotional = buildEmotionalStimulus(propStimuli);
+        sendPainRecovery();
         creature.fullAppraisal().tell(emotional);
         persistCycle(emotional, propStimuli, adrenergic);
     }
@@ -197,10 +209,10 @@ public class PartialAppraisal extends CreatureComponent {
      * @return the {@link AdrenergicStimulus} sent this cycle, or {@code null} if the batch is not yet full
      */
     private AdrenergicStimulus tickMetabolicPacemaker() {
-        long now = System.nanoTime();
+        long now = nanoClock.getAsLong();
         double dtSeconds = (now - lastTickNanos) / 1e9;
         lastTickNanos = now;
-        double cycleEquivalent = dtSeconds * Constants.TARGET_CYCLE_HZ;
+        cycleEquivalent = dtSeconds * Constants.TARGET_CYCLE_HZ;
 
         circadian.tick(dtSeconds);
         double sleepDriveRate = circadian.driveRate();
@@ -211,6 +223,23 @@ public class PartialAppraisal extends CreatureComponent {
             return flushMetabolicBatch();
         }
         return null;
+    }
+
+    /**
+     * Sends this cycle's pain recovery to HomeostaticRegulation: {@code rate x cycleEquivalent}, once per cycle, so it follows
+     * elapsed time like hunger does. It is sent after the levels for this cycle's decision were read, so a decision sees
+     * the pain before this cycle's recovery, whatever the speed of the computer.
+     *
+     * <p>The level read here only decides whether to send. It may be one cycle old, and it never sets a level: the owner
+     * ({@code HomeostaticRegulation}) clamps at the immune threshold. With pain switched off the level stays at its
+     * floor, so nothing is sent.
+     */
+    private void sendPainRecovery() {
+        PainSettings pain = learningSettings.getPain();
+        if (!pain.recoveryOnClock()) return;
+        if (emotionalSystem.getLevel(Constants.PAIN) <= Constants.PAIN_IMMUNE_THRESHOLD) return;
+        creature.homeostatic().tell(
+                new AnalgesicStimulus(id, nextStimulusId(), pain.recoveryRate() * cycleEquivalent, null, null));
     }
 
     /**
@@ -297,10 +326,10 @@ public class PartialAppraisal extends CreatureComponent {
             // at the same intensity shows a flat line, and the three losing emotions are
             // invisible. Emit each active emotion under its own tag as well; the max above is
             // then the top of these four curves rather than an unattributable number.
-            // EmotionalSystemActor.ACTIVE is the single source of truth for which emotions
-            // are live (the other five registered ones are deferred or disabled and would
-            // just sit at MIN_AROUSAL_LEVEL).
-            for (String emotion : EmotionalSystemActor.ACTIVE) {
+            // All four configurable emotions are reported, also one switched off by
+            // simulation.activeEmotions (flat at MIN_AROUSAL_LEVEL); the other five registered
+            // ones are deferred or disabled.
+            for (String emotion : EmotionalSystemActor.CONFIGURABLE) {
                 metricsExt.setGauge("dl2l_creature_emotion_level", id.toString(),
                         "emotion", emotion, emotionalSystem.getLevel(emotion));
             }
@@ -314,7 +343,7 @@ public class PartialAppraisal extends CreatureComponent {
         // Issue #99: per-drive snapshots for the focus tracker. Copies, because Emotion is mutable
         // and this stimulus crosses to another actor.
         Map<String, Emotion> drives = new LinkedHashMap<>();
-        for (String name : EmotionalSystemActor.ACTIVE) {
+        for (String name : EmotionalSystemActor.CONFIGURABLE) {
             Emotion snapshot = new Emotion(name);
             snapshot.setLevel(emotionalSystem.getLevel(name));
             drives.put(name, snapshot);
