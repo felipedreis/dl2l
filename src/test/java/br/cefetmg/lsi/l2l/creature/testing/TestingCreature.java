@@ -45,6 +45,7 @@ public final class TestingCreature implements Creature {
     private final SequentialId id;
     private final Point worldBoundaries;
     private final LearningSettings learningSettings;
+    private java.util.function.LongSupplier clock;
 
     private EmotionalSystem emotionalSystem = new EmotionalSystemActor();
     private ActiveEmotions activeEmotions = ActiveEmotions.ALL;
@@ -116,6 +117,16 @@ public final class TestingCreature implements Creature {
         emotionalSystem = new EmotionalSystemActor(active);
     }
 
+    /** The component of this type, for tests that read its private-state accessors. */
+    public CreatureComponent component(Class<? extends CreatureComponent> type) {
+        return components.get(type);
+    }
+
+    /** A fake nanosecond clock for the components that read time; call before {@link #init()}. */
+    void useClock(java.util.function.LongSupplier fakeClock) {
+        clock = fakeClock;
+    }
+
     /** Records every message and memory call of this creature; call before {@link #init()}. */
     void useJournal(CycleJournal cycleJournal) {
         journal = cycleJournal;
@@ -147,7 +158,7 @@ public final class TestingCreature implements Creature {
         SequentialId cid = id;
         register(cid = cid.next(), new Eye(cid));
         register(cid = cid.next(), new Body(cid));
-        register(cid = cid.next(), new Mouth(cid));
+        register(cid = cid.next(), new Mouth(cid, learningSettings.getPain()));
         register(cid = cid.next(), new Nose(cid));
         register(cid = cid.next(), new SensoryCortex(cid));
         register(cid = cid.next(), new EffectorCortex(cid));
@@ -167,6 +178,11 @@ public final class TestingCreature implements Creature {
         register(cid = cid.next(), new Valuation(cid, learningSettings));
         register(cid = cid.next(), new NeuromodulatorSystem(cid));
         register(cid = cid.next(), new EndocrineSystem(cid));
+
+        if (clock != null) {
+            ((Mouth) components.get(Mouth.class)).useClock(clock);
+            ((PartialAppraisal) components.get(PartialAppraisal.class)).useClock(clock);
+        }
 
         // Wire each component to the Creature + self-ref.
         components.forEach((cls, component) -> {

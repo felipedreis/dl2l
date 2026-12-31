@@ -297,7 +297,7 @@ public class CreatureActor implements Creature {
         LinkedHashMap<Class<?>, Function<SequentialId, CreatureComponent>> factories = new LinkedHashMap<>();
         factories.put(Eye.class,                   Eye::new);
         factories.put(Body.class,                  Body::new);
-        factories.put(Mouth.class,                 Mouth::new);
+        factories.put(Mouth.class,                 mouthId -> new Mouth(mouthId, effective.getPain()));
         factories.put(Nose.class,                  Nose::new);
         factories.put(SensoryCortex.class,         SensoryCortex::new);
         factories.put(EffectorCortex.class,        EffectorCortex::new);

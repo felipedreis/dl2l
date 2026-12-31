@@ -74,7 +74,7 @@ public class DriveOutcomeTest {
         harness.inject(HomeostaticRegulation.class, new NociceptiveStimulus(sid, sid.next(), 1.0, ActionType.APPROACH, FRUIT));
 
         List<DriveOutcomeState> rows = harness.bdSink().ofType(DriveOutcomeState.class);
-        // Immune decay (queued above the pain threshold) adds its own BASELINE rows in between.
+        // In the default mode, immune decay (queued above the pain threshold) adds its own BASELINE rows in between.
         assertEquals(DriveOutcomeState.BASELINE, rows.get(0).getAction());
         assertTrue(rows.get(0).getDPain() > 0);
         DriveOutcomeState approach = rows.stream().filter(row -> "APPROACH".equals(row.getAction())).findFirst().orElseThrow();

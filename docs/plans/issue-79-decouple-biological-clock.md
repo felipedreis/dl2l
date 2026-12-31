@@ -446,3 +446,6 @@ documentation nit: **the local PB5 "PASSED" result does not, by itself, mean CCA
 - Java/src changes go on a branch + PR (report/experiment/analysis artifacts can accompany).
 - Local mini-experiments run with UI on.
 - Experiment data uploads to HF automatically (`upload.prefix: p79/`); do not disable.
+
+---
+Note (pain on the clock): the immune decay described here as baseline drift runs at computer speed, not per tick. With the setting `painRecoveryOnClock` it is sent once per cognitive cycle, weighted by elapsed time. See `pain-recovery-on-the-clock.md`.

@@ -211,6 +211,24 @@ compare 0.02 and 0.05 without a new build. Cost: `LearningSettings` has a chain 
 parameters. Other way: no setting, and pin old runs to an old image tag (`CLAUDE.md`, "Container Images & Versioning"). It is cheaper, but the
 two modes cannot be arms of one experiment. The flag can be removed after the study, or the default flipped, by a later decision.
 
+## 5b. Contact pain once per touch (decided: Q2)
+
+Setting `contactPainOncePerTouch` (boolean, default **false** = pain at every detector reply, as now). It is separate from
+`painRecoveryOnClock`, so each effect can be tested alone. The three settings (`painRecoveryOnClock`, `painRecoveryRate`,
+`contactPainOncePerTouch`) go in one immutable record `PainSettings`; `LearningSettings` holds it. Rate must be finite and above 0.
+
+- `Mouth` owns the decision, because it creates the `NociceptiveStimulus` (`Mouth.java:40-50`). It keeps, for each plant id, the time of the
+  last `MechanicalStimulus`. A contact starts a new touch when there is no earlier contact with that id, or the gap is **more than** 200 ms.
+  Named constant with a comment: 200 ms is the gap of scenario B of the replay.
+- **Every** contact refreshes the time, also the contacts that give no pain. Only a new touch sends the passive pain.
+- Per plant id, not over all plants: the creature can move from one cactus directly to another. The replay used one gap over all cacti,
+  so the real effect differs a little from scenario B.
+- `TouchStimulus` to the sensory cortex still goes out for every contact (perception does not change). Bites (`activePain`) and aloe do not change.
+- Entries older than the gap are removed, so the map stays bounded. The state is private to the component; no shared mutable object.
+- Time comes through a `LongSupplier` seam (default `System::nanoTime`), the same pattern in `Mouth` and `PartialAppraisal`, so tests use fake time.
+- `Mouth` needs the settings. It is wired in `CreatureActor.componentFactories` like the other components. The one-argument constructor stays
+  for tests.
+
 ## 6. Consequences
 
 - Both arms change: the arbiter feels pain through its focus tracker and the value `V(K|H) = d(H) - d(H+K)` with H* = 0.18
@@ -254,12 +272,11 @@ Existing tests that change:
   `ActiveEmotionsFunctionalTest`, `ArbitrationFunctionalTest` (sets pain to 6.0 by hand), `FullAppraisalCharacterisationTest` (check that its
   recorded output does not include pain recovery; not verified).
 
-## 8. Questions for the researcher
+## 8. Questions for the researcher (decided)
 
-- **Q1. Which rate?** Section 4. My recommendation: 0.05, with 0.02 as a second condition.
-- **Q2. Contact pain.** It is added at each detector reply (about once per tick) while the mouth touches the cactus. Options: leave it; count one
-  event per touch (scenario B); or scale it by time. The replay says the choice matters more than the rate. Not designed here.
-- **Q3. Default of the new settings** after the study: keep `false`, or flip.
+- **Q1. Which rate?** Decided: pilot with 0.05 and 0.02 later, so the rate is a setting (`painRecoveryRate`).
+- **Q2. Contact pain.** Decided: one pain event for each touch (section 5b).
+- **Q3. Default of the new settings.** Decided: the defaults keep the old behaviour.
 
 ## 9. Out of scope (separate questions)
 

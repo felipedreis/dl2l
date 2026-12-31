@@ -485,3 +485,6 @@ perceived.
 
 All work on `claude/perception-flickering-issue-j8dfjz`; push with
 `git push -u origin claude/perception-flickering-issue-j8dfjz`. No PR unless asked.
+
+---
+Note (pain on the clock): the immune decay described here as baseline drift runs at computer speed, not per tick. With the setting `painRecoveryOnClock` it is sent once per cognitive cycle, weighted by elapsed time. See `pain-recovery-on-the-clock.md`.

@@ -158,6 +158,11 @@ public final class TestingHarness {
 
         public Builder disabledActions(DisabledActions disabled) { this.disabledActions = disabled; return this; }
 
+        private java.util.function.LongSupplier clock;
+
+        /** A fake nanosecond clock for dt-weighting and the touch gap; default is the real one. */
+        public Builder clock(java.util.function.LongSupplier fakeClock) { this.clock = fakeClock; return this; }
+
         private CycleJournal journal;
 
         Builder journal(CycleJournal cycleJournal) { this.journal = cycleJournal; return this; }
@@ -167,6 +172,7 @@ public final class TestingHarness {
             creature.useActiveEmotions(activeEmotions);
             creature.useDisabledActions(disabledActions);
             if (journal != null) creature.useJournal(journal);
+            if (clock != null) creature.useClock(clock);
             return new TestingHarness(creature);
         }
 

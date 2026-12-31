@@ -85,3 +85,6 @@ active. Plus a schema/round-trip check that the table is registered, in `BdSinkF
 creature ≈ Δ levels. Per CLAUDE.md step 5, a mini-experiment is only meaningful if K is *read*; here nothing reads it,
 so this issue's evidence is the identity check on real data, recorded in a short note in the diary — no hypothesis
 experiment/report until A2.
+
+---
+Note (pain on the clock): the immune decay described here as baseline drift runs at computer speed, not per tick. With the setting `painRecoveryOnClock` it is sent once per cognitive cycle, weighted by elapsed time. See `pain-recovery-on-the-clock.md`.

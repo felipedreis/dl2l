@@ -71,7 +71,10 @@ public class HomeostaticRegulation extends CreatureComponent {
             else if (stimulus instanceof AdrenergicStimulus)  { regulatingCount++; drivesTouchedMask |= 1 | 2; }
         }
 
-        triggerImmuneResponseIfNeeded();
+        // On the clock, PartialAppraisal sends the recovery once per cycle; this loop is the old behaviour.
+        if (!learningSettings.getPain().recoveryOnClock()) {
+            triggerImmuneResponseIfNeeded();
+        }
 
         boolean sameDriveCollision = (hungerHits >= 2) || (sleepHits >= 2);
         ChangeStimulusState batchChange = new ChangeStimulusStateBuilder(this, this.id)
@@ -210,7 +213,11 @@ public class HomeostaticRegulation extends CreatureComponent {
     private Stimulus handleAnalgesic(AnalgesicStimulus stimulus) {
         ExpectancyContext ctx = contextFor(Constants.PAIN);
         double currentPain = emotionalSystem.getLevel(Constants.PAIN);
-        double effectiveDelta = Math.min(stimulus.delta, Math.max(0, currentPain));
+        // A passive recovery (no action) stops at the immune threshold; the owner of the level applies it, so a sender
+        // that read the level a cycle ago cannot push pain below it. Healing with an action (aloe) goes down to the floor.
+        double lowest = learningSettings.getPain().recoveryOnClock() && stimulus.action == null
+                ? Constants.PAIN_IMMUNE_THRESHOLD : 0;
+        double effectiveDelta = Math.min(stimulus.delta, Math.max(0, currentPain - lowest));
         Emotion regulated = emotionalSystem.regulate(Constants.PAIN, -effectiveDelta);
         if (stimulus.action == null) return null;
         Stimulus emitted = new EvaluationStimulus(stimulus.origin, nextStimulusId(),

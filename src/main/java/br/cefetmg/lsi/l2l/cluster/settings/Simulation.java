@@ -214,7 +214,11 @@ public class Simulation {
                                 ls.hasPath("plannerBeam") ? ls.getInt("plannerBeam") : PlannerSettings.DEFAULT_BEAM,
                                 ls.hasPath("plannerDiscount") ? ls.getDouble("plannerDiscount") : PlannerSettings.DEFAULT_DISCOUNT,
                                 ls.hasPath("plannerCorrelation") ? ls.getDouble("plannerCorrelation") : PlannerSettings.DEFAULT_CORRELATION)
-                        : null);
+                        : null,
+                // Pain on the creature's clock (docs/plans/pain-recovery-on-the-clock.md): every default is the old behaviour.
+                new PainSettings(ls.hasPath("painRecoveryOnClock") && ls.getBoolean("painRecoveryOnClock"),
+                        ls.hasPath("painRecoveryRate") ? ls.getDouble("painRecoveryRate") : PainSettings.DEFAULTS.recoveryRate(),
+                        ls.hasPath("contactPainOncePerTouch") && ls.getBoolean("contactPainOncePerTouch")));
     }
 
     public Long getNumHolders() {
