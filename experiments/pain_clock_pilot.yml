@@ -1,0 +1,13 @@
+# Pilot of the pain recovery rate (docs/experiments/pain_clock_pilot_recipe.md). Arbiter only, one creature per run, local.
+name: pain_clock_pilot
+trials: 6
+seeds: [21300, 21301, 21302, 21303, 21304, 21305]
+conditions:
+- {key: pain_old, simulation: simulations/pain_clock_old.conf, label: 'old pain',           color: '#555555'}
+- {key: pain_r05, simulation: simulations/pain_clock_r05.conf, label: 'on the clock, 0.05', color: '#257de0'}
+- {key: pain_r02, simulation: simulations/pain_clock_r02.conf, label: 'on the clock, 0.02', color: '#f47230'}
+image:
+  source: build
+data_dir: ml/data_pain_clock_pilot
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: true, prefix: pain_clock_pilot}

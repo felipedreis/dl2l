@@ -1,0 +1,11 @@
+# Smoke test of the pain settings in the container image; not an experiment, nothing is uploaded.
+name: pain_clock_smoke
+trials: 1
+seeds: [20699]
+conditions:
+- {key: pain_r05, simulation: simulations/pain_clock_smoke.conf, label: 'on the clock, 0.05', color: '#257de0'}
+image:
+  source: build
+data_dir: ml/data_pain_clock_smoke
+extract: {format: parquet, backup: false, tables: all}
+upload: {enabled: false}
