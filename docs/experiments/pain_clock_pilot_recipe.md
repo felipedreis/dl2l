@@ -17,7 +17,7 @@ Model v7 learned from data with the old pain, so the planner is not in this pilo
 | `pain_r05` | on the clock, 0.05 per cycle | once for each touch |
 | `pain_r02` | on the clock, 0.02 per cycle | once for each touch |
 
-6 trials for each condition, seeds 21300-21305 (not used before). Local runs, one after the other, UI on. One smoke run (600 cycles, seed 20699) of `pain_r05` comes first.
+6 trials for each condition, seeds 21300-21305 (not used before). Local runs, one after the other, UI on. One smoke run (2,500 cycles, seed 20699; a first one of 600 cycles had no cactus contact) of `pain_r05` comes first.
 The sample size is not from a power calculation: 6 runs of about 5,000 cycles give about 30,000 decisions for each condition, enough to
 describe the pain level, but not to compare lives.
 
